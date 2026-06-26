@@ -1,44 +1,70 @@
-# [Project name]
+# Future Med Company — FMC Store
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+An official B2B e-commerce platform for Future Med Company (FMC), a Saudi Arabian specialized supplier of laser machine spare parts, consumables, and DCD gas products for medical clinics, hospitals, and technical service teams.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
+- `pnpm --filter @workspace/api-server run dev` — run the API server (port 8080)
+- `pnpm --filter @workspace/fmc-store run dev` — run the storefront frontend
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
 - `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
 - Required env: `DATABASE_URL` — Postgres connection string
+- Optional env: `VITE_MOYASAR_PUBLISHABLE_KEY` — Moyasar publishable key for Saudi payments (Mada, Visa, Apple Pay)
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
+- Frontend: React + Vite, Tailwind CSS, shadcn/ui, wouter, TanStack Query
 - API: Express 5
 - DB: PostgreSQL + Drizzle ORM
 - Validation: Zod (`zod/v4`), `drizzle-zod`
 - API codegen: Orval (from OpenAPI spec)
 - Build: esbuild (CJS bundle)
+- Payments: Moyasar (Saudi Arabia — Mada, Visa/MC, Apple Pay)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- DB schema: `lib/db/src/schema/` (categories, products, carts, orders, quotes)
+- API spec: `lib/api-spec/openapi.yaml`
+- Generated hooks: `lib/api-client-react/src/generated/`
+- API routes: `artifacts/api-server/src/routes/`
+- Frontend pages: `artifacts/fmc-store/src/pages/`
+- FMC logo: `artifacts/fmc-store/public/fmc-logo.jpg`
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Cart is session-based using a UUID stored in localStorage (no auth required to shop)
+- Prices stored as SQL `numeric(10,2)`, converted to JS `number` in API responses
+- Moyasar payment SDK loaded dynamically on checkout page to avoid blocking page load
+- Admin area (`/admin/*`) uses a separate layout without public header/footer
+- All prices displayed in SAR format
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Public storefront**: Homepage with hero, 8 product categories, featured products
+- **Shop**: Product catalog with category filter, search, and product detail pages
+- **Cart & Checkout**: Session-based cart, Moyasar payment integration (Mada, Visa, Apple Pay, STC Pay)
+- **Orders**: Order confirmation / printable invoice page
+- **Quote Requests**: B2B quote request form
+- **About & Contact**: Company info pages
+- **Admin Dashboard**: Stats, product CRUD, order management, quote management
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Brand colors: Primary FMC Green #5A7759, Dark Green #3F5A3F, Light Green BG #EEF5EE
+- No emojis in the UI
+- All prices in SAR (Saudi Riyal)
+- RTL-ready layout for future Arabic support
+- Payment: Moyasar (Saudi gateway — Mada, Visa/MC, Apple Pay, STC Pay)
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- After schema changes: run `pnpm --filter @workspace/db run push` then restart the API server
+- After OpenAPI spec changes: run `pnpm --filter @workspace/api-spec run codegen` before editing routes or frontend
+- Moyasar requires `VITE_MOYASAR_PUBLISHABLE_KEY` env var — set a real key for live payments
+- The `@workspace/db` lib must be rebuilt (`pnpm run typecheck:libs`) when schema files change before the API server can see new exports
 
 ## Pointers
 

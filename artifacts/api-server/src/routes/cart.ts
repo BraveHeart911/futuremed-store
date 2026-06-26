@@ -1,0 +1,142 @@
+import { Router } from "express";
+import { db, cartItemsTable, productsTable } from "@workspace/db";
+import { eq, and } from "drizzle-orm";
+import {
+  GetCartQueryParams,
+  AddToCartBody,
+  UpdateCartItemBody,
+  UpdateCartItemParams,
+  RemoveCartItemBody,
+  RemoveCartItemParams,
+} from "@workspace/api-zod";
+
+const router = Router();
+
+async function buildCart(sessionId: string) {
+  const items = await db
+    .select({
+      id: cartItemsTable.id,
+      productId: cartItemsTable.productId,
+      productName: productsTable.name,
+      productSku: productsTable.sku,
+      productImageUrl: productsTable.imageUrl,
+      price: cartItemsTable.price,
+      quantity: cartItemsTable.quantity,
+    })
+    .from(cartItemsTable)
+    .leftJoin(productsTable, eq(cartItemsTable.productId, productsTable.id))
+    .where(eq(cartItemsTable.sessionId, sessionId));
+
+  const mappedItems = items.map(i => ({
+    id: i.id,
+    productId: i.productId,
+    productName: i.productName ?? "",
+    productSku: i.productSku ?? "",
+    productImageUrl: i.productImageUrl ?? null,
+    price: Number(i.price),
+    quantity: i.quantity,
+    subtotal: Number(i.price) * i.quantity,
+  }));
+
+  const total = mappedItems.reduce((sum, i) => sum + i.subtotal, 0);
+  const itemCount = mappedItems.reduce((sum, i) => sum + i.quantity, 0);
+
+  return { sessionId, items: mappedItems, total, itemCount };
+}
+
+router.get("/cart", async (req, res): Promise<void> => {
+  try {
+    const q = GetCartQueryParams.safeParse(req.query);
+    if (!q.success) {
+      res.status(400).json({ error: "sessionId required" });
+      return;
+    }
+    res.json(await buildCart(q.data.sessionId));
+  } catch (err) {
+    req.log.error({ err }, "Failed to get cart");
+    res.status(500).json({ error: "Failed to get cart" });
+  }
+});
+
+router.post("/cart/items", async (req, res): Promise<void> => {
+  try {
+    const body = AddToCartBody.safeParse(req.body);
+    if (!body.success) {
+      res.status(400).json({ error: "Invalid body" });
+      return;
+    }
+    const { sessionId, productId, quantity } = body.data;
+
+    const product = await db.select().from(productsTable).where(eq(productsTable.id, productId));
+    if (!product.length) {
+      res.status(404).json({ error: "Product not found" });
+      return;
+    }
+
+    const existing = await db
+      .select()
+      .from(cartItemsTable)
+      .where(and(eq(cartItemsTable.sessionId, sessionId), eq(cartItemsTable.productId, productId)));
+
+    if (existing.length) {
+      await db
+        .update(cartItemsTable)
+        .set({ quantity: existing[0].quantity + quantity, updatedAt: new Date() })
+        .where(eq(cartItemsTable.id, existing[0].id));
+    } else {
+      await db.insert(cartItemsTable).values({
+        sessionId,
+        productId,
+        quantity,
+        price: product[0].price,
+      });
+    }
+
+    res.status(201).json(await buildCart(sessionId));
+  } catch (err) {
+    req.log.error({ err }, "Failed to add to cart");
+    res.status(500).json({ error: "Failed to add to cart" });
+  }
+});
+
+router.patch("/cart/items/:id", async (req, res): Promise<void> => {
+  try {
+    const params = UpdateCartItemParams.safeParse({ id: Number(req.params.id) });
+    const body = UpdateCartItemBody.safeParse(req.body);
+    if (!params.success || !body.success) {
+      res.status(400).json({ error: "Invalid request" });
+      return;
+    }
+
+    const { quantity, sessionId } = body.data;
+    if (quantity <= 0) {
+      await db.delete(cartItemsTable).where(and(eq(cartItemsTable.id, params.data.id), eq(cartItemsTable.sessionId, sessionId)));
+    } else {
+      await db.update(cartItemsTable).set({ quantity, updatedAt: new Date() }).where(and(eq(cartItemsTable.id, params.data.id), eq(cartItemsTable.sessionId, sessionId)));
+    }
+
+    res.json(await buildCart(sessionId));
+  } catch (err) {
+    req.log.error({ err }, "Failed to update cart item");
+    res.status(500).json({ error: "Failed to update cart item" });
+  }
+});
+
+router.delete("/cart/items/:id", async (req, res): Promise<void> => {
+  try {
+    const params = RemoveCartItemParams.safeParse({ id: Number(req.params.id) });
+    const body = RemoveCartItemBody.safeParse(req.body);
+    if (!params.success || !body.success) {
+      res.status(400).json({ error: "Invalid request" });
+      return;
+    }
+
+    await db.delete(cartItemsTable).where(and(eq(cartItemsTable.id, params.data.id), eq(cartItemsTable.sessionId, body.data.sessionId)));
+    res.json(await buildCart(body.data.sessionId));
+  } catch (err) {
+    req.log.error({ err }, "Failed to remove cart item");
+    res.status(500).json({ error: "Failed to remove cart item" });
+  }
+});
+
+export default router;

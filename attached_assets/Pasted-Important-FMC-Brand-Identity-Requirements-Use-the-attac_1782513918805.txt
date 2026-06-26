@@ -1,0 +1,140 @@
+Important FMC Brand Identity Requirements:
+
+Use the attached FMC logo as the official website logo. The logo contains:
+
+* Arabic name: شركة مستقبل الطب التجارية
+* English name: Future Med Company
+* Medical ECG/heartbeat line
+* Circular arrow symbol
+* Main brand color: muted medical green
+
+Before building the website, place the logo file inside the project public assets folder, for example:
+`/public/fmc-logo.jpg`
+
+Use this logo in:
+
+* Header navigation
+* Footer
+* Login page
+* Checkout page
+* Invoice/order confirmation page
+* Admin dashboard sidebar
+* Favicon if possible
+
+Brand name display:
+
+* Main English brand name: **Future Med Company**
+* Short brand name: **FMC**
+* Arabic brand name: **شركة مستقبل الطب التجارية**
+
+Visual identity:
+Design the full website to match the attached FMC logo identity. The design should feel medical, trustworthy, clean, calm, and professional.
+
+Use this color palette:
+
+* Primary FMC Green: `#5A7759`
+* Dark Green: `#3F5A3F`
+* Light Green Background: `#EEF5EE`
+* White: `#FFFFFF`
+* Soft Gray: `#F7F8F7`
+* Dark Text: `#1F2A1F`
+* Muted Text: `#687568`
+
+Do not use bright random colors. The website should mainly use white, green, soft gray, and clean medical-style spacing.
+
+Header design:
+
+* Place the FMC logo on the left side.
+* Next to the logo, show “Future Med Company” or “FMC”.
+* Use clean navigation:
+
+  * Home
+  * Shop
+  * Spare Parts
+  * Consumables
+  * DCD Gas
+  * About
+  * Contact
+  * Cart
+  * Login
+* Add a clear “Request a Quote” button using FMC green.
+* Header should be sticky on scroll.
+* On mobile, use a clean hamburger menu.
+
+Homepage hero section:
+Use the FMC identity strongly. The hero should include:
+
+* FMC logo or logo mark
+* Headline:
+  “Future Med Company”
+* Subheadline:
+  “Reliable Spare Parts, Consumables & DCD Gas Solutions for Laser Machines”
+* Supporting text:
+  “Supplying clinics, medical centers, and technical service teams with trusted products, secure online ordering, and professional support.”
+* Buttons:
+  “Shop Products”
+  “Request a Quote”
+* Use a clean medical background with light green gradients or soft abstract shapes inspired by the logo heartbeat line.
+
+Design style:
+
+* Use rounded cards
+* Use soft shadows
+* Use green outline icons
+* Use smooth hover effects
+* Product cards should look premium and medical/technical
+* Buttons should use FMC green
+* Secondary buttons should be white with green border
+* Use the heartbeat/ECG concept subtly as decorative line elements in the homepage or section dividers
+
+Product category cards:
+Each category card should match FMC identity and use simple green icons:
+
+1. Laser Machine Spare Parts
+2. Laser Consumables
+3. DCD Gas Products
+4. Handpieces & Accessories
+5. Filters & Tubes
+6. Cooling System Parts
+7. Maintenance Kits
+8. Safety Accessories
+
+Footer:
+Footer should include the full FMC identity:
+
+* FMC logo
+* Future Med Company
+* شركة مستقبل الطب التجارية
+* Short company description:
+  “Future Med Company is a specialized supplier of spare parts, consumables, and DCD gas products for laser machines.”
+* Quick links
+* Contact details placeholder
+* WhatsApp placeholder
+* Email placeholder
+* Copyright:
+  “© 2026 Future Med Company. All rights reserved.”
+
+Arabic support:
+The website should be prepared for Arabic support later. Make the layout flexible for RTL. In the footer and About page, include the Arabic company name:
+“شركة مستقبل الطب التجارية”
+
+Admin dashboard identity:
+The admin dashboard should also use the FMC logo and green theme. The sidebar should show the logo and “FMC Admin”.
+
+Invoice and order confirmation:
+Order confirmation and invoice pages should show:
+
+* FMC logo
+* Future Med Company
+* شركة مستقبل الطب التجارية
+* Order number
+* Payment status
+* Customer information
+* Product list
+* Total amount
+
+Logo usage rule:
+Do not redesign the logo. Use the attached logo as provided. If a smaller version is needed, crop/resize it but keep the same colors and proportions.
+
+Overall feeling:
+The website should not look like a generic store. It should look like an official ecommerce platform for Future Med Company, with a clear medical equipment supply identity, matching the attached green FMC logo.

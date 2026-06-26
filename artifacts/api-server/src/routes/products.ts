@@ -1,0 +1,106 @@
+import { Router } from "express";
+import { db, productsTable, categoriesTable } from "@workspace/db";
+import { eq, ilike, and, type SQL } from "drizzle-orm";
+import { ListProductsQueryParams, GetProductParams } from "@workspace/api-zod";
+
+const router = Router();
+
+router.get("/products", async (req, res): Promise<void> => {
+  try {
+    const query = ListProductsQueryParams.safeParse(req.query);
+    if (!query.success) {
+      res.status(400).json({ error: "Invalid query params" });
+      return;
+    }
+    const { categoryId, search, featured, limit = 50, offset = 0 } = query.data;
+
+    const filters: SQL[] = [];
+    if (categoryId != null) filters.push(eq(productsTable.categoryId, categoryId));
+    if (featured != null) filters.push(eq(productsTable.featured, featured));
+    if (search) filters.push(ilike(productsTable.name, `%${search}%`));
+
+    const rows = await db
+      .select({
+        id: productsTable.id,
+        name: productsTable.name,
+        sku: productsTable.sku,
+        description: productsTable.description,
+        price: productsTable.price,
+        compareAtPrice: productsTable.compareAtPrice,
+        categoryId: productsTable.categoryId,
+        categoryName: categoriesTable.name,
+        imageUrl: productsTable.imageUrl,
+        inStock: productsTable.inStock,
+        stockQty: productsTable.stockQty,
+        featured: productsTable.featured,
+        tags: productsTable.tags,
+        createdAt: productsTable.createdAt,
+      })
+      .from(productsTable)
+      .leftJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id))
+      .where(filters.length ? and(...filters) : undefined)
+      .limit(limit ?? 50)
+      .offset(offset ?? 0)
+      .orderBy(productsTable.id);
+
+    res.json(rows.map(r => ({
+      ...r,
+      price: Number(r.price),
+      compareAtPrice: r.compareAtPrice ? Number(r.compareAtPrice) : null,
+      createdAt: r.createdAt.toISOString(),
+      categoryName: r.categoryName ?? "",
+    })));
+  } catch (err) {
+    req.log.error({ err }, "Failed to list products");
+    res.status(500).json({ error: "Failed to list products" });
+  }
+});
+
+router.get("/products/:id", async (req, res): Promise<void> => {
+  try {
+    const params = GetProductParams.safeParse({ id: Number(req.params.id) });
+    if (!params.success) {
+      res.status(400).json({ error: "Invalid id" });
+      return;
+    }
+
+    const rows = await db
+      .select({
+        id: productsTable.id,
+        name: productsTable.name,
+        sku: productsTable.sku,
+        description: productsTable.description,
+        price: productsTable.price,
+        compareAtPrice: productsTable.compareAtPrice,
+        categoryId: productsTable.categoryId,
+        categoryName: categoriesTable.name,
+        imageUrl: productsTable.imageUrl,
+        inStock: productsTable.inStock,
+        stockQty: productsTable.stockQty,
+        featured: productsTable.featured,
+        tags: productsTable.tags,
+        createdAt: productsTable.createdAt,
+      })
+      .from(productsTable)
+      .leftJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id))
+      .where(eq(productsTable.id, params.data.id));
+
+    if (!rows.length) {
+      res.status(404).json({ error: "Product not found" });
+      return;
+    }
+    const r = rows[0];
+    res.json({
+      ...r,
+      price: Number(r.price),
+      compareAtPrice: r.compareAtPrice ? Number(r.compareAtPrice) : null,
+      createdAt: r.createdAt.toISOString(),
+      categoryName: r.categoryName ?? "",
+    });
+  } catch (err) {
+    req.log.error({ err }, "Failed to get product");
+    res.status(500).json({ error: "Failed to get product" });
+  }
+});
+
+export default router;

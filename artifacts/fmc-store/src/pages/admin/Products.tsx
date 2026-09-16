@@ -198,7 +198,7 @@ export default function AdminProducts() {
   const isBusy = isCreating || isUpdating || isDeleting;
 
   return (
-    <div className="space-y-6">
+    <div className="min-w-0 space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
         <h1 className="text-3xl font-bold tracking-tight">Products</h1>
         <Button onClick={handleOpenCreate} className="shrink-0">
@@ -218,8 +218,8 @@ export default function AdminProducts() {
         </div>
       </div>
 
-      <div className="border rounded-md bg-card overflow-x-auto">
-        <Table>
+      <div className="max-w-full border rounded-md bg-card overflow-x-auto [&>div]:overflow-visible" role="region" aria-label="Products table — scroll horizontally for all actions" tabIndex={0}>
+        <Table className="min-w-[640px]">
           <TableHeader>
             <TableRow>
               <TableHead>Product</TableHead>

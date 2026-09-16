@@ -1,0 +1,316 @@
+You are performing the FINAL EVIDENCE CLOSURE for Phase 1 of the existing Futuremed project.
+
+This is NOT a new development phase.
+
+Do NOT add new features.
+Do NOT redesign anything.
+Do NOT modify unrelated code.
+Do NOT publish or deploy.
+Do NOT add Login, OTP, Face ID, Passkeys, Maps, Delivery, 360 viewer, 3D viewer, or payment changes.
+
+The previous Closure Patch has already passed the major functional checks.
+
+Your only objective is to close the THREE remaining acceptance-evidence gaps below and determine whether Phase 1 can receive PASS.
+
+==================================================
+STRICT RULE
+==================================================
+
+Do not report PASS based only on code inspection.
+
+Every mandatory item below must be tested through the actual running development application and, where necessary, verified against the development database.
+
+Temporary test data is allowed ONLY for these tests.
+
+All temporary test data must be removed when testing is complete.
+
+Do not modify original production-like records unnecessarily.
+
+==================================================
+1. MIXED LEGACY + NEW MEDIA FALLBACK TEST
+==================================================
+
+Create or use a temporary development test product specifically for this test.
+
+The test product must contain BOTH:
+
+- A legacy imageUrl.
+- Multiple new product_media images.
+
+Perform and document this sequence:
+
+STEP A
+Verify that when published product_media images exist, the customer-facing Product Details page uses the new media gallery correctly.
+
+STEP B
+Make all new product_media images unpublished/draft.
+
+Refresh the customer-facing product page.
+
+Verify whether the legacy imageUrl becomes visible automatically.
+
+STEP C
+Restore the product_media images, then delete them.
+
+Refresh the customer-facing product page.
+
+Verify whether the legacy imageUrl becomes visible automatically.
+
+Mandatory expected behavior:
+
+New published media takes priority.
+
+When no published new media remains, the legacy imageUrl must act as the backward-compatible fallback.
+
+If actual behavior differs, fix only the minimum logic necessary and repeat the test.
+
+Do not remove backward compatibility.
+
+==================================================
+2. PRIMARY IMAGE END-TO-END PROOF
+==================================================
+
+Using a temporary product with at least four images:
+
+1. Open the Admin product editor.
+2. Record which image is currently primary.
+3. Select a different image as Primary.
+4. Save the product.
+5. Close the Admin editor.
+6. Open or refresh the customer-facing Product Details page.
+7. Verify that the newly selected Primary image is automatically displayed as the main product image.
+8. Verify that all remaining published images appear as thumbnails.
+9. Change Primary again to a third image.
+10. Save again.
+11. Refresh the customer page again.
+12. Verify the newly selected image becomes the main image.
+
+Test this actual customer-facing behavior at:
+
+390px
+820px
+1440px
+
+Do not report this requirement as passed merely because the database says isPrimary=true.
+
+The actual customer interface must prove it.
+
+==================================================
+3. CART / INVENTORY INTEGRITY TEST
+==================================================
+
+Use a temporary test product with a known inventory quantity.
+
+Before beginning:
+
+Record:
+- Product ID.
+- SKU.
+- Inventory quantity.
+- Product price.
+
+Then perform:
+
+1. Add quantity 1 to Cart.
+2. Verify Cart.
+3. Increase quantity to 2.
+4. Refresh the browser.
+5. Verify quantity 2 persists.
+6. Verify line total = product price × 2.
+7. Remove the product from Cart.
+8. Verify the Cart is empty.
+
+Then query/inspect the product again.
+
+Mandatory requirement:
+
+Simply adding, changing quantity, refreshing, or removing an item from Cart must NOT reduce or alter inventory.
+
+Compare:
+
+INVENTORY BEFORE
+vs
+INVENTORY AFTER
+
+They must be identical.
+
+If they are not identical:
+
+STOP.
+Find the cause.
+Fix only the relevant Cart/inventory logic.
+Repeat the entire test.
+
+Do not simulate an order or payment for this test.
+
+==================================================
+4. QUICK REGRESSION CHECK
+==================================================
+
+After the three mandatory tests, perform a quick regression verification of:
+
+Home
+
+Shop
+
+Search
+
+Category filter
+
+Search + Category filter
+
+Product Details
+
+Multi-image gallery
+
+Cart
+
+Quote page
+
+Admin Products
+
+Confirm:
+
+- No normal /api/products 400 responses.
+- No new browser console errors.
+- No unexpected failed API requests.
+- No customer-facing horizontal overflow at 390px.
+- Admin table remains contained using internal scrolling.
+- Existing guest browsing remains functional.
+
+==================================================
+5. DATA CLEANUP
+==================================================
+
+After all tests:
+
+Delete ALL temporary:
+
+- Test products.
+- Test product media.
+- Test cart items.
+- Test quotes if any were created.
+- Any other temporary records generated specifically for this closure.
+
+Then verify the development database returns to its pre-test baseline.
+
+Expected original baseline from the previous accepted cleanup:
+
+Products: 12
+Categories: 8
+Product media: 0
+Cart items: 0
+Quotes: 0
+Orders: 0
+
+If the baseline legitimately changed before this test, explain the difference instead of deleting real data.
+
+Never delete legitimate original records merely to force the numbers to match.
+
+==================================================
+6. DO NOT REOPEN COMPLETED SCOPE
+==================================================
+
+Do NOT implement:
+
+Customer Login
+OTP
+Face ID
+Passkeys
+Customer Accounts
+Maps
+GPS
+Delivery Integration
+Shipment Tracking
+360 Viewer
+3D Viewer
+Payment Changes
+
+They remain intentionally deferred.
+
+Do NOT attempt to solve unrelated Admin authentication or payment architecture issues during this evidence-closure task.
+
+Document unrelated issues only.
+
+==================================================
+FINAL REPORT
+==================================================
+
+Return a concise report using EXACTLY these sections:
+
+1. MIXED FALLBACK TEST
+
+Report:
+- Legacy image present?
+- New media present?
+- New media priority confirmed?
+- Legacy fallback after unpublishing confirmed?
+- Legacy fallback after deletion confirmed?
+
+Use PASS/FAIL for each.
+
+2. PRIMARY IMAGE TEST
+
+Report:
+- Primary changed in Admin?
+- Saved successfully?
+- Customer page automatically displayed new primary?
+- Repeated with another image?
+- 390px result.
+- 820px result.
+- 1440px result.
+
+3. CART INVENTORY TEST
+
+Report:
+- Inventory before.
+- Cart quantity test.
+- Price × quantity calculation.
+- Refresh persistence.
+- Remove result.
+- Inventory after.
+- Inventory unchanged: PASS/FAIL.
+
+4. REGRESSION
+
+Report status for:
+- Home
+- Shop
+- Search
+- Category
+- Combined filter
+- Product Details
+- Gallery
+- Cart
+- Quote
+- Admin Products
+
+5. DATA CLEANUP
+
+Report:
+- Temporary records created.
+- Temporary records removed.
+- Final database counts.
+- Whether original records remain intact.
+
+6. DEFERRED
+
+Confirm that Login, OTP, Face ID, Passkeys, Maps, Delivery, 360, 3D, and payment changes remain deferred.
+
+7. KNOWN ISSUES
+
+Only list genuinely remaining issues.
+
+8. FINAL STATUS
+
+Use ONLY:
+
+PASS
+
+PASS WITH KNOWN ISSUES
+
+FAIL
+
+PASS is allowed ONLY if all three mandatory evidence gaps are now proven through actual execution.
+
+Do NOT publish or deploy after completion.

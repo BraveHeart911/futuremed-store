@@ -5,6 +5,7 @@ import { useListProducts, getListProductsQueryKey } from "@workspace/api-client-
 import { formatSAR } from "@/lib/format";
 import { Settings, ShieldAlert, Droplets, Zap, Activity, Wind, Wrench, ThermometerSun } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { getPrimaryImageUrl } from "@/pages/Shop";
 
 const CATEGORIES = [
   { name: "Laser Machine Spare Parts", icon: Settings, id: 1 },
@@ -101,26 +102,29 @@ export default function Home() {
                 </Card>
               ))
             ) : (
-              products?.map((product) => (
-                <Link key={product.id} href={`/products/${product.id}`}>
-                  <Card className="h-full flex flex-col hover:border-primary/50 transition-colors group cursor-pointer">
-                    <CardContent className="p-4 flex-1 flex flex-col">
-                      <div className="aspect-square bg-white rounded-md mb-4 flex items-center justify-center overflow-hidden border">
-                        {product.imageUrl ? (
-                          <img src={product.imageUrl} alt={product.name} className="object-contain w-full h-full p-4 group-hover:scale-105 transition-transform duration-300" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-secondary/50 text-muted-foreground">
-                            No Image
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-xs text-muted-foreground mb-1 font-mono">{product.sku}</div>
-                      <h3 className="font-medium text-sm md:text-base line-clamp-2 mb-2 flex-1">{product.name}</h3>
-                      <div className="font-bold text-lg text-primary">{formatSAR(product.price)}</div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))
+              products?.map((product) => {
+                const imageUrl = getPrimaryImageUrl(product);
+                return (
+                  <Link key={product.id} href={`/products/${product.id}`}>
+                    <Card className="h-full flex flex-col hover:border-primary/50 transition-colors group cursor-pointer">
+                      <CardContent className="p-4 flex-1 flex flex-col">
+                        <div className="aspect-square bg-white rounded-md mb-4 flex items-center justify-center overflow-hidden border">
+                          {imageUrl ? (
+                            <img src={imageUrl} alt={product.name} className="object-contain w-full h-full p-4 group-hover:scale-105 transition-transform duration-300" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-secondary/50 text-muted-foreground text-sm">
+                              No Image
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-xs text-muted-foreground mb-1 font-mono">{product.sku}</div>
+                        <h3 className="font-medium text-sm md:text-base line-clamp-2 mb-2 flex-1">{product.name}</h3>
+                        <div className="font-bold text-lg text-primary">{formatSAR(product.price)}</div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                );
+              })
             )}
           </div>
         </div>

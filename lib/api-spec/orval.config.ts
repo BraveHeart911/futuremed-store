@@ -58,7 +58,10 @@ export default defineConfig({
       override: {
         zod: {
           coerce: {
-            query: ['boolean', 'number', 'string'],
+              // Query booleans need explicit true/false parsing. JavaScript's
+              // Boolean("false") is true, so generated boolean coercion would
+              // silently change a valid filter.
+              query: ['number', 'string'],
             param: ['boolean', 'number', 'string'],
             body: ['bigint', 'date'],
             response: ['bigint', 'date'],

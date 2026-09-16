@@ -1,5 +1,6 @@
+import { useState, useEffect } from "react";
 import { useParams, Link, useLocation } from "wouter";
-import { useGetProduct, getGetProductQueryKey, useAddToCart, getGetCartQueryKey } from "@workspace/api-client-react";
+import { useGetProduct, getGetProductQueryKey, useAddToCart, getGetCartQueryKey, Product } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,20 +9,29 @@ import { formatSAR } from "@/lib/format";
 import { getSessionId } from "@/lib/session";
 import { useToast } from "@/hooks/use-toast";
 import { ShoppingCart, Package, Info, Check, ArrowLeft } from "lucide-react";
+import { getPrimaryImageUrl } from "@/pages/Shop";
 
 export default function ProductDetail() {
   const { id } = useParams();
   const productId = parseInt(id || "0");
   const [, setLocation] = useLocation();
-  
-  const { data: product, isLoading, isError } = useGetProduct(productId, { 
-    query: { enabled: !!productId, queryKey: getGetProductQueryKey(productId) } 
+
+  const { data: product, isLoading, isError } = useGetProduct(productId, {
+    query: { enabled: !!productId, queryKey: getGetProductQueryKey(productId) }
   });
-  
+
   const { mutate: addToCart, isPending: isAdding } = useAddToCart();
   const queryClient = useQueryClient();
   const { toast } = useToast();
   const sessionId = getSessionId();
+
+  const [selectedImage, setSelectedImage] = useState<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (product) {
+      setSelectedImage(getPrimaryImageUrl(product));
+    }
+  }, [product]);
 
   if (isError) {
     return (
@@ -37,7 +47,7 @@ export default function ProductDetail() {
 
   const handleAddToCart = () => {
     if (!product) return;
-    
+
     addToCart({ data: { sessionId, productId: product.id, quantity: 1 } }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
@@ -49,6 +59,9 @@ export default function ProductDetail() {
     });
   };
 
+  const images = product?.media?.filter(m => m.type === 'image' && m.publication === 'published') || [];
+  const displayImages = images.length > 0 ? images.map(m => m.url) : (product?.imageUrl ? [product.imageUrl] : []);
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       <Link href="/shop" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary mb-8 transition-colors">
@@ -56,22 +69,42 @@ export default function ProductDetail() {
       </Link>
 
       <div className="grid md:grid-cols-2 gap-12">
-        {/* Product Image */}
-        <div className="bg-white rounded-2xl p-8 border flex items-center justify-center min-h-[400px] relative">
-          {isLoading ? (
-            <Skeleton className="w-full h-full absolute inset-0" />
-          ) : product?.imageUrl ? (
-            <img src={product.imageUrl} alt={product.name} className="max-w-full max-h-[500px] object-contain" />
-          ) : (
-            <div className="text-muted-foreground flex flex-col items-center">
-              <Package className="w-16 h-16 mb-4 opacity-20" />
-              <span>No image available</span>
+        {/* Product Gallery */}
+        <div className="flex flex-col gap-4 min-w-0">
+          <div className="bg-white rounded-2xl border p-4 flex items-center justify-center aspect-square relative overflow-hidden">
+            {isLoading ? (
+              <Skeleton className="w-full h-full absolute inset-0" />
+            ) : selectedImage ? (
+              <img src={selectedImage} alt={product?.name} className="w-full h-full object-contain" />
+            ) : (
+              <div className="text-muted-foreground flex flex-col items-center">
+                <Package className="w-16 h-16 mb-4 opacity-20" />
+                <span>No image available</span>
+              </div>
+            )}
+          </div>
+
+          {!isLoading && displayImages.length > 1 && (
+            <div className="flex gap-2 overflow-x-auto pb-2 snap-x hide-scrollbar">
+              {displayImages.map((url, idx) => (
+                <button
+                  key={idx}
+                  onClick={() => setSelectedImage(url)}
+                  aria-label={`View ${product?.name} image ${idx + 1}`}
+                  aria-pressed={selectedImage === url}
+                  className={`relative flex-shrink-0 w-20 h-20 rounded-lg border-2 overflow-hidden bg-white snap-center transition-all ${
+                    selectedImage === url ? "border-primary scale-95 opacity-100" : "border-transparent opacity-70 hover:opacity-100"
+                  }`}
+                >
+                  <img src={url} alt={`${product?.name} thumbnail ${idx + 1}`} className="w-full h-full object-cover" />
+                </button>
+              ))}
             </div>
           )}
         </div>
 
         {/* Product Details */}
-        <div className="flex flex-col">
+        <div className="flex flex-col min-w-0">
           {isLoading ? (
             <div className="space-y-4">
               <Skeleton className="h-8 w-24 mb-2" />
@@ -83,18 +116,18 @@ export default function ProductDetail() {
           ) : product ? (
             <>
               <div className="mb-6">
-                <div className="flex items-center gap-3 mb-3">
+                <div className="flex flex-wrap items-center gap-3 mb-3">
                   <Badge variant="secondary" className="font-normal text-xs">{product.categoryName}</Badge>
-                  <span className="text-xs text-muted-foreground font-mono">SKU: {product.sku}</span>
+                  <span className="text-xs text-muted-foreground font-mono break-all">SKU: {product.sku}</span>
                 </div>
-                <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4 leading-tight">{product.name}</h1>
+                <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4 leading-tight break-words">{product.name}</h1>
                 <div className="flex items-end gap-4 mb-6">
                   <div className="text-3xl font-bold text-primary">{formatSAR(product.price)}</div>
                   {product.compareAtPrice && (
                     <div className="text-xl text-muted-foreground line-through mb-1">{formatSAR(product.compareAtPrice)}</div>
                   )}
                 </div>
-                
+
                 <div className="flex items-center gap-2 mb-8">
                   {product.inStock ? (
                     <Badge className="bg-green-100 text-green-800 hover:bg-green-100 px-3 py-1">
@@ -109,21 +142,21 @@ export default function ProductDetail() {
                 </div>
               </div>
 
-              <div className="flex flex-col sm:flex-row gap-4 mb-10">
-                <Button 
-                  size="lg" 
-                  className="flex-1 text-base h-14" 
+              <div className="flex flex-col lg:flex-row gap-4 mb-10">
+                <Button
+                  size="lg"
+                  className="flex-1 text-base h-14"
                   onClick={handleAddToCart}
                   disabled={isAdding || !product.inStock}
                 >
                   <ShoppingCart className="w-5 h-5 mr-2" />
                   Add to Cart
                 </Button>
-                <Link href={`/quote?product=${product.id}`}>
-                  <Button size="lg" variant="outline" className="flex-1 text-base h-14 w-full">
+                <Button size="lg" variant="outline" className="flex-1 text-base h-14" asChild>
+                  <Link href={`/quote?product=${product.id}`}>
                     Request a Quote
-                  </Button>
-                </Link>
+                  </Link>
+                </Button>
               </div>
 
               <div className="border-t pt-8">

@@ -19,6 +19,37 @@ export interface Category {
   productCount?: number;
 }
 
+export type ProductMediaType = typeof ProductMediaType[keyof typeof ProductMediaType];
+
+
+export const ProductMediaType = {
+  image: 'image',
+  NUMBER_360: '360',
+  model: 'model',
+} as const;
+
+export type ProductMediaPublication = typeof ProductMediaPublication[keyof typeof ProductMediaPublication];
+
+
+export const ProductMediaPublication = {
+  draft: 'draft',
+  published: 'published',
+} as const;
+
+export interface ProductMedia {
+  id: number;
+  type: ProductMediaType;
+  url: string;
+  /** @minimum 0 */
+  order: number;
+  primary: boolean;
+  /** @nullable */
+  alt?: string | null;
+  /** @nullable */
+  poster?: string | null;
+  publication: ProductMediaPublication;
+}
+
 export interface Product {
   id: number;
   name: string;
@@ -38,6 +69,37 @@ export interface Product {
   /** @nullable */
   tags?: string | null;
   createdAt?: string;
+  media: ProductMedia[];
+}
+
+export type ProductMediaInputType = typeof ProductMediaInputType[keyof typeof ProductMediaInputType];
+
+
+export const ProductMediaInputType = {
+  image: 'image',
+  NUMBER_360: '360',
+  model: 'model',
+} as const;
+
+export type ProductMediaInputPublication = typeof ProductMediaInputPublication[keyof typeof ProductMediaInputPublication];
+
+
+export const ProductMediaInputPublication = {
+  draft: 'draft',
+  published: 'published',
+} as const;
+
+export interface ProductMediaInput {
+  type: ProductMediaInputType;
+  url: string;
+  /** @minimum 0 */
+  order?: number;
+  primary?: boolean;
+  /** @nullable */
+  alt?: string | null;
+  /** @nullable */
+  poster?: string | null;
+  publication?: ProductMediaInputPublication;
 }
 
 export interface ProductInput {
@@ -56,6 +118,7 @@ export interface ProductInput {
   featured?: boolean;
   /** @nullable */
   tags?: string | null;
+  media?: ProductMediaInput[];
 }
 
 export interface ProductUpdate {
@@ -74,6 +137,7 @@ export interface ProductUpdate {
   featured?: boolean;
   /** @nullable */
   tags?: string | null;
+  media?: ProductMediaInput[];
 }
 
 export interface CartItem {
@@ -199,25 +263,20 @@ export interface DashboardStats {
 
 export type ListProductsParams = {
 /**
- * @nullable
+ * @minimum 1
  */
-categoryId?: number | null;
+categoryId?: number;
+search?: string;
+featured?: boolean;
 /**
- * @nullable
+ * @minimum 1
+ * @maximum 100
  */
-search?: string | null;
+limit?: number;
 /**
- * @nullable
+ * @minimum 0
  */
-featured?: boolean | null;
-/**
- * @nullable
- */
-limit?: number | null;
-/**
- * @nullable
- */
-offset?: number | null;
+offset?: number;
 };
 
 export type GetCartParams = {

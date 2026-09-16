@@ -62,23 +62,27 @@ paths:
         - name: categoryId
           in: query
           schema:
-            type: ["integer", "null"]
+            type: integer
+            minimum: 1
         - name: search
           in: query
           schema:
-            type: ["string", "null"]
+            type: string
         - name: featured
           in: query
           schema:
-            type: ["boolean", "null"]
+            type: boolean
         - name: limit
           in: query
           schema:
-            type: ["integer", "null"]
+            type: integer
+            minimum: 1
+            maximum: 100
         - name: offset
           in: query
           schema:
-            type: ["integer", "null"]
+            type: integer
+            minimum: 0
       responses:
         "200":
           description: List of products
@@ -422,7 +426,7 @@ components:
 
     Product:
       type: object
-      required: [id, name, sku, price, categoryId, categoryName, inStock]
+      required: [id, name, sku, price, categoryId, categoryName, inStock, media]
       properties:
         id:
           type: integer
@@ -452,6 +456,10 @@ components:
           type: ["string", "null"]
         createdAt:
           type: string
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductMedia"
 
     ProductInput:
       type: object
@@ -479,6 +487,10 @@ components:
           type: boolean
         tags:
           type: ["string", "null"]
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductMediaInput"
 
     ProductUpdate:
       type: object
@@ -505,6 +517,56 @@ components:
           type: boolean
         tags:
           type: ["string", "null"]
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductMediaInput"
+
+    ProductMedia:
+      type: object
+      required: [id, type, url, order, primary, publication]
+      properties:
+        id:
+          type: integer
+        type:
+          type: string
+          enum: [image, "360", model]
+        url:
+          type: string
+        order:
+          type: integer
+          minimum: 0
+        primary:
+          type: boolean
+        alt:
+          type: ["string", "null"]
+        poster:
+          type: ["string", "null"]
+        publication:
+          type: string
+          enum: [draft, published]
+
+    ProductMediaInput:
+      type: object
+      required: [type, url]
+      properties:
+        type:
+          type: string
+          enum: [image, "360", model]
+        url:
+          type: string
+        order:
+          type: integer
+          minimum: 0
+        primary:
+          type: boolean
+        alt:
+          type: ["string", "null"]
+        poster:
+          type: ["string", "null"]
+        publication:
+          type: string
+          enum: [draft, published]
 
     CartItem:
       type: object

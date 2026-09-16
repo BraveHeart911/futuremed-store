@@ -5,6 +5,7 @@
  * Future Med Company e-commerce API
  * OpenAPI spec version: 0.1.0
  */
+import type { ProductMediaInput } from './productMediaInput';
 
 export interface ProductUpdate {
   name?: string;
@@ -22,4 +23,5 @@ export interface ProductUpdate {
   featured?: boolean;
   /** @nullable */
   tags?: string | null;
+  media?: ProductMediaInput[];
 }

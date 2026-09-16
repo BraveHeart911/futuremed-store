@@ -33,13 +33,24 @@ export const ListCategoriesResponse = zod.array(ListCategoriesResponseItem)
 /**
  * @summary List products with optional filters
  */
+
+export const listProductsQueryLimitMax = 100;
+
+export const listProductsQueryOffsetMin = 0;
+
+
+
 export const ListProductsQueryParams = zod.object({
-  "categoryId": zod.coerce.number().nullish(),
-  "search": zod.coerce.string().nullish(),
-  "featured": zod.coerce.boolean().nullish(),
-  "limit": zod.coerce.number().nullish(),
-  "offset": zod.coerce.number().nullish()
+  "categoryId": zod.coerce.number().min(1).optional(),
+  "search": zod.coerce.string().optional(),
+  "featured": zod.boolean().optional(),
+  "limit": zod.coerce.number().min(1).max(listProductsQueryLimitMax).optional(),
+  "offset": zod.coerce.number().min(listProductsQueryOffsetMin).optional()
 })
+
+export const listProductsResponseMediaItemOrderMin = 0;
+
+
 
 export const ListProductsResponseItem = zod.object({
   "id": zod.number(),
@@ -55,7 +66,17 @@ export const ListProductsResponseItem = zod.object({
   "stockQty": zod.number().optional(),
   "featured": zod.boolean().optional(),
   "tags": zod.string().nullish(),
-  "createdAt": zod.string().optional()
+  "createdAt": zod.string().optional(),
+  "media": zod.array(zod.object({
+  "id": zod.number(),
+  "type": zod.enum(['image', '360', 'model']),
+  "url": zod.string(),
+  "order": zod.number().min(listProductsResponseMediaItemOrderMin),
+  "primary": zod.boolean(),
+  "alt": zod.string().nullish(),
+  "poster": zod.string().nullish(),
+  "publication": zod.enum(['draft', 'published'])
+}))
 })
 export const ListProductsResponse = zod.array(ListProductsResponseItem)
 
@@ -66,6 +87,10 @@ export const ListProductsResponse = zod.array(ListProductsResponseItem)
 export const GetProductParams = zod.object({
   "id": zod.coerce.number()
 })
+
+export const getProductResponseMediaItemOrderMin = 0;
+
+
 
 export const GetProductResponse = zod.object({
   "id": zod.number(),
@@ -81,7 +106,17 @@ export const GetProductResponse = zod.object({
   "stockQty": zod.number().optional(),
   "featured": zod.boolean().optional(),
   "tags": zod.string().nullish(),
-  "createdAt": zod.string().optional()
+  "createdAt": zod.string().optional(),
+  "media": zod.array(zod.object({
+  "id": zod.number(),
+  "type": zod.enum(['image', '360', 'model']),
+  "url": zod.string(),
+  "order": zod.number().min(getProductResponseMediaItemOrderMin),
+  "primary": zod.boolean(),
+  "alt": zod.string().nullish(),
+  "poster": zod.string().nullish(),
+  "publication": zod.enum(['draft', 'published'])
+}))
 })
 
 
@@ -290,6 +325,10 @@ export const CreateQuoteResponse = zod.object({
 /**
  * @summary Admin - list all products
  */
+export const adminListProductsResponseMediaItemOrderMin = 0;
+
+
+
 export const AdminListProductsResponseItem = zod.object({
   "id": zod.number(),
   "name": zod.string(),
@@ -304,7 +343,17 @@ export const AdminListProductsResponseItem = zod.object({
   "stockQty": zod.number().optional(),
   "featured": zod.boolean().optional(),
   "tags": zod.string().nullish(),
-  "createdAt": zod.string().optional()
+  "createdAt": zod.string().optional(),
+  "media": zod.array(zod.object({
+  "id": zod.number(),
+  "type": zod.enum(['image', '360', 'model']),
+  "url": zod.string(),
+  "order": zod.number().min(adminListProductsResponseMediaItemOrderMin),
+  "primary": zod.boolean(),
+  "alt": zod.string().nullish(),
+  "poster": zod.string().nullish(),
+  "publication": zod.enum(['draft', 'published'])
+}))
 })
 export const AdminListProductsResponse = zod.array(AdminListProductsResponseItem)
 
@@ -312,6 +361,10 @@ export const AdminListProductsResponse = zod.array(AdminListProductsResponseItem
 /**
  * @summary Admin - create a product
  */
+export const adminCreateProductBodyMediaItemOrderMin = 0;
+
+
+
 export const AdminCreateProductBody = zod.object({
   "name": zod.string(),
   "sku": zod.string(),
@@ -323,8 +376,21 @@ export const AdminCreateProductBody = zod.object({
   "inStock": zod.boolean().optional(),
   "stockQty": zod.number().optional(),
   "featured": zod.boolean().optional(),
-  "tags": zod.string().nullish()
+  "tags": zod.string().nullish(),
+  "media": zod.array(zod.object({
+  "type": zod.enum(['image', '360', 'model']),
+  "url": zod.string(),
+  "order": zod.number().min(adminCreateProductBodyMediaItemOrderMin).optional(),
+  "primary": zod.boolean().optional(),
+  "alt": zod.string().nullish(),
+  "poster": zod.string().nullish(),
+  "publication": zod.enum(['draft', 'published']).optional()
+})).optional()
 })
+
+export const adminCreateProductResponseMediaItemOrderMin = 0;
+
+
 
 export const AdminCreateProductResponse = zod.object({
   "id": zod.number(),
@@ -340,7 +406,17 @@ export const AdminCreateProductResponse = zod.object({
   "stockQty": zod.number().optional(),
   "featured": zod.boolean().optional(),
   "tags": zod.string().nullish(),
-  "createdAt": zod.string().optional()
+  "createdAt": zod.string().optional(),
+  "media": zod.array(zod.object({
+  "id": zod.number(),
+  "type": zod.enum(['image', '360', 'model']),
+  "url": zod.string(),
+  "order": zod.number().min(adminCreateProductResponseMediaItemOrderMin),
+  "primary": zod.boolean(),
+  "alt": zod.string().nullish(),
+  "poster": zod.string().nullish(),
+  "publication": zod.enum(['draft', 'published'])
+}))
 })
 
 
@@ -350,6 +426,10 @@ export const AdminCreateProductResponse = zod.object({
 export const AdminUpdateProductParams = zod.object({
   "id": zod.coerce.number()
 })
+
+export const adminUpdateProductBodyMediaItemOrderMin = 0;
+
+
 
 export const AdminUpdateProductBody = zod.object({
   "name": zod.string().optional(),
@@ -362,8 +442,21 @@ export const AdminUpdateProductBody = zod.object({
   "inStock": zod.boolean().optional(),
   "stockQty": zod.number().optional(),
   "featured": zod.boolean().optional(),
-  "tags": zod.string().nullish()
+  "tags": zod.string().nullish(),
+  "media": zod.array(zod.object({
+  "type": zod.enum(['image', '360', 'model']),
+  "url": zod.string(),
+  "order": zod.number().min(adminUpdateProductBodyMediaItemOrderMin).optional(),
+  "primary": zod.boolean().optional(),
+  "alt": zod.string().nullish(),
+  "poster": zod.string().nullish(),
+  "publication": zod.enum(['draft', 'published']).optional()
+})).optional()
 })
+
+export const adminUpdateProductResponseMediaItemOrderMin = 0;
+
+
 
 export const AdminUpdateProductResponse = zod.object({
   "id": zod.number(),
@@ -379,7 +472,17 @@ export const AdminUpdateProductResponse = zod.object({
   "stockQty": zod.number().optional(),
   "featured": zod.boolean().optional(),
   "tags": zod.string().nullish(),
-  "createdAt": zod.string().optional()
+  "createdAt": zod.string().optional(),
+  "media": zod.array(zod.object({
+  "id": zod.number(),
+  "type": zod.enum(['image', '360', 'model']),
+  "url": zod.string(),
+  "order": zod.number().min(adminUpdateProductResponseMediaItemOrderMin),
+  "primary": zod.boolean(),
+  "alt": zod.string().nullish(),
+  "poster": zod.string().nullish(),
+  "publication": zod.enum(['draft', 'published'])
+}))
 })
 
 

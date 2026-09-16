@@ -1,13 +1,19 @@
 import { Router } from "express";
 import { db, productsTable, categoriesTable } from "@workspace/db";
-import { eq, ilike, and, type SQL } from "drizzle-orm";
-import { ListProductsQueryParams, GetProductParams } from "@workspace/api-zod";
+import { eq, ilike, and, or, type SQL } from "drizzle-orm";
+import { GetProductParams } from "@workspace/api-zod";
+import {
+  findProductMedia,
+  groupProductMedia,
+  productMediaForResponse,
+} from "../lib/product-media";
+import { parseProductListQuery } from "../lib/product-query";
 
 const router = Router();
 
 router.get("/products", async (req, res): Promise<void> => {
   try {
-    const query = ListProductsQueryParams.safeParse(req.query);
+    const query = parseProductListQuery(req.query);
     if (!query.success) {
       res.status(400).json({ error: "Invalid query params" });
       return;
@@ -17,7 +23,14 @@ router.get("/products", async (req, res): Promise<void> => {
     const filters: SQL[] = [];
     if (categoryId != null) filters.push(eq(productsTable.categoryId, categoryId));
     if (featured != null) filters.push(eq(productsTable.featured, featured));
-    if (search) filters.push(ilike(productsTable.name, `%${search}%`));
+    if (search) {
+      filters.push(
+        or(
+          ilike(productsTable.name, `%${search}%`),
+          ilike(productsTable.sku, `%${search}%`),
+        )!,
+      );
+    }
 
     const rows = await db
       .select({
@@ -43,12 +56,16 @@ router.get("/products", async (req, res): Promise<void> => {
       .offset(offset ?? 0)
       .orderBy(productsTable.id);
 
+    const media = await findProductMedia(rows.map((row) => row.id), true);
+    const mediaByProductId = groupProductMedia(media);
+
     res.json(rows.map(r => ({
       ...r,
       price: Number(r.price),
       compareAtPrice: r.compareAtPrice ? Number(r.compareAtPrice) : null,
       createdAt: r.createdAt.toISOString(),
       categoryName: r.categoryName ?? "",
+      media: productMediaForResponse(mediaByProductId.get(r.id) ?? [], r.imageUrl, true),
     })));
   } catch (err) {
     req.log.error({ err }, "Failed to list products");
@@ -90,12 +107,14 @@ router.get("/products/:id", async (req, res): Promise<void> => {
       return;
     }
     const r = rows[0];
+    const media = await findProductMedia([r.id], true);
     res.json({
       ...r,
       price: Number(r.price),
       compareAtPrice: r.compareAtPrice ? Number(r.compareAtPrice) : null,
       createdAt: r.createdAt.toISOString(),
       categoryName: r.categoryName ?? "",
+      media: productMediaForResponse(media, r.imageUrl, true),
     });
   } catch (err) {
     req.log.error({ err }, "Failed to get product");

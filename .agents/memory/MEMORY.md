@@ -1,0 +1,1 @@
+- [Product media compatibility](product-media-compatibility.md) — preserve legacy image data when expanding or editing relational media.

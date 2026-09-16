@@ -1,6 +1,6 @@
-import { useState } from "react";
-import { Link, useSearch } from "wouter";
-import { useListProducts, useListCategories, useAddToCart, getGetCartQueryKey } from "@workspace/api-client-react";
+import { useState, useEffect } from "react";
+import { Link, useSearch, useLocation } from "wouter";
+import { useListProducts, useListCategories, useAddToCart, getGetCartQueryKey, Product } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { formatSAR } from "@/lib/format";
 import { getSessionId } from "@/lib/session";
@@ -9,21 +9,37 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, ShoppingCart, Filter } from "lucide-react";
+import { Search, ShoppingCart, Filter, AlertCircle, RefreshCw } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+
+export function getPrimaryImageUrl(product: Product): string | undefined {
+  if (product.media && product.media.length > 0) {
+    const images = product.media.filter(m => m.type === 'image' && m.publication === 'published');
+    if (images.length > 0) {
+      const primary = images.find(m => m.primary) || images[0];
+      return primary.url;
+    }
+  }
+  return product.imageUrl || undefined;
+}
 
 export default function Shop() {
   const searchString = useSearch();
+  const [, setLocation] = useLocation();
   const params = new URLSearchParams(searchString);
   const categoryIdParam = params.get("categoryId");
-  
-  const [search, setSearch] = useState("");
-  const [debouncedSearch, setDebouncedSearch] = useState("");
-  const [selectedCategory, setSelectedCategory] = useState<number | null>(categoryIdParam ? parseInt(categoryIdParam) : null);
+  const searchParam = params.get("search");
+
+  const [search, setSearch] = useState(searchParam || "");
+  const [debouncedSearch, setDebouncedSearch] = useState(searchParam || "");
+
+  const parsedCategoryId = categoryIdParam ? parseInt(categoryIdParam, 10) : null;
+  const selectedCategory = isNaN(parsedCategoryId as number) ? null : parsedCategoryId;
 
   const { data: categories } = useListCategories();
-  const { data: products, isLoading } = useListProducts({ 
-    categoryId: selectedCategory, 
-    search: debouncedSearch || undefined 
+  const { data: products, isLoading, error, refetch } = useListProducts({
+    categoryId: selectedCategory || undefined,
+    search: debouncedSearch || undefined
   });
 
   const { mutate: addToCart, isPending: isAdding } = useAddToCart();
@@ -31,10 +47,38 @@ export default function Shop() {
   const { toast } = useToast();
   const sessionId = getSessionId();
 
+  const handleCategorySelect = (id: number | null) => {
+    const newParams = new URLSearchParams(searchString);
+    if (id === null) {
+      newParams.delete("categoryId");
+    } else {
+      newParams.set("categoryId", id.toString());
+    }
+    setLocation(`/shop?${newParams.toString()}`);
+  };
+
+  const handleSearch = (e: React.FormEvent) => {
+    e.preventDefault();
+    setDebouncedSearch(search);
+    const newParams = new URLSearchParams(searchString);
+    if (search.trim() === "") {
+      newParams.delete("search");
+    } else {
+      newParams.set("search", search.trim());
+    }
+    setLocation(`/shop?${newParams.toString()}`);
+  };
+
+  const handleClearFilters = () => {
+    setSearch("");
+    setDebouncedSearch("");
+    setLocation(`/shop`);
+  };
+
   const handleAddToCart = (productId: number, e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    
+
     addToCart({ data: { sessionId, productId, quantity: 1 } }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
@@ -46,11 +90,6 @@ export default function Shop() {
     });
   };
 
-  const handleSearch = (e: React.FormEvent) => {
-    e.preventDefault();
-    setDebouncedSearch(search);
-  };
-
   return (
     <div className="container mx-auto px-4 py-8">
       <div className="flex flex-col md:flex-row gap-8">
@@ -60,21 +99,21 @@ export default function Shop() {
             <h2 className="font-bold text-lg mb-4 flex items-center gap-2">
               <Filter className="h-5 w-5" /> Filters
             </h2>
-            
+
             <div className="space-y-6">
               <div>
                 <h3 className="font-semibold mb-3 text-sm text-muted-foreground uppercase tracking-wider">Categories</h3>
                 <div className="space-y-2">
-                  <button 
-                    onClick={() => setSelectedCategory(null)}
+                  <button
+                    onClick={() => handleCategorySelect(null)}
                     className={`block w-full text-left text-sm py-1 transition-colors ${selectedCategory === null ? "font-bold text-primary" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     All Products
                   </button>
                   {categories?.map((cat) => (
-                    <button 
+                    <button
                       key={cat.id}
-                      onClick={() => setSelectedCategory(cat.id)}
+                      onClick={() => handleCategorySelect(cat.id)}
                       className={`block w-full text-left text-sm py-1 transition-colors ${selectedCategory === cat.id ? "font-bold text-primary" : "text-muted-foreground hover:text-foreground"}`}
                     >
                       {cat.name}
@@ -93,8 +132,8 @@ export default function Shop() {
             <form onSubmit={handleSearch} className="flex gap-2 max-w-md">
               <div className="relative flex-1">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-                <Input 
-                  placeholder="Search products, SKUs..." 
+                <Input
+                  placeholder="Search products, SKUs..."
                   className="pl-9"
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
@@ -103,6 +142,19 @@ export default function Shop() {
               <Button type="submit" variant="secondary">Search</Button>
             </form>
           </div>
+
+          {error ? (
+            <Alert variant="destructive" className="mb-8">
+              <AlertCircle className="h-4 w-4" />
+              <AlertTitle>Error loading products</AlertTitle>
+              <AlertDescription className="flex items-center gap-4 mt-2">
+                <span>There was a problem loading the product catalog.</span>
+                <Button variant="outline" size="sm" onClick={() => refetch()}>
+                  <RefreshCw className="h-4 w-4 mr-2" /> Retry
+                </Button>
+              </AlertDescription>
+            </Alert>
+          ) : null}
 
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {isLoading ? (
@@ -119,42 +171,45 @@ export default function Shop() {
             ) : products?.length === 0 ? (
               <div className="col-span-full py-12 text-center text-muted-foreground">
                 <p>No products found matching your criteria.</p>
-                <Button variant="link" onClick={() => { setSearch(""); setDebouncedSearch(""); setSelectedCategory(null); }} className="mt-2">
+                <Button variant="link" onClick={handleClearFilters} className="mt-2">
                   Clear filters
                 </Button>
               </div>
             ) : (
-              products?.map((product) => (
-                <Link key={product.id} href={`/products/${product.id}`}>
-                  <Card className="h-full flex flex-col hover:border-primary/50 transition-colors group cursor-pointer">
-                    <CardContent className="p-4 flex-1 flex flex-col">
-                      <div className="aspect-square bg-white rounded-md mb-4 flex items-center justify-center overflow-hidden border">
-                        {product.imageUrl ? (
-                          <img src={product.imageUrl} alt={product.name} className="object-contain w-full h-full p-4 group-hover:scale-105 transition-transform duration-300" />
-                        ) : (
-                          <div className="w-full h-full flex items-center justify-center bg-secondary/50 text-muted-foreground text-sm">
-                            No Image
-                          </div>
-                        )}
-                      </div>
-                      <div className="text-xs text-muted-foreground mb-1 font-mono">{product.sku}</div>
-                      <h3 className="font-medium text-sm line-clamp-2 mb-2 flex-1">{product.name}</h3>
-                      <div className="flex items-center justify-between mt-auto pt-4 border-t border-border/50">
-                        <div className="font-bold text-primary">{formatSAR(product.price)}</div>
-                        <Button 
-                          size="sm" 
-                          variant="secondary" 
-                          className="h-8 w-8 p-0 rounded-full"
-                          onClick={(e) => handleAddToCart(product.id, e)}
-                          disabled={isAdding || !product.inStock}
-                        >
-                          <ShoppingCart className="h-4 w-4" />
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </Link>
-              ))
+              products?.map((product) => {
+                const imageUrl = getPrimaryImageUrl(product);
+                return (
+                  <Link key={product.id} href={`/products/${product.id}`}>
+                    <Card className="h-full flex flex-col hover:border-primary/50 transition-colors group cursor-pointer">
+                      <CardContent className="p-4 flex-1 flex flex-col">
+                        <div className="aspect-square bg-white rounded-md mb-4 flex items-center justify-center overflow-hidden border">
+                          {imageUrl ? (
+                            <img src={imageUrl} alt={product.name} className="object-contain w-full h-full p-4 group-hover:scale-105 transition-transform duration-300" />
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center bg-secondary/50 text-muted-foreground text-sm">
+                              No Image
+                            </div>
+                          )}
+                        </div>
+                        <div className="text-xs text-muted-foreground mb-1 font-mono">{product.sku}</div>
+                        <h3 className="font-medium text-sm line-clamp-2 mb-2 flex-1">{product.name}</h3>
+                        <div className="flex items-center justify-between mt-auto pt-4 border-t border-border/50">
+                          <div className="font-bold text-primary">{formatSAR(product.price)}</div>
+                          <Button
+                            size="sm"
+                            variant="secondary"
+                            className="h-8 w-8 p-0 rounded-full"
+                            onClick={(e) => handleAddToCart(product.id, e)}
+                            disabled={isAdding || !product.inStock}
+                          >
+                            <ShoppingCart className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </CardContent>
+                    </Card>
+                  </Link>
+                );
+              })
             )}
           </div>
         </div>

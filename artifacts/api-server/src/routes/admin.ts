@@ -1,5 +1,13 @@
 import { Router } from "express";
-import { db, productsTable, categoriesTable, ordersTable, orderItemsTable, quotesTable } from "@workspace/db";
+import {
+  db,
+  productsTable,
+  categoriesTable,
+  ordersTable,
+  orderItemsTable,
+  quotesTable,
+  productMediaTable,
+} from "@workspace/db";
 import { eq } from "drizzle-orm";
 import {
   AdminCreateProductBody,
@@ -9,6 +17,13 @@ import {
   AdminUpdateOrderBody,
   AdminUpdateOrderParams,
 } from "@workspace/api-zod";
+import {
+  findProductMedia,
+  groupProductMedia,
+  normalizeProductMedia,
+  productMediaForResponse,
+  type ProductMediaInput,
+} from "../lib/product-media";
 
 const router = Router();
 
@@ -36,12 +51,16 @@ router.get("/admin/products", async (req, res): Promise<void> => {
       .leftJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id))
       .orderBy(productsTable.id);
 
+    const media = await findProductMedia(rows.map((row) => row.id), false);
+    const mediaByProductId = groupProductMedia(media);
+
     res.json(rows.map(r => ({
       ...r,
       price: Number(r.price),
       compareAtPrice: r.compareAtPrice ? Number(r.compareAtPrice) : null,
       createdAt: r.createdAt.toISOString(),
       categoryName: r.categoryName ?? "",
+      media: productMediaForResponse(mediaByProductId.get(r.id) ?? [], r.imageUrl, false),
     })));
   } catch (err) {
     req.log.error({ err }, "Failed to list admin products");
@@ -57,27 +76,53 @@ router.post("/admin/products", async (req, res): Promise<void> => {
       return;
     }
 
-    const [product] = await db.insert(productsTable).values({
-      name: body.data.name,
-      sku: body.data.sku,
-      description: body.data.description ?? null,
-      price: String(body.data.price),
-      compareAtPrice: body.data.compareAtPrice ? String(body.data.compareAtPrice) : null,
-      categoryId: body.data.categoryId,
-      imageUrl: body.data.imageUrl ?? null,
-      inStock: body.data.inStock ?? true,
-      stockQty: body.data.stockQty ?? 0,
-      featured: body.data.featured ?? false,
-      tags: body.data.tags ?? null,
-    }).returning();
+    const result = await db.transaction(async (tx) => {
+      const [product] = await tx.insert(productsTable).values({
+        name: body.data.name,
+        sku: body.data.sku,
+        description: body.data.description ?? null,
+        price: String(body.data.price),
+        compareAtPrice: body.data.compareAtPrice != null ? String(body.data.compareAtPrice) : null,
+        categoryId: body.data.categoryId,
+        imageUrl: body.data.imageUrl ?? null,
+        inStock: body.data.inStock ?? true,
+        stockQty: body.data.stockQty ?? 0,
+        featured: body.data.featured ?? false,
+        tags: body.data.tags ?? null,
+      }).returning();
 
-    const [cat] = await db.select().from(categoriesTable).where(eq(categoriesTable.id, product.categoryId));
+      const normalizedMedia = normalizeProductMedia((body.data.media ?? []) as ProductMediaInput[]);
+      if (normalizedMedia.length > 0) {
+        await tx.insert(productMediaTable).values(
+          normalizedMedia.map((asset) => ({
+            productId: product.id,
+            type: asset.type,
+            url: asset.url,
+            order: asset.order ?? 0,
+            primary: asset.primary ?? false,
+            alt: asset.alt ?? null,
+            poster: asset.poster ?? null,
+            publication: asset.publication ?? "published",
+          })),
+        );
+      }
+
+      const [cat] = await tx.select().from(categoriesTable).where(eq(categoriesTable.id, product.categoryId));
+      const media = await tx
+        .select()
+        .from(productMediaTable)
+        .where(eq(productMediaTable.productId, product.id))
+        .orderBy(productMediaTable.order, productMediaTable.id);
+      return { product, cat, media };
+    });
+    const { product, cat, media } = result;
     res.status(201).json({
       ...product,
       price: Number(product.price),
       compareAtPrice: product.compareAtPrice ? Number(product.compareAtPrice) : null,
       createdAt: product.createdAt.toISOString(),
       categoryName: cat?.name ?? "",
+      media: productMediaForResponse(media, product.imageUrl, false),
     });
   } catch (err) {
     req.log.error({ err }, "Failed to create product");
@@ -107,19 +152,51 @@ router.patch("/admin/products/:id", async (req, res): Promise<void> => {
     if (body.data.featured !== undefined) updates.featured = body.data.featured;
     if (body.data.tags !== undefined) updates.tags = body.data.tags;
 
-    const [product] = await db.update(productsTable).set(updates).where(eq(productsTable.id, params.data.id)).returning();
-    if (!product) {
+    const result = await db.transaction(async (tx) => {
+      const [product] = await tx.update(productsTable).set(updates).where(eq(productsTable.id, params.data.id)).returning();
+      if (!product) return null;
+
+      // Omitting media preserves the existing relationship. An explicit empty
+      // array clears it, and any non-empty array replaces it atomically.
+      if (body.data.media !== undefined) {
+        await tx.delete(productMediaTable).where(eq(productMediaTable.productId, product.id));
+        const normalizedMedia = normalizeProductMedia(body.data.media as ProductMediaInput[]);
+        if (normalizedMedia.length > 0) {
+          await tx.insert(productMediaTable).values(
+            normalizedMedia.map((asset) => ({
+              productId: product.id,
+              type: asset.type,
+              url: asset.url,
+              order: asset.order ?? 0,
+              primary: asset.primary ?? false,
+              alt: asset.alt ?? null,
+              poster: asset.poster ?? null,
+              publication: asset.publication ?? "published",
+            })),
+          );
+        }
+      }
+
+      const [cat] = await tx.select().from(categoriesTable).where(eq(categoriesTable.id, product.categoryId));
+      const media = await tx
+        .select()
+        .from(productMediaTable)
+        .where(eq(productMediaTable.productId, product.id))
+        .orderBy(productMediaTable.order, productMediaTable.id);
+      return { product, cat, media };
+    });
+    if (!result) {
       res.status(404).json({ error: "Product not found" });
       return;
     }
-
-    const [cat] = await db.select().from(categoriesTable).where(eq(categoriesTable.id, product.categoryId));
+    const { product, cat, media } = result;
     res.json({
       ...product,
       price: Number(product.price),
       compareAtPrice: product.compareAtPrice ? Number(product.compareAtPrice) : null,
       createdAt: product.createdAt.toISOString(),
       categoryName: cat?.name ?? "",
+      media: productMediaForResponse(media, product.imageUrl, false),
     });
   } catch (err) {
     req.log.error({ err }, "Failed to update product");

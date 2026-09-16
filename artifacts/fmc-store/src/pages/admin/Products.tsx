@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { 
-  useAdminListProducts, 
+import {
+  useAdminListProducts,
   getAdminListProductsQueryKey,
   useAdminCreateProduct,
   useAdminUpdateProduct,
@@ -15,14 +15,22 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { useForm } from "react-hook-form";
+import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { formatSAR } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Edit, Trash2, Search } from "lucide-react";
-import type { Product } from "@workspace/api-client-react";
+import { Plus, Edit, Trash2, Search, ArrowUp, ArrowDown, Image as ImageIcon } from "lucide-react";
+import type { Product, ProductMediaInput } from "@workspace/api-client-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { getPrimaryImageUrl } from "@/pages/Shop";
+
+const imageSchema = z.object({
+  url: z.string().url("Must be a valid URL"),
+  primary: z.boolean().default(false),
+  alt: z.string().optional().nullable(),
+  publication: z.enum(["draft", "published"]).default("published"),
+});
 
 const productSchema = z.object({
   name: z.string().min(2, "Name is required"),
@@ -35,6 +43,7 @@ const productSchema = z.object({
   inStock: z.boolean().default(true),
   stockQty: z.coerce.number().optional(),
   featured: z.boolean().default(false),
+  images: z.array(imageSchema).optional(),
 });
 
 type ProductFormValues = z.infer<typeof productSchema>;
@@ -45,13 +54,13 @@ export default function AdminProducts() {
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
   const [productToDelete, setProductToDelete] = useState<Product | null>(null);
-  
+
   const queryClient = useQueryClient();
   const { toast } = useToast();
 
   const { data: products, isLoading } = useAdminListProducts();
   const { data: categories } = useListCategories();
-  
+
   const { mutate: createProduct, isPending: isCreating } = useAdminCreateProduct();
   const { mutate: updateProduct, isPending: isUpdating } = useAdminUpdateProduct();
   const { mutate: deleteProduct, isPending: isDeleting } = useAdminDeleteProduct();
@@ -69,11 +78,17 @@ export default function AdminProducts() {
       inStock: true,
       stockQty: 0,
       featured: false,
+      images: [],
     },
   });
 
-  const filteredProducts = products?.filter(p => 
-    p.name.toLowerCase().includes(search.toLowerCase()) || 
+  const { fields: imageFields, append, remove, move } = useFieldArray({
+    control: form.control,
+    name: "images"
+  });
+
+  const filteredProducts = products?.filter(p =>
+    p.name.toLowerCase().includes(search.toLowerCase()) ||
     p.sku.toLowerCase().includes(search.toLowerCase())
   );
 
@@ -82,12 +97,26 @@ export default function AdminProducts() {
     form.reset({
       name: "", sku: "", description: "", price: 0, compareAtPrice: null,
       categoryId: categories?.[0]?.id || 1, imageUrl: "", inStock: true, stockQty: 0, featured: false,
+      images: [],
     });
     setIsFormOpen(true);
   };
 
   const handleOpenEdit = (product: Product) => {
     setEditingProduct(product);
+
+    // Sort by order so they appear in correct sequence
+    const sortedMedia = [...(product.media || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+
+    const existingImages = sortedMedia
+      .filter(m => m.type === "image")
+      .map(m => ({
+        url: m.url,
+        primary: m.primary,
+        alt: m.alt || "",
+        publication: (m.publication === "draft" ? "draft" : "published") as "draft" | "published",
+      }));
+
     form.reset({
       name: product.name,
       sku: product.sku,
@@ -99,6 +128,7 @@ export default function AdminProducts() {
       inStock: product.inStock,
       stockQty: product.stockQty || 0,
       featured: product.featured || false,
+      images: existingImages,
     });
     setIsFormOpen(true);
   };
@@ -109,8 +139,34 @@ export default function AdminProducts() {
   };
 
   const onSubmit = (values: ProductFormValues) => {
+    const nonImageMedia = editingProduct?.media?.filter(m => m.type !== 'image') || [];
+
+    const newImageMedia: ProductMediaInput[] = (values.images || []).map((img, index) => ({
+      type: "image",
+      url: img.url,
+      primary: img.primary,
+      alt: img.alt || null,
+      publication: img.publication,
+      order: index
+    }));
+
+    // Ensure at least one image is primary if there are any
+    if (newImageMedia.length > 0 && !newImageMedia.some(m => m.primary)) {
+      newImageMedia[0].primary = true;
+    }
+
+    const finalMedia = [...newImageMedia, ...nonImageMedia];
+
+    // @ts-ignore - removing images virtual field
+    const { images, ...baseValues } = values;
+
+    const dataToSend = {
+      ...baseValues,
+      media: finalMedia
+    };
+
     if (editingProduct) {
-      updateProduct({ id: editingProduct.id, data: values }, {
+      updateProduct({ id: editingProduct.id, data: dataToSend }, {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getAdminListProductsQueryKey() });
           setIsFormOpen(false);
@@ -118,7 +174,7 @@ export default function AdminProducts() {
         }
       });
     } else {
-      createProduct({ data: values }, {
+      createProduct({ data: dataToSend }, {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getAdminListProductsQueryKey() });
           setIsFormOpen(false);
@@ -153,8 +209,8 @@ export default function AdminProducts() {
       <div className="flex items-center gap-2 max-w-sm">
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-          <Input 
-            placeholder="Search products..." 
+          <Input
+            placeholder="Search products..."
             className="pl-9"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
@@ -162,7 +218,7 @@ export default function AdminProducts() {
         </div>
       </div>
 
-      <div className="border rounded-md bg-card">
+      <div className="border rounded-md bg-card overflow-x-auto">
         <Table>
           <TableHeader>
             <TableRow>
@@ -184,13 +240,15 @@ export default function AdminProducts() {
                 <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No products found.</TableCell>
               </TableRow>
             ) : (
-              filteredProducts?.map((product) => (
+              filteredProducts?.map((product) => {
+                const primaryImage = getPrimaryImageUrl(product);
+                return (
                 <TableRow key={product.id}>
                   <TableCell className="font-medium">
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-10 rounded border bg-white overflow-hidden shrink-0 flex items-center justify-center">
-                        {product.imageUrl ? (
-                          <img src={product.imageUrl} alt="" className="w-full h-full object-contain" />
+                        {primaryImage ? (
+                          <img src={primaryImage} alt="" className="w-full h-full object-contain" />
                         ) : (
                           <span className="text-[8px] text-muted-foreground">No img</span>
                         )}
@@ -221,7 +279,8 @@ export default function AdminProducts() {
                     </Button>
                   </TableCell>
                 </TableRow>
-              ))
+                );
+              })
             )}
           </TableBody>
         </Table>
@@ -263,8 +322,8 @@ export default function AdminProducts() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>Category</FormLabel>
-                      <Select 
-                        onValueChange={(val) => field.onChange(parseInt(val))} 
+                      <Select
+                        onValueChange={(val) => field.onChange(parseInt(val))}
                         value={field.value.toString()}
                       >
                         <FormControl>
@@ -350,6 +409,118 @@ export default function AdminProducts() {
                     )}
                   />
                 </div>
+
+                {/* Media Management */}
+                <div className="col-span-2 border rounded-md p-4 bg-secondary/10 mt-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <h3 className="font-semibold flex items-center gap-2"><ImageIcon className="w-4 h-4" /> Product Gallery (Images)</h3>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      onClick={() => append({ url: "", primary: imageFields.length === 0, alt: "", publication: "published" })}
+                      disabled={imageFields.length >= 8}
+                    >
+                      <Plus className="w-4 h-4 mr-2" /> Add Image
+                    </Button>
+                  </div>
+
+                  {imageFields.length === 0 ? (
+                    <p className="text-sm text-muted-foreground italic text-center py-4">No images added. Using legacy Image URL if present.</p>
+                  ) : (
+                    <div className="space-y-4">
+                      {imageFields.map((field, index) => (
+                        <div key={field.id} className="flex flex-col sm:flex-row gap-4 p-4 border bg-card rounded-md items-start sm:items-center">
+
+                          <div className="flex flex-col gap-2 w-full sm:w-auto flex-1">
+                            <FormField
+                              control={form.control}
+                              name={`images.${index}.url`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="text-xs">Image URL</FormLabel>
+                                  <FormControl><Input placeholder="https://..." {...field} /></FormControl>
+                                  <FormMessage />
+                                </FormItem>
+                              )}
+                            />
+                            <FormField
+                              control={form.control}
+                              name={`images.${index}.alt`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <FormLabel className="text-xs">Alt Text</FormLabel>
+                                  <FormControl><Input placeholder="Description..." value={field.value || ""} onChange={field.onChange} /></FormControl>
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+
+                          <div className="flex sm:flex-col gap-2 items-center sm:items-stretch w-full sm:w-auto shrink-0">
+                            <FormField
+                              control={form.control}
+                              name={`images.${index}.primary`}
+                              render={({ field }) => (
+                                <FormItem className="flex items-center gap-2 space-y-0">
+                                  <FormControl>
+                                    <Switch
+                                      checked={field.value}
+                                      onCheckedChange={(checked) => {
+                                        if (checked) {
+                                          // Uncheck others
+                                          imageFields.forEach((_, i) => {
+                                            if (i !== index) form.setValue(`images.${i}.primary`, false);
+                                          });
+                                        }
+                                        field.onChange(checked);
+                                      }}
+                                    />
+                                  </FormControl>
+                                  <FormLabel className="font-normal text-xs whitespace-nowrap">Primary Image</FormLabel>
+                                </FormItem>
+                              )}
+                            />
+
+                            <FormField
+                              control={form.control}
+                              name={`images.${index}.publication`}
+                              render={({ field }) => (
+                                <FormItem>
+                                  <Select onValueChange={field.onChange} value={field.value}>
+                                    <FormControl>
+                                      <SelectTrigger className="h-8 text-xs">
+                                        <SelectValue />
+                                      </SelectTrigger>
+                                    </FormControl>
+                                    <SelectContent>
+                                      <SelectItem value="published">Published</SelectItem>
+                                      <SelectItem value="draft">Draft</SelectItem>
+                                    </SelectContent>
+                                  </Select>
+                                </FormItem>
+                              )}
+                            />
+                          </div>
+
+                          <div className="flex sm:flex-col gap-1 items-center justify-end w-full sm:w-auto ml-auto">
+                            <div className="flex">
+                              <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, index - 1)} disabled={index === 0}>
+                                <ArrowUp className="w-4 h-4" />
+                              </Button>
+                              <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, index + 1)} disabled={index === imageFields.length - 1}>
+                                <ArrowDown className="w-4 h-4" />
+                              </Button>
+                            </div>
+                            <Button type="button" variant="ghost" size="sm" className="h-8 text-destructive px-2" onClick={() => remove(index)}>
+                              <Trash2 className="w-4 h-4 mr-2" /> Remove
+                            </Button>
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
               </div>
               <DialogFooter className="pt-4">
                 <Button variant="outline" type="button" onClick={() => setIsFormOpen(false)}>Cancel</Button>

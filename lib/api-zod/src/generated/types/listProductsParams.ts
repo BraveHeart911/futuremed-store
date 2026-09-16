@@ -8,23 +8,18 @@
 
 export type ListProductsParams = {
 /**
- * @nullable
+ * @minimum 1
  */
-categoryId?: number | null;
+categoryId?: number;
+search?: string;
+featured?: boolean;
 /**
- * @nullable
+ * @minimum 1
+ * @maximum 100
  */
-search?: string | null;
+limit?: number;
 /**
- * @nullable
+ * @minimum 0
  */
-featured?: boolean | null;
-/**
- * @nullable
- */
-limit?: number | null;
-/**
- * @nullable
- */
-offset?: number | null;
+offset?: number;
 };

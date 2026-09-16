@@ -1,0 +1,424 @@
+You are acting as the Senior Software Engineer and Release Owner for the existing Replit project: Futuremed.
+
+Your job is to improve the current project safely and incrementally.
+
+This is an existing working product.
+
+STRICT RULES:
+- Do NOT rebuild the project from scratch.
+- Do NOT replace the existing architecture unless absolutely required.
+- Do NOT redesign the current Futuremed brand identity.
+- Do NOT make unrelated changes.
+- Do NOT remove existing working functionality.
+- Do NOT publish or deploy after finishing.
+- Do NOT add customer login, OTP, Face ID, Passkeys, customer accounts, maps, delivery integrations, 360° viewer, 3D viewer, or payment changes during this phase.
+
+Customer browsing must remain fully available as Guest.
+
+==================================================
+PHASE OBJECTIVE
+==================================================
+
+Complete the next development phase for Futuremed with focus on:
+
+1. Fix the current Shop product-loading problem.
+2. Support multiple product images.
+3. Build a clean responsive product gallery.
+4. Prepare the product media architecture for future 360° and 3D support.
+5. Preserve all current product data and existing business flows.
+
+==================================================
+1. FIX THE /shop PRODUCT LOADING BUG
+==================================================
+
+There is currently a real issue where the Shop page may return:
+
+400 Bad Request from /api/products
+
+Diagnose the real root cause.
+
+Do NOT:
+- Hide the error.
+- Disable validation.
+- Hard-code products.
+- Catch the error and pretend the request succeeded.
+- Remove filtering functionality to avoid the bug.
+
+Fix the actual frontend/backend API contract so that:
+
+- /shop reliably loads products.
+- Direct navigation to /shop works.
+- Browser refresh on /shop works.
+- Product search works.
+- Category filtering works.
+- Empty search/filter states work.
+- Search + category filter together work correctly.
+- Mobile, tablet, and desktop all receive the same correct product data.
+
+Document the exact root cause in the final report.
+
+==================================================
+2. PROTECT EXISTING PRODUCT DATA
+==================================================
+
+Existing products must remain intact.
+
+No destructive migration is allowed.
+
+Do NOT delete or overwrite existing:
+
+- Products.
+- Categories.
+- SKUs.
+- Prices.
+- Inventory.
+- Existing product image URLs.
+- Cart data.
+- Quote data.
+- Order data.
+
+The current product structure may contain a single imageUrl.
+
+Maintain backward compatibility.
+
+Any existing product with only one image must continue to display correctly without requiring manual data migration.
+
+==================================================
+3. ADD PROPER PRODUCT MEDIA SUPPORT
+==================================================
+
+The current system supports only one image per product.
+
+Upgrade the product media architecture so each product can support multiple media assets.
+
+The architecture must be extensible for future support of:
+
+- Product images.
+- 360° product photography.
+- GLB/GLTF 3D models.
+
+DO NOT implement the 360° viewer or 3D viewer now.
+
+Only prepare the architecture so these can be added later without redesigning the database again.
+
+DO NOT create fields such as:
+
+image2
+image3
+image4
+image5
+
+Use a scalable media relationship.
+
+Each media item should conceptually support:
+
+- Product association.
+- Media type.
+- URL or storage reference.
+- Display order.
+- Primary media indicator.
+- Alt text or display label.
+- Optional thumbnail/poster.
+- Publication status.
+
+Keep the solution simple, clean, maintainable, and production-oriented.
+
+==================================================
+4. PRODUCT IMAGE GALLERY
+==================================================
+
+Update the customer-facing Product Details page.
+
+For products with multiple images, provide:
+
+- One large primary product image.
+- Thumbnail images.
+- Click/tap thumbnail to change the primary image.
+- Clear selected-thumbnail state.
+- Correct image aspect ratio.
+- No unnecessary layout shift.
+- Smooth but minimal interaction.
+
+Mobile requirements:
+
+- Main image fits correctly.
+- Thumbnails are touch-friendly.
+- Horizontal thumbnail scrolling is acceptable.
+- No horizontal page overflow.
+
+Tablet requirements:
+
+- Efficient use of available screen space.
+- No cramped layout.
+
+Desktop requirements:
+
+- Professional premium product presentation.
+- Balanced gallery and product-information layout.
+
+Do not make the UI visually heavy.
+
+Futuremed is a professional medical products platform.
+
+==================================================
+5. ADMIN PRODUCT MEDIA MANAGEMENT
+==================================================
+
+Extend the existing product-management experience only as much as necessary.
+
+Admin should be able to:
+
+- Add multiple product images.
+- Select the primary image.
+- Reorder images.
+- Remove an individual image.
+- See the existing images while editing the product.
+
+Do NOT redesign the entire Admin interface.
+
+Do NOT rebuild product management from scratch.
+
+Existing product creation and editing must continue working.
+
+==================================================
+6. CONSUMABLES
+==================================================
+
+Treat consumables as normal products for now.
+
+Do NOT build a separate commerce engine for consumables.
+
+The new media structure must allow a consumable product to have:
+
+- 4–8 images.
+- Front view.
+- Back view.
+- Side views.
+- Packaging view.
+- Detail views.
+- Future 360° media.
+- Future 3D model.
+
+Do NOT implement advanced features such as:
+
+- Batch tracking.
+- Expiry management.
+- Advanced product variants.
+- Device compatibility matrix.
+
+Those will be handled in later phases.
+
+==================================================
+7. RESPONSIVE VERIFICATION
+==================================================
+
+Verify the application at approximately:
+
+Mobile:
+390px width
+
+Tablet:
+820px width
+
+Desktop:
+1440px width
+
+At minimum verify:
+
+- Home.
+- Shop.
+- Product Details.
+- Cart.
+- Relevant Admin product pages.
+
+Customer-facing pages must not have horizontal overflow.
+
+Do NOT solve responsive problems by hiding important functionality.
+
+==================================================
+8. STRICT OUT-OF-SCOPE ITEMS
+==================================================
+
+DO NOT implement any of the following in this phase:
+
+- Customer login.
+- OTP.
+- Face ID.
+- Passkeys.
+- Customer account system.
+- Customer profile.
+- Saved addresses.
+- Maps.
+- GPS/geolocation.
+- Delivery provider integrations.
+- Shipment tracking.
+- Major checkout redesign.
+- Moyasar/payment logic changes.
+- 360° viewer.
+- 3D viewer.
+- GLB viewer.
+- Major Admin redesign.
+- Full database redesign.
+- New unrelated business features.
+
+If you discover unrelated problems:
+
+Document them in the final report.
+
+Do NOT expand the scope unless the issue directly blocks the mandatory work in this phase.
+
+==================================================
+9. QUALITY RULES
+==================================================
+
+Do NOT introduce fake or mock implementations and describe them as completed features.
+
+Do NOT hard-code production data.
+
+Do NOT silently swallow API errors.
+
+Do NOT disable backend validation to make requests pass.
+
+Do NOT introduce duplicate database structures.
+
+Do NOT perform destructive migrations.
+
+Do NOT remove existing functionality because integration is difficult.
+
+Do NOT replace working flows without a clear requirement.
+
+Maintain portability so the application can later move from Replit to another production environment if required.
+
+==================================================
+10. REQUIRED REGRESSION CHECKS
+==================================================
+
+Before declaring completion, verify all of the following:
+
+SHOP:
+- Products load successfully.
+- No normal Shop request returns 400.
+- Search works.
+- Category filters work.
+- Combined search + category works.
+
+PRODUCTS:
+- Existing products remain intact.
+- Existing SKUs remain intact.
+- Existing single-image products still work.
+- Multi-image products work.
+- Primary image selection works.
+- Thumbnail selection works.
+
+RESPONSIVE:
+- Mobile product gallery works.
+- Tablet product gallery works.
+- Desktop product gallery works.
+- No customer-facing horizontal overflow.
+
+EXISTING FLOWS:
+- Home still works.
+- Shop still works.
+- Product Details still works.
+- Cart still works.
+- Existing Quote flow still works.
+
+TECHNICAL:
+- No new browser console errors.
+- No broken API routes.
+- No failed database migration.
+- No accidental deletion of existing data.
+- No regression caused by the media changes.
+
+==================================================
+11. DO NOT PUBLISH
+==================================================
+
+Do NOT publish.
+
+Do NOT deploy.
+
+Do NOT push changes to the production deployment.
+
+Keep all changes in the development environment.
+
+I will review and approve the result before publication.
+
+==================================================
+12. FINAL REPORT FORMAT
+==================================================
+
+When finished, do NOT simply say "Done".
+
+Provide a concise engineering report with these exact sections:
+
+1. IMPLEMENTED
+
+List exactly what was changed.
+
+2. ROOT CAUSE
+
+Explain exactly what caused the /api/products 400 Bad Request.
+
+3. DATABASE CHANGES
+
+Explain:
+- What database changes were made.
+- How existing product data was preserved.
+- How backward compatibility with imageUrl was maintained.
+
+4. PRODUCT MEDIA
+
+Explain:
+- How multiple images now work.
+- How primary image selection works.
+- How the design is prepared for future 360° and 3D support.
+
+5. RESPONSIVE VERIFICATION
+
+Report what was actually tested at:
+- 390px
+- 820px
+- 1440px
+
+6. REGRESSION CHECK
+
+Explicitly report the status of:
+- Home
+- Shop
+- Product Details
+- Cart
+- Quote flow
+
+7. DEFERRED
+
+Explicitly confirm that the following were intentionally NOT implemented:
+
+- Customer login
+- OTP
+- Face ID
+- Passkeys
+- Maps
+- Delivery integration
+- Shipment tracking
+- 360° viewer
+- 3D viewer
+- Payment changes
+
+8. KNOWN ISSUES
+
+List any issue discovered but intentionally left outside this phase.
+
+9. FINAL STATUS
+
+Use ONLY one of these:
+
+PASS
+
+PASS WITH KNOWN ISSUES
+
+FAIL
+
+Do NOT report PASS if any mandatory requirement above is unverified.
+
+Do not publish after completion.

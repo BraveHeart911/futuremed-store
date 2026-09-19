@@ -237,7 +237,7 @@ export const CreateOrderBody = zod.object({
   "customerPhone": zod.string(),
   "shippingAddress": zod.string(),
   "notes": zod.string().nullish(),
-  "moyasarPaymentId": zod.string().nullish()
+  "moyasarPaymentId": zod.string().nullish().describe('Legacy field is not accepted; payment is unavailable.')
 })
 
 export const CreateOrderResponse = zod.object({
@@ -252,6 +252,8 @@ export const CreateOrderResponse = zod.object({
   "shippingAddress": zod.string(),
   "notes": zod.string().nullish(),
   "moyasarPaymentId": zod.string().nullish(),
+  "sessionId": zod.string().nullish(),
+  "invoiceRequestedAt": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -272,6 +274,10 @@ export const GetOrderParams = zod.object({
   "id": zod.coerce.number()
 })
 
+export const GetOrderQueryParams = zod.object({
+  "sessionId": zod.coerce.string()
+})
+
 export const GetOrderResponse = zod.object({
   "id": zod.number(),
   "orderNumber": zod.string(),
@@ -284,6 +290,8 @@ export const GetOrderResponse = zod.object({
   "shippingAddress": zod.string(),
   "notes": zod.string().nullish(),
   "moyasarPaymentId": zod.string().nullish(),
+  "sessionId": zod.string().nullish(),
+  "invoiceRequestedAt": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -295,6 +303,93 @@ export const GetOrderResponse = zod.object({
 })),
   "createdAt": zod.string()
 })
+
+
+/**
+ * @summary Request an invoice or proforma for an owned guest order
+ */
+export const RequestOrderInvoiceParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+export const RequestOrderInvoiceBody = zod.object({
+  "sessionId": zod.string().min(1)
+})
+
+export const RequestOrderInvoiceResponse = zod.object({
+  "id": zod.number(),
+  "orderNumber": zod.string(),
+  "status": zod.string(),
+  "paymentStatus": zod.string(),
+  "total": zod.number(),
+  "customerName": zod.string(),
+  "customerEmail": zod.string(),
+  "customerPhone": zod.string(),
+  "shippingAddress": zod.string(),
+  "notes": zod.string().nullish(),
+  "moyasarPaymentId": zod.string().nullish(),
+  "sessionId": zod.string().nullish(),
+  "invoiceRequestedAt": zod.string().nullish(),
+  "items": zod.array(zod.object({
+  "id": zod.number(),
+  "productId": zod.number(),
+  "productName": zod.string(),
+  "productSku": zod.string(),
+  "price": zod.number(),
+  "quantity": zod.number(),
+  "subtotal": zod.number()
+})),
+  "createdAt": zod.string()
+})
+
+
+/**
+ * @summary Download an owned guest order invoice or unpaid proforma as printable HTML
+ */
+export const DownloadOrderInvoiceParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const DownloadOrderInvoiceQueryParams = zod.object({
+  "sessionId": zod.coerce.string(),
+  "lang": zod.enum(['ar', 'en'])
+})
+
+export const DownloadOrderInvoiceResponse = zod.unknown()
+
+
+/**
+ * @summary Get payment provider availability
+ */
+export const GetPaymentStatusResponse = zod.object({
+  "enabled": zod.boolean(),
+  "reason": zod.string()
+})
+
+
+/**
+ * @summary List enabled, currently active merchandising offers
+ */
+export const ListActiveOffersResponseItem = zod.object({
+  "id": zod.number(),
+  "titleAr": zod.string(),
+  "titleEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "productId": zod.number(),
+  "productName": zod.string(),
+  "productPrice": zod.number(),
+  "imageUrl": zod.string().nullish(),
+  "enabled": zod.boolean(),
+  "startsAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const ListActiveOffersResponse = zod.array(ListActiveOffersResponseItem)
 
 
 /**
@@ -511,6 +606,8 @@ export const AdminListOrdersResponseItem = zod.object({
   "shippingAddress": zod.string(),
   "notes": zod.string().nullish(),
   "moyasarPaymentId": zod.string().nullish(),
+  "sessionId": zod.string().nullish(),
+  "invoiceRequestedAt": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -549,6 +646,8 @@ export const AdminUpdateOrderResponse = zod.object({
   "shippingAddress": zod.string(),
   "notes": zod.string().nullish(),
   "moyasarPaymentId": zod.string().nullish(),
+  "sessionId": zod.string().nullish(),
+  "invoiceRequestedAt": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -580,6 +679,195 @@ export const AdminListQuotesResponse = zod.array(AdminListQuotesResponseItem)
 
 
 /**
+ * @summary Admin - list all offers
+ */
+export const AdminListOffersResponseItem = zod.object({
+  "id": zod.number(),
+  "titleAr": zod.string(),
+  "titleEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "productId": zod.number(),
+  "productName": zod.string(),
+  "productPrice": zod.number(),
+  "imageUrl": zod.string().nullish(),
+  "enabled": zod.boolean(),
+  "startsAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const AdminListOffersResponse = zod.array(AdminListOffersResponseItem)
+
+
+/**
+ * @summary Admin - create offer
+ */
+
+
+
+
+
+export const AdminCreateOfferBody = zod.object({
+  "titleAr": zod.string().min(1),
+  "titleEn": zod.string().min(1),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "productId": zod.number().min(1),
+  "imageUrl": zod.string().nullish(),
+  "enabled": zod.boolean().optional(),
+  "startsAt": zod.coerce.date().nullish(),
+  "endsAt": zod.coerce.date().nullish()
+})
+
+export const AdminCreateOfferResponse = zod.object({
+  "id": zod.number(),
+  "titleAr": zod.string(),
+  "titleEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "productId": zod.number(),
+  "productName": zod.string(),
+  "productPrice": zod.number(),
+  "imageUrl": zod.string().nullish(),
+  "enabled": zod.boolean(),
+  "startsAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Admin - update offer
+ */
+export const AdminUpdateOfferParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+
+
+export const AdminUpdateOfferBody = zod.object({
+  "titleAr": zod.string().min(1).optional(),
+  "titleEn": zod.string().min(1).optional(),
+  "descriptionAr": zod.string().optional(),
+  "descriptionEn": zod.string().optional(),
+  "productId": zod.number().min(1).optional(),
+  "imageUrl": zod.string().nullish(),
+  "enabled": zod.boolean().optional(),
+  "startsAt": zod.coerce.date().nullish(),
+  "endsAt": zod.coerce.date().nullish()
+})
+
+export const AdminUpdateOfferResponse = zod.object({
+  "id": zod.number(),
+  "titleAr": zod.string(),
+  "titleEn": zod.string(),
+  "descriptionAr": zod.string(),
+  "descriptionEn": zod.string(),
+  "productId": zod.number(),
+  "productName": zod.string(),
+  "productPrice": zod.number(),
+  "imageUrl": zod.string().nullish(),
+  "enabled": zod.boolean(),
+  "startsAt": zod.string().nullish(),
+  "endsAt": zod.string().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Admin - delete offer
+ */
+export const AdminDeleteOfferParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AdminDeleteOfferResponse = zod.void()
+
+
+/**
+ * @summary Admin - list persistent operational tasks
+ */
+export const AdminListTasksResponseItem = zod.object({
+  "id": zod.number(),
+  "category": zod.enum(['orders', 'payments', 'invoices', 'inventory', 'delivery']),
+  "title": zod.string(),
+  "completed": zod.boolean(),
+  "orderId": zod.number().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+export const AdminListTasksResponse = zod.array(AdminListTasksResponseItem)
+
+
+/**
+ * @summary Admin - create task
+ */
+
+
+
+export const AdminCreateTaskBody = zod.object({
+  "category": zod.enum(['orders', 'payments', 'invoices', 'inventory', 'delivery']),
+  "title": zod.string().min(1),
+  "completed": zod.boolean().optional(),
+  "orderId": zod.number().nullish()
+})
+
+export const AdminCreateTaskResponse = zod.object({
+  "id": zod.number(),
+  "category": zod.enum(['orders', 'payments', 'invoices', 'inventory', 'delivery']),
+  "title": zod.string(),
+  "completed": zod.boolean(),
+  "orderId": zod.number().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Admin - update task
+ */
+export const AdminUpdateTaskParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+
+
+
+export const AdminUpdateTaskBody = zod.object({
+  "category": zod.enum(['orders', 'payments', 'invoices', 'inventory', 'delivery']).optional(),
+  "title": zod.string().min(1).optional(),
+  "completed": zod.boolean().optional(),
+  "orderId": zod.number().nullish()
+})
+
+export const AdminUpdateTaskResponse = zod.object({
+  "id": zod.number(),
+  "category": zod.enum(['orders', 'payments', 'invoices', 'inventory', 'delivery']),
+  "title": zod.string(),
+  "completed": zod.boolean(),
+  "orderId": zod.number().nullish(),
+  "createdAt": zod.string(),
+  "updatedAt": zod.string()
+})
+
+
+/**
+ * @summary Admin - delete task
+ */
+export const AdminDeleteTaskParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const AdminDeleteTaskResponse = zod.void()
+
+
+/**
  * @summary Get admin dashboard statistics
  */
 export const GetDashboardStatsResponse = zod.object({
@@ -600,6 +888,8 @@ export const GetDashboardStatsResponse = zod.object({
   "shippingAddress": zod.string(),
   "notes": zod.string().nullish(),
   "moyasarPaymentId": zod.string().nullish(),
+  "sessionId": zod.string().nullish(),
+  "invoiceRequestedAt": zod.string().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),

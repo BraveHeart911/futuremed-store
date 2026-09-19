@@ -14,6 +14,9 @@ export interface OrderInput {
   shippingAddress: string;
   /** @nullable */
   notes?: string | null;
-  /** @nullable */
+  /**
+     * Legacy field is not accepted; payment is unavailable.
+     * @nullable
+     */
   moyasarPaymentId?: string | null;
 }

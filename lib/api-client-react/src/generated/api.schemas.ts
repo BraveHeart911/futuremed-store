@@ -198,6 +198,10 @@ export interface Order {
   notes?: string | null;
   /** @nullable */
   moyasarPaymentId?: string | null;
+  /** @nullable */
+  sessionId?: string | null;
+  /** @nullable */
+  invoiceRequestedAt?: string | null;
   items: OrderItem[];
   createdAt: string;
 }
@@ -210,8 +214,139 @@ export interface OrderInput {
   shippingAddress: string;
   /** @nullable */
   notes?: string | null;
-  /** @nullable */
+  /**
+     * Legacy field is not accepted; payment is unavailable.
+     * @nullable
+     */
   moyasarPaymentId?: string | null;
+}
+
+export interface OrderSessionRef {
+  /** @minLength 1 */
+  sessionId: string;
+}
+
+export interface PaymentAvailability {
+  enabled: false;
+  reason: string;
+}
+
+export interface Offer {
+  id: number;
+  titleAr: string;
+  titleEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  productId: number;
+  productName: string;
+  productPrice: number;
+  /** @nullable */
+  imageUrl?: string | null;
+  enabled: boolean;
+  /** @nullable */
+  startsAt?: string | null;
+  /** @nullable */
+  endsAt?: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface OfferInput {
+  /** @minLength 1 */
+  titleAr: string;
+  /** @minLength 1 */
+  titleEn: string;
+  descriptionAr: string;
+  descriptionEn: string;
+  /** @minimum 1 */
+  productId: number;
+  /** @nullable */
+  imageUrl?: string | null;
+  enabled?: boolean;
+  /** @nullable */
+  startsAt?: string | null;
+  /** @nullable */
+  endsAt?: string | null;
+}
+
+export interface OfferUpdate {
+  /** @minLength 1 */
+  titleAr?: string;
+  /** @minLength 1 */
+  titleEn?: string;
+  descriptionAr?: string;
+  descriptionEn?: string;
+  /** @minimum 1 */
+  productId?: number;
+  /** @nullable */
+  imageUrl?: string | null;
+  enabled?: boolean;
+  /** @nullable */
+  startsAt?: string | null;
+  /** @nullable */
+  endsAt?: string | null;
+}
+
+export type AdminTaskCategory = typeof AdminTaskCategory[keyof typeof AdminTaskCategory];
+
+
+export const AdminTaskCategory = {
+  orders: 'orders',
+  payments: 'payments',
+  invoices: 'invoices',
+  inventory: 'inventory',
+  delivery: 'delivery',
+} as const;
+
+export interface AdminTask {
+  id: number;
+  category: AdminTaskCategory;
+  title: string;
+  completed: boolean;
+  /** @nullable */
+  orderId?: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export type AdminTaskInputCategory = typeof AdminTaskInputCategory[keyof typeof AdminTaskInputCategory];
+
+
+export const AdminTaskInputCategory = {
+  orders: 'orders',
+  payments: 'payments',
+  invoices: 'invoices',
+  inventory: 'inventory',
+  delivery: 'delivery',
+} as const;
+
+export interface AdminTaskInput {
+  category: AdminTaskInputCategory;
+  /** @minLength 1 */
+  title: string;
+  completed?: boolean;
+  /** @nullable */
+  orderId?: number | null;
+}
+
+export type AdminTaskUpdateCategory = typeof AdminTaskUpdateCategory[keyof typeof AdminTaskUpdateCategory];
+
+
+export const AdminTaskUpdateCategory = {
+  orders: 'orders',
+  payments: 'payments',
+  invoices: 'invoices',
+  inventory: 'inventory',
+  delivery: 'delivery',
+} as const;
+
+export interface AdminTaskUpdate {
+  category?: AdminTaskUpdateCategory;
+  /** @minLength 1 */
+  title?: string;
+  completed?: boolean;
+  /** @nullable */
+  orderId?: number | null;
 }
 
 export interface OrderStatusUpdate {
@@ -282,4 +417,21 @@ offset?: number;
 export type GetCartParams = {
 sessionId: string;
 };
+
+export type GetOrderParams = {
+sessionId: string;
+};
+
+export type DownloadOrderInvoiceParams = {
+sessionId: string;
+lang: DownloadOrderInvoiceLang;
+};
+
+export type DownloadOrderInvoiceLang = typeof DownloadOrderInvoiceLang[keyof typeof DownloadOrderInvoiceLang];
+
+
+export const DownloadOrderInvoiceLang = {
+  ar: 'ar',
+  en: 'en',
+} as const;
 

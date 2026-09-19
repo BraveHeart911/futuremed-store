@@ -14,7 +14,9 @@ export const ordersTable = pgTable("orders", {
   shippingAddress: text("shipping_address").notNull(),
   notes: text("notes"),
   moyasarPaymentId: text("moyasar_payment_id"),
-  createdAt: timestamp("created_at").notNull().defaultNow(),
+  sessionId: text("session_id"),
+  invoiceRequestedAt: timestamp("invoice_requested_at", { withTimezone: true }),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
 export const orderItemsTable = pgTable("order_items", {

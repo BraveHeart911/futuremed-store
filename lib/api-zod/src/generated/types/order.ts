@@ -21,6 +21,10 @@ export interface Order {
   notes?: string | null;
   /** @nullable */
   moyasarPaymentId?: string | null;
+  /** @nullable */
+  sessionId?: string | null;
+  /** @nullable */
+  invoiceRequestedAt?: string | null;
   items: OrderItem[];
   createdAt: string;
 }

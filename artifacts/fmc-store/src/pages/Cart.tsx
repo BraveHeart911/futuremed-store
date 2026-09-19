@@ -6,12 +6,14 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatSAR } from "@/lib/format";
 import { getSessionId } from "@/lib/session";
-import { Minus, Plus, Trash2, ShoppingBag, ArrowRight } from "lucide-react";
+import { useI18n } from "@/lib/i18n";
+import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, ArrowLeft } from "lucide-react";
 
 export default function Cart() {
   const [, setLocation] = useLocation();
   const sessionId = getSessionId();
   const queryClient = useQueryClient();
+  const { lang, dir, t } = useI18n();
 
   const { data: cart, isLoading } = useGetCart({ sessionId }, { 
     query: { enabled: !!sessionId, queryKey: getGetCartQueryKey({ sessionId }) } 
@@ -38,7 +40,7 @@ export default function Cart() {
   if (isLoading) {
     return (
       <div className="container mx-auto px-4 py-16 max-w-5xl">
-        <h1 className="text-3xl font-bold mb-8">Shopping Cart</h1>
+        <h1 className="text-3xl font-bold mb-8">{t('cart.title')}</h1>
         <div className="grid md:grid-cols-3 gap-8">
           <div className="md:col-span-2 space-y-4">
             <Skeleton className="h-32 w-full" />
@@ -60,26 +62,28 @@ export default function Cart() {
         <div className="bg-secondary/50 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
           <ShoppingBag className="w-10 h-10 text-muted-foreground" />
         </div>
-        <h1 className="text-2xl font-bold mb-3">Your cart is empty</h1>
+        <h1 className="text-2xl font-bold mb-3">{t('cart.empty')}</h1>
         <p className="text-muted-foreground mb-8">
-          Looks like you haven't added any products to your cart yet.
+          {lang === 'ar' ? 'لم تقم بإضافة أي منتجات إلى سلتك بعد.' : "Looks like you haven't added any products to your cart yet."}
         </p>
         <Link href="/shop">
-          <Button size="lg" className="w-full sm:w-auto">Browse Products</Button>
+          <Button size="lg" className="w-full sm:w-auto">{lang === 'ar' ? 'تصفح المنتجات' : 'Browse Products'}</Button>
         </Link>
       </div>
     );
   }
 
+  const ArrowIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
+
   return (
     <div className="container mx-auto px-4 py-12 max-w-6xl">
-      <h1 className="text-3xl font-bold mb-8 text-foreground">Shopping Cart</h1>
+      <h1 className="text-3xl font-bold mb-8 text-foreground">{t('cart.title')}</h1>
 
       <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
         <div className="md:col-span-2">
           <div className="space-y-4">
             {cart.items.map((item) => (
-              <Card key={item.id} className="overflow-hidden">
+              <Card key={item.id} className="overflow-hidden shadow-sm hover:shadow transition-shadow">
                 <CardContent className="p-0">
                   <div className="flex flex-col sm:flex-row items-center p-4 gap-4">
                     <div className="w-24 h-24 bg-white rounded-md border flex items-center justify-center shrink-0">
@@ -90,9 +94,9 @@ export default function Cart() {
                       )}
                     </div>
                     
-                    <div className="flex-1 flex flex-col justify-between h-full py-1 text-center sm:text-left w-full">
+                    <div className="flex-1 flex flex-col justify-between h-full py-1 text-center sm:text-start w-full">
                       <div>
-                        <div className="text-xs text-muted-foreground font-mono mb-1">{item.productSku}</div>
+                        <div className="text-xs text-muted-foreground font-mono mb-1" dir="ltr">{item.productSku}</div>
                         <Link href={`/products/${item.productId}`} className="font-medium text-base hover:text-primary transition-colors line-clamp-2">
                           {item.productName}
                         </Link>
@@ -123,7 +127,7 @@ export default function Cart() {
                         onClick={() => handleRemove(item.id)}
                         disabled={isBusy}
                       >
-                        <Trash2 className="w-4 h-4" /> <span className="hidden sm:inline">Remove</span>
+                        <Trash2 className="w-4 h-4" /> <span className="hidden sm:inline">{t('common.delete')}</span>
                       </button>
                     </div>
                   </div>
@@ -134,28 +138,28 @@ export default function Cart() {
         </div>
 
         <div className="md:col-span-1">
-          <Card className="sticky top-24 bg-secondary/20">
+          <Card className="sticky top-24 bg-card shadow-sm border">
             <CardContent className="p-6">
-              <h2 className="text-xl font-bold mb-4">Order Summary</h2>
+              <h2 className="text-xl font-bold mb-4">{lang === 'ar' ? 'ملخص الطلب' : 'Order Summary'}</h2>
               
               <div className="space-y-3 mb-6 text-sm">
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Subtotal ({cart.itemCount} items)</span>
+                  <span className="text-muted-foreground">{t('cart.subtotal')} ({cart.itemCount})</span>
                   <span className="font-medium">{formatSAR(cart.total)}</span>
                 </div>
                 <div className="flex justify-between">
-                  <span className="text-muted-foreground">Shipping</span>
-                  <span className="font-medium">Calculated at checkout</span>
+                  <span className="text-muted-foreground">{lang === 'ar' ? 'الشحن' : 'Shipping'}</span>
+                  <span className="font-medium">{lang === 'ar' ? 'يحسب عند الدفع' : 'Calculated at checkout'}</span>
                 </div>
                 <div className="border-t pt-3 mt-3 flex justify-between items-end">
-                  <span className="font-bold text-base">Estimated Total</span>
+                  <span className="font-bold text-base">{t('cart.total')}</span>
                   <span className="font-bold text-2xl text-primary">{formatSAR(cart.total)}</span>
                 </div>
               </div>
 
               <Link href="/checkout">
                 <Button size="lg" className="w-full text-base h-12">
-                  Proceed to Checkout <ArrowRight className="w-5 h-5 ml-2" />
+                  {t('cart.checkout')} <ArrowIcon className="w-5 h-5 ms-2" />
                 </Button>
               </Link>
             </CardContent>

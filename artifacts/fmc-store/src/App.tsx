@@ -24,6 +24,10 @@ import AdminDashboard from "@/pages/admin/Dashboard";
 import AdminProducts from "@/pages/admin/Products";
 import AdminOrders from "@/pages/admin/Orders";
 import AdminQuotes from "@/pages/admin/Quotes";
+import AdminOffers from "@/pages/admin/Offers";
+import AdminTasks from "@/pages/admin/Tasks";
+
+import { I18nProvider } from "@/lib/i18n";
 
 const queryClient = new QueryClient({
   defaultOptions: {
@@ -56,6 +60,16 @@ function Router() {
       <Route path="/admin/quotes">
         <AdminLayout>
           <AdminQuotes />
+        </AdminLayout>
+      </Route>
+      <Route path="/admin/offers">
+        <AdminLayout>
+          <AdminOffers />
+        </AdminLayout>
+      </Route>
+      <Route path="/admin/tasks">
+        <AdminLayout>
+          <AdminTasks />
         </AdminLayout>
       </Route>
 
@@ -97,14 +111,16 @@ function Router() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-          <Router />
-        </WouterRouter>
-        <Toaster />
-      </TooltipProvider>
-    </QueryClientProvider>
+    <I18nProvider>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+            <Router />
+          </WouterRouter>
+          <Toaster />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </I18nProvider>
   );
 }
 

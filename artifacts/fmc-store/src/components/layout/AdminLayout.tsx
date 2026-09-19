@@ -5,20 +5,26 @@ import {
   ShoppingCart, 
   FileText,
   LogOut,
-  Menu
+  Menu,
+  Tags,
+  ClipboardList
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
+import { useI18n } from "@/lib/i18n";
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
+  const { t } = useI18n();
 
   const navItems = [
-    { href: "/admin", label: "Dashboard", icon: LayoutDashboard },
-    { href: "/admin/products", label: "Products", icon: Package },
-    { href: "/admin/orders", label: "Orders", icon: ShoppingCart },
-    { href: "/admin/quotes", label: "Quotes", icon: FileText },
+    { href: "/admin", label: t('admin.dashboard'), icon: LayoutDashboard },
+    { href: "/admin/products", label: t('admin.products'), icon: Package },
+    { href: "/admin/orders", label: t('admin.orders'), icon: ShoppingCart },
+    { href: "/admin/offers", label: t('admin.offers'), icon: Tags },
+    { href: "/admin/tasks", label: t('admin.tasks'), icon: ClipboardList },
+    { href: "/admin/quotes", label: t('admin.quotes'), icon: FileText },
   ];
 
   const SidebarContent = () => (
@@ -53,7 +59,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
         <Link href="/">
           <Button variant="outline" className="w-full justify-start gap-2" size="sm">
             <LogOut className="h-4 w-4" />
-            Exit Admin
+            {t('admin.exit')}
           </Button>
         </Link>
       </div>
@@ -62,7 +68,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
 
   return (
     <div className="grid min-h-screen w-full grid-cols-[minmax(0,1fr)] md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[280px_minmax(0,1fr)]">
-      <div className="hidden border-r bg-muted/40 md:block">
+      <div className="hidden border-e bg-muted/40 md:block">
         <SidebarContent />
       </div>
       <div className="flex min-w-0 flex-col">

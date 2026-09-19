@@ -1,0 +1,327 @@
+You are acting as the Senior UX Director, Visual Art Director, Product Designer, and Release Owner for the existing Replit project: Futuremed.
+
+This is NOT a rebuild.
+This is a focused correction and premium visual upgrade.
+
+You must completely replace the current Hero execution with a much stronger, more cinematic, and more professional result.
+
+==================================================
+STRICT RULES
+==================================================
+
+- Do NOT rebuild the whole project from scratch.
+- Do NOT break the existing commerce flows.
+- Do NOT add customer login, OTP, Face ID, Passkeys, or customer accounts.
+- Do NOT publish or deploy.
+- Do NOT add unrelated features.
+- Do NOT keep the current Hero if it is visually weak.
+- Do NOT use a static image and call it cinematic.
+- Do NOT damage mobile performance.
+
+==================================================
+MAIN OBJECTIVE
+==================================================
+
+Completely redesign the homepage Hero.
+
+The current Hero must be replaced.
+
+The new Hero must become:
+- cinematic
+- visually attractive
+- premium
+- medically relevant
+- connected to the world of aesthetic laser devices and consumables
+- clearly more professional than the current version
+
+==================================================
+1. HERO TEXT / COMPANY INTRODUCTION
+==================================================
+
+The Hero text must clearly introduce the company.
+
+The Arabic default company introduction should be based on this meaning:
+
+"شركة مستقبل الطب لمستلزمات أجهزة الليزر الطبية"
+
+Build the Hero copy around this direction.
+
+The Arabic Hero text must:
+- introduce Future Med Company clearly
+- explain that the company specializes in medical laser equipment supplies and related products
+- feel professional and commercial
+- feel suitable for a customer-facing premium medical platform
+
+The text must NOT feel generic or weak.
+
+The Hero text should include:
+- a strong Arabic headline
+- a supporting subheadline
+- a short company-definition paragraph or statement
+- a primary CTA to Shop
+- an optional secondary CTA to Offers
+
+The Arabic copy must remain the default.
+English may remain available as secondary language.
+
+==================================================
+2. HERO VIDEO / CINEMATIC BACKGROUND
+==================================================
+
+The background behind the Hero must be a cinematic motion experience, not a static image.
+
+Preferred implementation:
+- a looping cinematic background video
+
+If a pure video approach is too heavy, use a motion treatment that still feels like a true cinematic video experience.
+
+The Hero must feel alive and premium.
+
+Target feel:
+- elegant
+- high-end
+- medical
+- aesthetic-laser related
+- modern
+- memorable
+
+Approximate target duration:
+- around 15 seconds loop
+- smooth seamless looping
+- no awkward hard cuts
+
+==================================================
+3. MAIN VISUAL DIRECTION
+==================================================
+
+The Hero visual must be centered around:
+
+- Gentle Pro handpiece
+- cooling gas / mist / cryo spray effect
+- a refined red laser beam effect if executed tastefully
+- luxury medical aesthetics atmosphere
+- premium lighting
+- cinematic close-up shots
+- multiple beautiful shots in the same video sequence
+
+The visual should NOT be just one still frame of a handpiece.
+
+The video should include multiple shots / multiple angles / multiple visual moments to make it richer and more attractive.
+
+Possible visual sequence ideas include:
+- close-up of Gentle Pro handpiece
+- handpiece tip with elegant cooling mist
+- subtle red laser beam effect
+- premium angled detail shot of the handpiece body
+- soft clinical background blur
+- slow motion spray effect
+- elegant transitions between close-up shots
+- atmospheric abstract light / reflections / motion elements related to medical aesthetics
+- extra complementary shots that enrich the premium feeling
+
+You are allowed to creatively invent additional cinematic shots as long as they stay aligned with the same premium medical-aesthetic direction.
+
+==================================================
+4. IMPORTANT VISUAL LIMITS
+==================================================
+
+DO NOT:
+- keep the current static Hero concept
+- use cheap-looking slideshow behavior
+- use childish visuals
+- use random generic stock look
+- use gaming style
+- use cyberpunk style
+- use exaggerated sci-fi laser effects
+- use messy or noisy backgrounds
+- use bulky full-machine shots as the main focus
+- make the scene too dark to read
+- make the visual cluttered
+- make the motion too aggressive or distracting
+
+The Hero must remain:
+- elegant
+- premium
+- medical
+- cinematic
+- customer-attractive
+- commercially strong
+
+==================================================
+5. GENTLE PRO HANDPIECE FOCUS
+==================================================
+
+The Hero must specifically feel connected to the Gentle Pro handpiece world.
+
+That means:
+- the handpiece should feel like the main hero object
+- the cooling gas/spray should help communicate treatment technology
+- the red laser beam effect should be tasteful and premium, not cartoonish
+- the final result should feel attractive and aspirational for the customer
+
+If you need supporting visual elements, add them carefully:
+- secondary abstract shots
+- premium atmosphere shots
+- elegant technology-related close-ups
+- complementary cinematic inserts
+
+But the handpiece and aesthetic-laser identity must remain central.
+
+==================================================
+6. HERO COPY TONE
+==================================================
+
+The Arabic headline and supporting copy must be professionally written.
+
+Tone:
+- confident
+- premium
+- medical
+- specialized
+- elegant
+- trustworthy
+
+The text must define the company, not just describe products vaguely.
+
+Do NOT use weak marketing filler.
+
+The copy must help the customer understand:
+- who Future Med Company is
+- what it offers
+- why it is relevant
+
+==================================================
+7. PERFORMANCE RULES
+==================================================
+
+Even though the Hero becomes more cinematic, performance must remain controlled.
+
+Requirements:
+- optimize the video or motion assets properly
+- mobile must receive a lighter experience if necessary
+- use an efficient loading strategy
+- no giant heavy unoptimized media
+- avoid layout shift
+- keep CTA and text immediately readable
+- maintain good perceived performance
+
+Desktop may have a richer cinematic version.
+Mobile may use a lighter optimized motion version or high-quality fallback treatment if needed.
+
+==================================================
+8. DO NOT BREAK EXISTING FLOWS
+==================================================
+
+While replacing the Hero, do NOT break:
+- Arabic as default
+- English switching
+- Shop
+- Category navigation
+- Offers
+- Cart
+- Checkout
+- Admin Tasks
+- Guest-first browsing
+
+==================================================
+9. FINAL VERIFICATION
+==================================================
+
+Before completion, verify:
+
+HERO
+- The current Hero was replaced completely.
+- The new Hero is no longer a static weak image.
+- The new Hero feels cinematic/moving.
+- The Hero text clearly introduces Future Med Company.
+- The Arabic copy reflects the meaning of:
+  "شركة مستقبل الطب لمستلزمات أجهزة الليزر الطبية"
+- The Hero includes CTA(s).
+- The visual direction focuses on Gentle Pro handpiece.
+- Mist / gas spray effect is visible.
+- Red laser effect is present if used and is tasteful.
+- The video includes multiple shots / visual moments.
+- The overall feeling is premium and customer-attractive.
+
+RESPONSIVE
+- 390px works
+- 820px works
+- 1440px works
+- text remains readable
+- CTA remains accessible
+- no horizontal overflow
+- mobile remains usable and visually strong
+
+REGRESSION
+- Home works
+- Shop works
+- Offers works
+- Cart works
+- Checkout works
+- Admin Tasks works
+- no new major browser console errors
+
+==================================================
+10. DO NOT PUBLISH
+==================================================
+
+Do NOT publish.
+Do NOT deploy.
+Keep everything in development only.
+
+==================================================
+11. FINAL REPORT REQUIRED
+==================================================
+
+When finished, provide a concise report using EXACTLY these sections:
+
+1. HERO REPLACEMENT
+Explain how the old Hero was replaced.
+
+2. FINAL HERO COPY
+Show the final Arabic headline, subheadline, and company introduction text.
+Also show the English equivalent if updated.
+
+3. CINEMATIC VIDEO EXECUTION
+Explain:
+- whether video or motion sequence was used
+- approximate loop style / duration
+- how many types of shots were included
+- how the sequence was made to feel cinematic
+
+4. VISUAL DIRECTION
+Explain how the Hero reflects:
+- Gentle Pro handpiece
+- gas / mist / cooling spray
+- red laser effect
+- aesthetic laser atmosphere
+- premium medical brand feeling
+
+5. RESPONSIVE VERIFICATION
+Report results for:
+- 390px
+- 820px
+- 1440px
+
+6. REGRESSION CHECK
+Report status of:
+- Home
+- Shop
+- Offers
+- Cart
+- Checkout
+- Admin Tasks
+
+7. KNOWN ISSUES
+List only real remaining issues.
+
+8. FINAL STATUS
+
+Use ONLY:
+PASS
+PASS WITH KNOWN ISSUES
+FAIL
+
+Do not report PASS unless the Hero was actually replaced and verified in the running app.
+
+Do NOT publish after completion.

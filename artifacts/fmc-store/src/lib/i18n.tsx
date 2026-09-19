@@ -23,8 +23,9 @@ export const translations: Record<Language, Dictionary> = {
     'admin.exit': 'Exit Admin',
     
     // Hero
-    'hero.title': 'Medical Equipment & Supplies',
-    'hero.subtitle': 'Future Med Company provides medical equipment and supplies for clinics and healthcare professionals, with a focus on aesthetic laser consumables, spare parts, handpieces, accessories, and cooling systems.',
+    'hero.title': 'Future Med Company',
+    'hero.subtitle': 'Supplies for medical laser equipment',
+    'hero.introduction': 'We supply clinics and aesthetic centers with laser consumables, spare parts, handpieces, accessories, and cooling system components.',
     'hero.cta.shop': 'Shop Now',
     
     // Shop & Details
@@ -96,8 +97,9 @@ export const translations: Record<Language, Dictionary> = {
     'admin.exit': 'الخروج من الإدارة',
 
     // Hero
-    'hero.title': 'أجهزة ومستلزمات طبية',
-    'hero.subtitle': 'توفّر شركة فيوتشر ميد (Future Med Company) الأجهزة والمستلزمات الطبية للعيادات والمتخصصين في الرعاية الصحية، مع التركيز على مستهلكات أجهزة الليزر التجميلي وقطع الغيار والقبضات والملحقات وأنظمة التبريد.',
+    'hero.title': 'شركة مستقبل الطب',
+    'hero.subtitle': 'لمستلزمات أجهزة الليزر الطبية',
+    'hero.introduction': 'نوفّر للعيادات ومراكز التجميل مستهلكات أجهزة الليزر وقطع الغيار والقبضات والملحقات ومكوّنات أنظمة التبريد.',
     'hero.cta.shop': 'تسوق الآن',
     
     // Shop & Details

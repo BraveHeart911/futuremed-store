@@ -11,6 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { ShoppingCart, Package, Info, Check, ArrowLeft, ArrowRight, Minus, Plus } from "lucide-react";
 import { getPrimaryImageUrl } from "@/pages/Shop";
 import { useI18n } from "@/lib/i18n";
+import { getCategoryDisplay } from "@/lib/categories";
 
 export default function ProductDetail() {
   const { id } = useParams();
@@ -135,7 +136,7 @@ export default function ProductDetail() {
             <>
               <div className="mb-6">
                 <div className="flex flex-wrap items-center gap-3 mb-3">
-                  <Badge variant="secondary" className="font-normal text-xs">{product.categoryName}</Badge>
+                  <Badge variant="secondary" className="font-normal text-xs">{lang === 'ar' ? getCategoryDisplay(product.categoryName).nameAr : getCategoryDisplay(product.categoryName).nameEn}</Badge>
                   <span className="text-xs text-muted-foreground font-mono break-all">SKU: {product.sku}</span>
                 </div>
                 <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4 leading-tight break-words">{product.name}</h1>

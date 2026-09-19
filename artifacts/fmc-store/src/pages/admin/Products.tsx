@@ -25,6 +25,7 @@ import type { Product, ProductMediaInput } from "@workspace/api-client-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { getPrimaryImageUrl } from "@/pages/Shop";
 import { useI18n } from "@/lib/i18n";
+import { getCategoryDisplay } from "@/lib/categories";
 
 export default function AdminProducts() {
   const { lang, t, dir } = useI18n();
@@ -260,7 +261,7 @@ export default function AdminProducts() {
                     </div>
                   </TableCell>
                   <TableCell className="font-mono text-xs" dir="ltr">{product.sku}</TableCell>
-                  <TableCell>{product.categoryName}</TableCell>
+                  <TableCell>{lang === 'ar' ? getCategoryDisplay(product.categoryName).nameAr : getCategoryDisplay(product.categoryName).nameEn}</TableCell>
                   <TableCell className="text-end font-medium text-primary">{formatSAR(product.price)}</TableCell>
                   <TableCell className="text-center">
                     {product.inStock ? (
@@ -336,7 +337,7 @@ export default function AdminProducts() {
                         </FormControl>
                         <SelectContent>
                           {categories?.map((cat) => (
-                            <SelectItem key={cat.id} value={cat.id.toString()}>{cat.name}</SelectItem>
+                            <SelectItem key={cat.id} value={cat.id.toString()}>{lang === 'ar' ? getCategoryDisplay(cat.name).nameAr : getCategoryDisplay(cat.name).nameEn}</SelectItem>
                           ))}
                         </SelectContent>
                       </Select>

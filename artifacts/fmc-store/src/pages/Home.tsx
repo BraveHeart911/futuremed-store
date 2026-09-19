@@ -5,31 +5,9 @@ import { useListProducts, useListActiveOffers, useListCategories } from "@worksp
 import { formatSAR } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { getPrimaryImageUrl } from "@/pages/Shop";
-import heroImage from "@assets/hero-cosmetic-laser.jpg";
-import heroMobileImage from "/hero-mobile.webp";
-import {
-  HeartPulse,
-  Syringe,
-  Microscope,
-  Stethoscope,
-  Activity,
-  Droplets,
-  Wind,
-  ShieldCheck
-} from "lucide-react";
+import { getCategoryDisplay } from "@/lib/categories";
+import heroImage from "@/assets/hero-cosmetic-laser-v2.jpg";
 import { Skeleton } from "@/components/ui/skeleton";
-
-// Unified professional medical lucide category icons
-const CATEGORY_ICONS: Record<number, React.ElementType> = {
-  1: Activity, // Laser Machine Spare Parts
-  2: Syringe, // Laser Consumables
-  3: Wind, // DCD Gas Products
-  4: Stethoscope, // Handpieces
-  5: Droplets, // Filters
-  6: HeartPulse, // Cooling System
-  7: Microscope, // Maintenance
-  8: ShieldCheck, // Safety
-};
 
 export default function Home() {
   const { t, lang } = useI18n();
@@ -39,35 +17,34 @@ export default function Home() {
 
   return (
     <div className="flex flex-col min-h-screen">
-      {/* Premium Cinematic Hero Section */}
-      <section className="relative w-full h-[60vh] md:h-[80vh] min-h-[450px] md:min-h-[600px] flex items-center justify-center overflow-hidden bg-black">
-        {/* Background Image with Overlay */}
-        <div className="absolute inset-0 z-0">
-          <picture>
-            <source media="(max-width: 767px)" srcSet={heroMobileImage} />
-            <img
-              src={heroImage}
-              alt="Premium Cosmetic Laser Machine"
-              className="w-full h-full object-cover opacity-60 mix-blend-overlay"
-            />
-          </picture>
-          <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/50 to-transparent dark:from-black/90 dark:via-black/70"></div>
-        </div>
-
-        <div className="container relative z-10 px-4 flex flex-col items-start justify-center h-full text-white">
-          <div className="max-w-3xl space-y-6">
-            <h1 className="text-4xl md:text-6xl lg:text-7xl font-bold tracking-tight leading-tight">
+      {/* Editorial Split Hero Section */}
+      <section className="w-full bg-[#f4f7f4] dark:bg-zinc-950 flex flex-col-reverse md:grid md:grid-cols-2 md:h-[80vh] md:min-h-[600px]">
+        {/* Text Content */}
+        <div className="flex flex-col justify-center px-6 py-10 md:px-12 lg:px-20 z-10 h-full">
+          <div className="max-w-xl space-y-6">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight text-foreground">
               {t('hero.title')}
             </h1>
-            <p className="text-lg md:text-2xl text-gray-200 max-w-2xl font-light">
+            <p className="text-base md:text-xl text-muted-foreground font-light leading-relaxed">
               {t('hero.subtitle')}
             </p>
             <Link href="/shop">
-              <Button size="lg" className="w-full sm:w-auto text-lg px-8 h-14 bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-xl transition-transform hover:scale-105">
+              <Button size="lg" className="w-full sm:w-auto text-base md:text-lg px-8 h-14 bg-primary hover:bg-primary/90 text-primary-foreground border-0 shadow-lg transition-transform hover:scale-105">
                 {t('hero.cta.shop')}
               </Button>
             </Link>
           </div>
+        </div>
+
+        {/* Image Panel */}
+        <div className="relative w-full h-[280px] sm:h-[350px] md:h-full overflow-hidden bg-white dark:bg-zinc-900">
+          <img
+            src={heroImage}
+            alt="Premium Cosmetic Laser Handpiece"
+            className="w-full h-full object-cover object-[center_top] md:object-center"
+            fetchPriority="high"
+            decoding="async"
+          />
         </div>
       </section>
 
@@ -78,18 +55,19 @@ export default function Home() {
             <h2 className="text-3xl md:text-4xl font-bold mb-4">{t('shop.categories')}</h2>
             <div className="h-1 w-20 bg-primary mx-auto rounded-full"></div>
           </div>
-          <div className="grid grid-cols-2 md:grid-cols-4 gap-6 lg:gap-8">
+          <div className="grid grid-cols-2 md:grid-cols-4 gap-3 md:gap-6 lg:gap-8">
             {categories?.map((cat) => {
-              const Icon = CATEGORY_ICONS[cat.id] || Activity;
+              const catDisplay = getCategoryDisplay(cat.name);
+              const Icon = catDisplay.icon;
               return (
                 <Link key={cat.id} href={`/shop?categoryId=${cat.id}`}>
                   <Card className="hover:shadow-lg hover:border-primary/50 transition-all duration-300 cursor-pointer group h-full bg-card">
-                    <CardContent className="p-8 flex flex-col items-center text-center gap-6">
-                      <div className="p-5 rounded-2xl bg-primary/5 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
-                        <Icon className="w-10 h-10" strokeWidth={1.5} />
+                    <CardContent className="p-4 md:p-6 flex flex-col items-center text-center gap-3 md:gap-4">
+                      <div className="p-3 md:p-4 rounded-2xl bg-primary/5 text-primary group-hover:bg-primary group-hover:text-primary-foreground transition-colors duration-300">
+                        <Icon className="w-8 h-8 md:w-10 md:h-10" />
                       </div>
-                      <h3 className="font-semibold text-base md:text-lg leading-tight text-foreground">
-                        {cat.name}
+                      <h3 className="font-medium md:font-semibold text-sm md:text-base leading-snug text-foreground">
+                        {lang === 'ar' ? catDisplay.nameAr : catDisplay.nameEn}
                       </h3>
                     </CardContent>
                   </Card>

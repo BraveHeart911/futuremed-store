@@ -24,7 +24,7 @@ export const translations: Record<Language, Dictionary> = {
     
     // Hero
     'hero.title': 'Medical Equipment & Supplies',
-    'hero.subtitle': 'Empowering healthcare professionals with state-of-the-art medical technology and supplies. Explore our curated selection of premium clinical equipment.',
+    'hero.subtitle': 'Future Med Company provides medical equipment and supplies for clinics and healthcare professionals, with a focus on aesthetic laser consumables, spare parts, handpieces, accessories, and cooling systems.',
     'hero.cta.shop': 'Shop Now',
     
     // Shop & Details
@@ -97,7 +97,7 @@ export const translations: Record<Language, Dictionary> = {
 
     // Hero
     'hero.title': 'أجهزة ومستلزمات طبية',
-    'hero.subtitle': 'تمكين المتخصصين في الرعاية الصحية بأحدث التقنيات والمستلزمات الطبية. استكشف مجموعتنا المختارة من المعدات السريرية المتميزة.',
+    'hero.subtitle': 'توفّر شركة فيوتشر ميد (Future Med Company) الأجهزة والمستلزمات الطبية للعيادات والمتخصصين في الرعاية الصحية، مع التركيز على مستهلكات أجهزة الليزر التجميلي وقطع الغيار والقبضات والملحقات وأنظمة التبريد.',
     'hero.cta.shop': 'تسوق الآن',
     
     // Shop & Details

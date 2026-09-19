@@ -1,0 +1,417 @@
+You are acting as the Senior UX Director, Product Designer, Visual Art Director, and Release Owner for the existing Replit project: Futuremed.
+
+This is NOT a rebuild.
+This is a correction and quality-upgrade phase.
+
+Your job is to fix the weak current visual execution and significantly improve the professional quality of the homepage Hero and the Categories section.
+
+==================================================
+STRICT RULES
+==================================================
+
+- Do NOT rebuild the whole app from scratch.
+- Do NOT break existing commerce functionality.
+- Do NOT add customer login, OTP, Face ID, Passkeys, or customer accounts.
+- Do NOT publish or deploy.
+- Do NOT add unrelated features.
+- Do NOT replace the entire architecture unnecessarily.
+- Do NOT damage performance, especially on mobile.
+- Do NOT keep weak visual work if it does not meet premium commercial quality.
+
+==================================================
+MAIN OBJECTIVE
+==================================================
+
+The current site still feels weak and not professional enough.
+
+You must fix two major visual problems:
+
+1. The Home Hero is currently too weak because it is only a static image and does not feel cinematic enough.
+2. The Categories section still looks visually weak because the current icons look toy-like, avatar-like, or generic rather than premium and professional.
+
+You must redesign these sections so the site feels much more premium, modern, medically relevant, and commercially attractive.
+
+==================================================
+1. HERO — MUST BE REBUILT VISUALLY
+==================================================
+
+The current Hero is NOT acceptable in its current form.
+
+The current Hero problem:
+- It is visually weak.
+- It feels like a static image only.
+- It does not communicate a strong premium brand presence.
+- It does not feel like a high-end aesthetic laser / medical supplies platform.
+
+You must redesign the Hero to become a cinematic branded experience.
+
+==================================================
+2. HERO CREATIVE DIRECTION
+==================================================
+
+The Hero must include:
+
+- A clear company introduction in the text.
+- Strong Arabic headline as the default.
+- Supporting company-definition text explaining who Future Med Company is and what it provides.
+- CTA to Shop.
+- Optional CTA to Offers.
+- Strong readability in Arabic RTL.
+
+The text must feel like real brand positioning, not generic placeholder copy.
+
+The copy should introduce the company clearly and professionally.
+
+Examples of the intended meaning:
+- Future Med Company as a specialized provider of medical equipment and supplies.
+- Focus on aesthetic laser, consumables, spare parts, accessories, and related medical needs.
+- Professional, trustworthy, modern, and specialized tone.
+
+==================================================
+3. HERO VIDEO / CINEMATIC REQUIREMENT
+==================================================
+
+The Hero must no longer feel like a static image only.
+
+You must implement a cinematic visual experience that feels like “video” or moving cinematic footage.
+
+This can be achieved by one of the following high-quality approaches:
+
+Preferred:
+- A premium looping cinematic background video.
+
+If needed for performance:
+- A cinematic moving visual sequence.
+- Carefully layered motion treatment.
+- A subtle, elegant animated visual composition.
+- A lightweight motion solution that still feels cinematic.
+
+The important point is:
+The Hero must feel alive and cinematic, not like a static poster.
+
+==================================================
+4. HERO VISUAL CONTENT DIRECTION
+==================================================
+
+Do NOT use a bulky full-machine hero shot as the main concept.
+
+The Hero must instead focus on:
+- Handpiece-focused visuals
+- Fine cooling mist / gas spray / cryo spray effect
+- Elegant close-up cinematic shots
+- Aesthetic laser world
+- Premium clinical atmosphere
+- Clean premium lighting
+- Sophisticated visual composition
+
+The Hero visual should feel like:
+- A luxury medical aesthetics brand
+- A modern clinical technology environment
+- A compelling and attractive customer-facing premium scene
+
+Acceptable visual ideas:
+- Close-up handpiece detail with beautiful depth of field
+- Fine mist/spray effect
+- Premium minimal medical background
+- Cinematic slow motion mood
+- Elegant highlights and reflections
+- Soft sophisticated movement
+
+==================================================
+5. HERO VISUAL LIMITS
+==================================================
+
+DO NOT:
+- Use a static plain image and call it “cinematic”.
+- Use childish or generic stock composition.
+- Use gaming style.
+- Use cyberpunk style.
+- Use exaggerated neon.
+- Use messy busy visuals.
+- Use unrealistic sci-fi beam effects.
+- Use a visually dark background that hurts readability.
+- Use heavy video files that make the homepage sluggish.
+
+The Hero must feel:
+- Premium
+- Clean
+- Elegant
+- Commercial
+- Medical
+- Specialized
+- Visually attractive
+
+==================================================
+6. BRAND MESSAGE ADJUSTMENT
+==================================================
+
+In the Arabic Hero statement, remove the word:
+"أصلية"
+
+Do NOT use:
+"أجهزة ومستلزمات طبية أصلية"
+
+Use instead:
+"أجهزة ومستلزمات طبية"
+
+Then build a better supporting company description underneath.
+
+The final Arabic Hero copy must feel more like a proper brand introduction and less like a plain product label.
+
+Also review the English copy so it stays aligned naturally.
+
+==================================================
+7. CATEGORIES SECTION — CURRENT STATE IS NOT GOOD ENOUGH
+==================================================
+
+The current category icons/cards are still visually weak.
+
+The current problem:
+- They look like toy icons, avatars, or strange generic pictograms.
+- They do not feel premium.
+- They do not feel medically strong.
+- They do not visually communicate category meaning in a refined way.
+- The overall section does not look professional enough.
+
+This must be fixed.
+
+==================================================
+8. CATEGORIES — REQUIRED NEW VISUAL DIRECTION
+==================================================
+
+The category visuals must become much more professional.
+
+You must replace the weak current icon treatment with a higher-quality visual language.
+
+Possible acceptable directions:
+- Refined representative visual symbols
+- Elegant category illustrations
+- Premium medical visual badges
+- More expressive and meaningful category imagery
+- Clean, flat, refined iconography with strong medical relevance
+- Carefully selected image-based category markers if done tastefully
+- Professional monochrome / duotone category visuals
+- Better representative product-linked category imagery
+
+Important:
+The category visuals must visually indicate the category meaning much better than they currently do.
+
+Examples:
+- Handpieces & accessories should visually suggest handpiece-related products.
+- DCD gas should visually suggest gas/cooling canister use professionally.
+- Laser consumables should look medically relevant.
+- Spare parts should suggest technical parts professionally.
+- Filters & tubes should visually suggest tubing/filter systems.
+- Safety accessories should feel medical/safety related.
+
+==================================================
+9. CATEGORY VISUAL LIMITS
+==================================================
+
+DO NOT:
+- Keep the current weak toy-like icon feeling.
+- Use childish or cartoonish icons.
+- Use cheesy 3D icon style.
+- Use avatar-like icons.
+- Use random unrelated clip-art.
+- Use old-fashioned ugly stock symbols.
+- Use inconsistent icon families.
+- Use low-quality imagery.
+
+The category visuals must feel:
+- Premium
+- Clear
+- Purposeful
+- Medical
+- Professional
+- Modern
+- More polished than the current version
+
+==================================================
+10. CATEGORY CARD QUALITY
+==================================================
+
+Improve the category cards as a whole if needed:
+
+- visual hierarchy
+- icon/image area
+- spacing
+- typography
+- hover state
+- active state
+- selected state
+- Arabic readability
+- card polish
+
+The entire “الفئات” section must look more premium and better designed than it does now.
+
+==================================================
+11. ARABIC CATEGORY NAMES
+==================================================
+
+The category names must remain properly Arabic in Arabic mode.
+
+They must feel natural, professional, and readable.
+
+Review the Arabic titles carefully and improve wording if needed so they feel polished for a Saudi medical-commerce audience.
+
+English mode should still show English names properly.
+
+==================================================
+12. RESPONSIVE REQUIREMENTS
+==================================================
+
+Verify the Homepage Hero and Categories section on:
+
+- Mobile ~390px
+- Tablet ~820px
+- Desktop ~1440px
+
+Requirements:
+- No horizontal overflow
+- Arabic RTL correct
+- English LTR correct
+- Hero readable and attractive on all sizes
+- Categories readable and visually strong on all sizes
+- Mobile performance remains acceptable
+- Cinematic Hero still feels high quality on mobile without being too heavy
+
+==================================================
+13. DO NOT BREAK EXISTING PLATFORM FLOWS
+==================================================
+
+While doing these visual upgrades:
+
+- Do NOT break Arabic default language
+- Do NOT break English switching
+- Do NOT break Shop
+- Do NOT break category navigation
+- Do NOT break product pages
+- Do NOT break Cart
+- Do NOT break Checkout
+- Do NOT break Offers
+- Do NOT break Admin Tasks
+- Do NOT break Guest-first flow
+
+==================================================
+14. PERFORMANCE RULES
+==================================================
+
+If you use video or motion in the Hero:
+- Optimize it properly
+- Keep loading efficient
+- Use lighter mobile assets or fallback where needed
+- Avoid giant heavy media
+- Avoid autoplay patterns that create poor UX
+- Avoid layout shift
+
+The site must look more premium while remaining fast and usable.
+
+==================================================
+15. FINAL VERIFICATION
+==================================================
+
+Before completion, verify:
+
+HERO
+- The Hero is no longer just a weak static image experience.
+- The Hero feels cinematic.
+- The Hero text introduces the company clearly.
+- The Arabic headline is strong.
+- The supporting text explains the company professionally.
+- The word "أصلية" has been removed.
+- The Hero visual uses handpiece / mist / aesthetic laser direction.
+- The Hero looks premium and customer-attractive.
+
+CATEGORIES
+- Arabic category names look polished.
+- English names still work in English mode.
+- The visual treatment has been significantly improved.
+- The icons/images no longer feel toy-like or avatar-like.
+- The cards feel more premium and professional.
+
+RESPONSIVE
+- 390px works
+- 820px works
+- 1440px works
+
+REGRESSION
+- Home still works
+- Shop still works
+- Categories navigation still works
+- Cart still works
+- Checkout still works
+- Offers still works
+- Admin Tasks still works
+
+TECHNICAL
+- No new browser console errors
+- No broken homepage rendering
+- No unnecessary heavy slowdown
+
+==================================================
+16. DO NOT PUBLISH
+==================================================
+
+Do NOT publish.
+Do NOT deploy.
+Keep all changes in development only.
+
+==================================================
+17. FINAL REPORT REQUIRED
+==================================================
+
+When finished, provide a concise report using EXACTLY these sections:
+
+1. HERO CHANGES
+Explain exactly what changed in the Hero.
+
+2. COMPANY INTRODUCTION COPY
+Show the final Arabic and English Hero text.
+
+3. CINEMATIC EXECUTION
+Explain how the Hero now feels cinematic and what visual method was used.
+
+4. VISUAL DIRECTION
+Explain how the Hero reflects:
+- handpiece focus
+- spray/mist effect
+- aesthetic laser atmosphere
+- premium medical-commercial positioning
+
+5. CATEGORY VISUAL REDESIGN
+Explain exactly how the category visuals were improved and why they are more professional than before.
+
+6. CATEGORY LABELS
+Show how the category labels now appear in Arabic and English.
+
+7. RESPONSIVE VERIFICATION
+Report results for:
+- 390px
+- 820px
+- 1440px
+
+8. REGRESSION CHECK
+Report status of:
+- Home
+- Language switch
+- Categories
+- Shop
+- Cart
+- Checkout
+- Offers
+- Admin Tasks
+
+9. KNOWN ISSUES
+List only real remaining issues.
+
+10. FINAL STATUS
+
+Use ONLY:
+PASS
+PASS WITH KNOWN ISSUES
+FAIL
+
+Do not report PASS unless the Hero and Categories improvements were actually verified in the running app.
+
+Do NOT publish after completion.

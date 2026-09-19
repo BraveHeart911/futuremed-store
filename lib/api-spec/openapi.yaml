@@ -23,6 +23,8 @@ tags:
     description: Admin operations
   - name: dashboard
     description: Dashboard and analytics
+  - name: offers
+    description: Merchandising offers
 
 paths:
   /healthz:
@@ -230,6 +232,11 @@ paths:
           required: true
           schema:
             type: integer
+        - name: sessionId
+          in: query
+          required: true
+          schema:
+            type: string
       responses:
         "200":
           description: Order details
@@ -239,6 +246,89 @@ paths:
                 $ref: "#/components/schemas/Order"
         "404":
           description: Not found
+
+  /orders/{id}/invoice-request:
+    post:
+      operationId: requestOrderInvoice
+      tags: [orders]
+      summary: Request an invoice or proforma for an owned guest order
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/OrderSessionRef"
+      responses:
+        "200":
+          description: Request recorded
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Order"
+        "403": { description: Not authorized for this order }
+        "404": { description: Order not found }
+
+  /orders/{id}/invoice:
+    get:
+      operationId: downloadOrderInvoice
+      tags: [orders]
+      summary: Download an owned guest order invoice or unpaid proforma as printable HTML
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: sessionId
+          in: query
+          required: true
+          schema: { type: string }
+        - name: lang
+          in: query
+          required: true
+          schema:
+            type: string
+            enum: [ar, en]
+      responses:
+        "200":
+          description: Self-contained UTF-8 printable HTML
+          content:
+            text/html:
+              schema: { type: string }
+        "403": { description: Not authorized for this order }
+        "404": { description: Order not found }
+
+  /payment/status:
+    get:
+      operationId: getPaymentStatus
+      tags: [orders]
+      summary: Get payment provider availability
+      responses:
+        "200":
+          description: Payment availability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/PaymentAvailability"
+
+  /offers:
+    get:
+      operationId: listActiveOffers
+      tags: [offers]
+      summary: List enabled, currently active merchandising offers
+      responses:
+        "200":
+          description: Active offers with authoritative product price
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Offer"
 
   /quotes:
     post:
@@ -383,6 +473,130 @@ paths:
                 type: array
                 items:
                   $ref: "#/components/schemas/Quote"
+
+  /admin/offers:
+    get:
+      operationId: adminListOffers
+      tags: [admin]
+      summary: Admin - list all offers
+      responses:
+        "200":
+          description: All offers
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Offer" }
+    post:
+      operationId: adminCreateOffer
+      tags: [admin]
+      summary: Admin - create offer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfferInput" }
+      responses:
+        "201":
+          description: Offer created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Offer" }
+
+  /admin/offers/{id}:
+    patch:
+      operationId: adminUpdateOffer
+      tags: [admin]
+      summary: Admin - update offer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/OfferUpdate" }
+      responses:
+        "200":
+          description: Offer updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Offer" }
+    delete:
+      operationId: adminDeleteOffer
+      tags: [admin]
+      summary: Admin - delete offer
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204": { description: Deleted }
+
+  /admin/tasks:
+    get:
+      operationId: adminListTasks
+      tags: [admin]
+      summary: Admin - list persistent operational tasks
+      responses:
+        "200":
+          description: All tasks
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/AdminTask" }
+    post:
+      operationId: adminCreateTask
+      tags: [admin]
+      summary: Admin - create task
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminTaskInput" }
+      responses:
+        "201":
+          description: Task created
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminTask" }
+
+  /admin/tasks/{id}:
+    patch:
+      operationId: adminUpdateTask
+      tags: [admin]
+      summary: Admin - update task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminTaskUpdate" }
+      responses:
+        "200":
+          description: Task updated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminTask" }
+    delete:
+      operationId: adminDeleteTask
+      tags: [admin]
+      summary: Admin - delete task
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "204": { description: Deleted }
 
   /dashboard/stats:
     get:
@@ -676,6 +890,10 @@ components:
           type: ["string", "null"]
         moyasarPaymentId:
           type: ["string", "null"]
+        sessionId:
+          type: ["string", "null"]
+        invoiceRequestedAt:
+          type: ["string", "null"]
         items:
           type: array
           items:
@@ -701,6 +919,106 @@ components:
           type: ["string", "null"]
         moyasarPaymentId:
           type: ["string", "null"]
+          description: Legacy field is not accepted; payment is unavailable.
+
+    OrderSessionRef:
+      type: object
+      required: [sessionId]
+      properties:
+        sessionId:
+          type: string
+          minLength: 1
+
+    PaymentAvailability:
+      type: object
+      required: [enabled, reason]
+      properties:
+        enabled:
+          type: boolean
+          const: false
+        reason:
+          type: string
+
+    Offer:
+      type: object
+      required: [id, titleAr, titleEn, descriptionAr, descriptionEn, productId, productName, productPrice, enabled, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        titleAr: { type: string }
+        titleEn: { type: string }
+        descriptionAr: { type: string }
+        descriptionEn: { type: string }
+        productId: { type: integer }
+        productName: { type: string }
+        productPrice: { type: number }
+        imageUrl: { type: ["string", "null"] }
+        enabled: { type: boolean }
+        startsAt: { type: ["string", "null"] }
+        endsAt: { type: ["string", "null"] }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+
+    OfferInput:
+      type: object
+      required: [titleAr, titleEn, descriptionAr, descriptionEn, productId]
+      properties:
+        titleAr: { type: string, minLength: 1 }
+        titleEn: { type: string, minLength: 1 }
+        descriptionAr: { type: string }
+        descriptionEn: { type: string }
+        productId: { type: integer, minimum: 1 }
+        imageUrl: { type: ["string", "null"] }
+        enabled: { type: boolean }
+        startsAt: { type: ["string", "null"], format: date-time }
+        endsAt: { type: ["string", "null"], format: date-time }
+
+    OfferUpdate:
+      type: object
+      properties:
+        titleAr: { type: string, minLength: 1 }
+        titleEn: { type: string, minLength: 1 }
+        descriptionAr: { type: string }
+        descriptionEn: { type: string }
+        productId: { type: integer, minimum: 1 }
+        imageUrl: { type: ["string", "null"] }
+        enabled: { type: boolean }
+        startsAt: { type: ["string", "null"], format: date-time }
+        endsAt: { type: ["string", "null"], format: date-time }
+
+    AdminTask:
+      type: object
+      required: [id, category, title, completed, createdAt, updatedAt]
+      properties:
+        id: { type: integer }
+        category:
+          type: string
+          enum: [orders, payments, invoices, inventory, delivery]
+        title: { type: string }
+        completed: { type: boolean }
+        orderId: { type: ["integer", "null"] }
+        createdAt: { type: string }
+        updatedAt: { type: string }
+
+    AdminTaskInput:
+      type: object
+      required: [category, title]
+      properties:
+        category:
+          type: string
+          enum: [orders, payments, invoices, inventory, delivery]
+        title: { type: string, minLength: 1 }
+        completed: { type: boolean }
+        orderId: { type: ["integer", "null"] }
+
+    AdminTaskUpdate:
+      type: object
+      properties:
+        category:
+          type: string
+          enum: [orders, payments, invoices, inventory, delivery]
+        title: { type: string, minLength: 1 }
+        completed: { type: boolean }
+        orderId: { type: ["integer", "null"] }
 
     OrderStatusUpdate:
       type: object

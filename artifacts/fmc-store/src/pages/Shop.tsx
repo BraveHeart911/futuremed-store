@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState } from "react";
 import { Link, useSearch, useLocation } from "wouter";
 import { useListProducts, useListCategories, useAddToCart, getGetCartQueryKey, Product } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Search, ShoppingCart, Filter, AlertCircle, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { useI18n } from "@/lib/i18n";
 
 export function getPrimaryImageUrl(product: Product): string | undefined {
   if (product.media && product.media.length > 0) {
@@ -29,6 +30,7 @@ export default function Shop() {
   const params = new URLSearchParams(searchString);
   const categoryIdParam = params.get("categoryId");
   const searchParam = params.get("search");
+  const { lang, t, dir } = useI18n();
 
   const [search, setSearch] = useState(searchParam || "");
   const [debouncedSearch, setDebouncedSearch] = useState(searchParam || "");
@@ -82,10 +84,17 @@ export default function Shop() {
     addToCart({ data: { sessionId, productId, quantity: 1 } }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
-        toast({ title: "Added to cart", description: "Item has been added to your cart." });
+        toast({
+          title: lang === 'ar' ? "تمت الإضافة" : "Added to cart",
+          description: lang === 'ar' ? "أضيف المنتج إلى السلة" : "Item has been added to your cart."
+        });
       },
       onError: () => {
-        toast({ title: "Error", description: "Failed to add item to cart.", variant: "destructive" });
+        toast({
+          title: t('common.error'),
+          description: lang === 'ar' ? "فشل إضافة المنتج" : "Failed to add item to cart.",
+          variant: "destructive"
+        });
       }
     });
   };
@@ -97,24 +106,24 @@ export default function Shop() {
         <div className="w-full md:w-64 shrink-0">
           <div className="sticky top-24">
             <h2 className="font-bold text-lg mb-4 flex items-center gap-2">
-              <Filter className="h-5 w-5" /> Filters
+              <Filter className="h-5 w-5" /> {lang === 'ar' ? 'التصنيفات' : 'Filters'}
             </h2>
 
             <div className="space-y-6">
               <div>
-                <h3 className="font-semibold mb-3 text-sm text-muted-foreground uppercase tracking-wider">Categories</h3>
+                <h3 className="font-semibold mb-3 text-sm text-muted-foreground uppercase tracking-wider">{t('shop.categories')}</h3>
                 <div className="space-y-2">
                   <button
                     onClick={() => handleCategorySelect(null)}
-                    className={`block w-full text-left text-sm py-1 transition-colors ${selectedCategory === null ? "font-bold text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                    className={`block w-full text-start text-sm py-1 transition-colors ${selectedCategory === null ? "font-bold text-primary" : "text-muted-foreground hover:text-foreground"}`}
                   >
-                    All Products
+                    {t('shop.all')}
                   </button>
                   {categories?.map((cat) => (
                     <button
                       key={cat.id}
                       onClick={() => handleCategorySelect(cat.id)}
-                      className={`block w-full text-left text-sm py-1 transition-colors ${selectedCategory === cat.id ? "font-bold text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                      className={`block w-full text-start text-sm py-1 transition-colors ${selectedCategory === cat.id ? "font-bold text-primary" : "text-muted-foreground hover:text-foreground"}`}
                     >
                       {cat.name}
                     </button>
@@ -128,29 +137,29 @@ export default function Shop() {
         {/* Main Content */}
         <div className="flex-1">
           <div className="mb-8">
-            <h1 className="text-3xl font-bold mb-4">Product Catalog</h1>
+            <h1 className="text-3xl font-bold mb-4">{t('shop.title')}</h1>
             <form onSubmit={handleSearch} className="flex gap-2 max-w-md">
               <div className="relative flex-1">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+                <Search className={`absolute ${dir === 'rtl' ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground`} />
                 <Input
-                  placeholder="Search products, SKUs..."
-                  className="pl-9"
+                  placeholder={t('common.search')}
+                  className={dir === 'rtl' ? 'pr-9' : 'pl-9'}
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                 />
               </div>
-              <Button type="submit" variant="secondary">Search</Button>
+              <Button type="submit" variant="secondary">{lang === 'ar' ? 'بحث' : 'Search'}</Button>
             </form>
           </div>
 
           {error ? (
             <Alert variant="destructive" className="mb-8">
               <AlertCircle className="h-4 w-4" />
-              <AlertTitle>Error loading products</AlertTitle>
+              <AlertTitle>{t('common.error')}</AlertTitle>
               <AlertDescription className="flex items-center gap-4 mt-2">
-                <span>There was a problem loading the product catalog.</span>
+                <span>{lang === 'ar' ? 'حدث خطأ في تحميل المنتجات.' : 'There was a problem loading the product catalog.'}</span>
                 <Button variant="outline" size="sm" onClick={() => refetch()}>
-                  <RefreshCw className="h-4 w-4 mr-2" /> Retry
+                  <RefreshCw className="h-4 w-4 me-2" /> {lang === 'ar' ? 'إعادة المحاولة' : 'Retry'}
                 </Button>
               </AlertDescription>
             </Alert>
@@ -170,9 +179,9 @@ export default function Shop() {
               ))
             ) : products?.length === 0 ? (
               <div className="col-span-full py-12 text-center text-muted-foreground">
-                <p>No products found matching your criteria.</p>
+                <p>{lang === 'ar' ? 'لم يتم العثور على منتجات مطابقة.' : 'No products found matching your criteria.'}</p>
                 <Button variant="link" onClick={handleClearFilters} className="mt-2">
-                  Clear filters
+                  {lang === 'ar' ? 'مسح الفلاتر' : 'Clear filters'}
                 </Button>
               </div>
             ) : (
@@ -180,7 +189,7 @@ export default function Shop() {
                 const imageUrl = getPrimaryImageUrl(product);
                 return (
                   <Link key={product.id} href={`/products/${product.id}`}>
-                    <Card className="h-full flex flex-col hover:border-primary/50 transition-colors group cursor-pointer">
+                    <Card className="h-full flex flex-col hover:border-primary/50 transition-colors group cursor-pointer shadow-sm">
                       <CardContent className="p-4 flex-1 flex flex-col">
                         <div className="aspect-square bg-white rounded-md mb-4 flex items-center justify-center overflow-hidden border">
                           {imageUrl ? (
@@ -191,7 +200,7 @@ export default function Shop() {
                             </div>
                           )}
                         </div>
-                        <div className="text-xs text-muted-foreground mb-1 font-mono">{product.sku}</div>
+                        <div className="text-xs text-muted-foreground mb-1 font-mono" dir="ltr">{product.sku}</div>
                         <h3 className="font-medium text-sm line-clamp-2 mb-2 flex-1">{product.name}</h3>
                         <div className="flex items-center justify-between mt-auto pt-4 border-t border-border/50">
                           <div className="font-bold text-primary">{formatSAR(product.price)}</div>

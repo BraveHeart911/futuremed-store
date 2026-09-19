@@ -7,6 +7,8 @@ import ordersRouter from "./orders";
 import quotesRouter from "./quotes";
 import adminRouter from "./admin";
 import dashboardRouter from "./dashboard";
+import offersRouter from "./offers";
+import adminMerchandisingRouter from "./admin-merchandising";
 
 const router: IRouter = Router();
 
@@ -18,5 +20,7 @@ router.use(ordersRouter);
 router.use(quotesRouter);
 router.use(adminRouter);
 router.use(dashboardRouter);
+router.use(offersRouter);
+router.use(adminMerchandisingRouter);
 
 export default router;

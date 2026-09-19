@@ -20,7 +20,7 @@ async function buildCart(sessionId: string) {
       productName: productsTable.name,
       productSku: productsTable.sku,
       productImageUrl: productsTable.imageUrl,
-      price: cartItemsTable.price,
+      price: productsTable.price,
       quantity: cartItemsTable.quantity,
     })
     .from(cartItemsTable)
@@ -72,6 +72,10 @@ router.post("/cart/items", async (req, res): Promise<void> => {
       res.status(404).json({ error: "Product not found" });
       return;
     }
+    if (!product[0].inStock || quantity < 1 || quantity > product[0].stockQty) {
+      res.status(400).json({ error: "Product is unavailable in the requested quantity" });
+      return;
+    }
 
     const existing = await db
       .select()
@@ -79,9 +83,14 @@ router.post("/cart/items", async (req, res): Promise<void> => {
       .where(and(eq(cartItemsTable.sessionId, sessionId), eq(cartItemsTable.productId, productId)));
 
     if (existing.length) {
+      const nextQuantity = existing[0].quantity + quantity;
+      if (nextQuantity > product[0].stockQty) {
+        res.status(400).json({ error: "Requested quantity exceeds available stock" });
+        return;
+      }
       await db
         .update(cartItemsTable)
-        .set({ quantity: existing[0].quantity + quantity, updatedAt: new Date() })
+        .set({ quantity: nextQuantity, price: product[0].price, updatedAt: new Date() })
         .where(eq(cartItemsTable.id, existing[0].id));
     } else {
       await db.insert(cartItemsTable).values({
@@ -112,6 +121,15 @@ router.patch("/cart/items/:id", async (req, res): Promise<void> => {
     if (quantity <= 0) {
       await db.delete(cartItemsTable).where(and(eq(cartItemsTable.id, params.data.id), eq(cartItemsTable.sessionId, sessionId)));
     } else {
+      const [row] = await db
+        .select({ productId: cartItemsTable.productId, inStock: productsTable.inStock, stockQty: productsTable.stockQty, price: productsTable.price })
+        .from(cartItemsTable)
+        .innerJoin(productsTable, eq(cartItemsTable.productId, productsTable.id))
+        .where(and(eq(cartItemsTable.id, params.data.id), eq(cartItemsTable.sessionId, sessionId)));
+      if (!row || !row.inStock || quantity > row.stockQty) {
+        res.status(400).json({ error: "Product is unavailable in the requested quantity" });
+        return;
+      }
       await db.update(cartItemsTable).set({ quantity, updatedAt: new Date() }).where(and(eq(cartItemsTable.id, params.data.id), eq(cartItemsTable.sessionId, sessionId)));
     }
 

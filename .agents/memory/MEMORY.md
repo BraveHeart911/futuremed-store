@@ -1,1 +1,2 @@
 - [Product media compatibility](product-media-compatibility.md) — preserve legacy image data when expanding or editing relational media.
+- [Commercial boundaries](commercial-boundaries.md) — unpaid requests and proforma documents must not imply verified payment or tax-invoice compliance.

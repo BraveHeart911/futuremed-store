@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, useLocation } from "wouter";
-import { useGetProduct, getGetProductQueryKey, useAddToCart, getGetCartQueryKey, Product } from "@workspace/api-client-react";
+import { useGetProduct, getGetProductQueryKey, useAddToCart, getGetCartQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -8,13 +8,15 @@ import { Badge } from "@/components/ui/badge";
 import { formatSAR } from "@/lib/format";
 import { getSessionId } from "@/lib/session";
 import { useToast } from "@/hooks/use-toast";
-import { ShoppingCart, Package, Info, Check, ArrowLeft } from "lucide-react";
+import { ShoppingCart, Package, Info, Check, ArrowLeft, ArrowRight, Minus, Plus } from "lucide-react";
 import { getPrimaryImageUrl } from "@/pages/Shop";
+import { useI18n } from "@/lib/i18n";
 
 export default function ProductDetail() {
   const { id } = useParams();
   const productId = parseInt(id || "0");
   const [, setLocation] = useLocation();
+  const { t, dir, lang } = useI18n();
 
   const { data: product, isLoading, isError } = useGetProduct(productId, {
     query: { enabled: !!productId, queryKey: getGetProductQueryKey(productId) }
@@ -26,6 +28,7 @@ export default function ProductDetail() {
   const sessionId = getSessionId();
 
   const [selectedImage, setSelectedImage] = useState<string | undefined>(undefined);
+  const [quantity, setQuantity] = useState(1);
 
   useEffect(() => {
     if (product) {
@@ -36,25 +39,37 @@ export default function ProductDetail() {
   if (isError) {
     return (
       <div className="container mx-auto px-4 py-16 text-center">
-        <h2 className="text-2xl font-bold mb-4">Product Not Found</h2>
+        <h2 className="text-2xl font-bold mb-4">{t('common.error')}</h2>
         <p className="text-muted-foreground mb-8">The product you are looking for does not exist or has been removed.</p>
         <Link href="/shop">
-          <Button>Return to Shop</Button>
+          <Button>{t('nav.shop')}</Button>
         </Link>
       </div>
     );
   }
 
-  const handleAddToCart = () => {
+  const handleAddToCart = (directPurchase = false) => {
     if (!product) return;
 
-    addToCart({ data: { sessionId, productId: product.id, quantity: 1 } }, {
+    addToCart({ data: { sessionId, productId: product.id, quantity } }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
-        toast({ title: "Added to cart", description: `${product.name} has been added to your cart.` });
+
+        if (directPurchase) {
+          setLocation('/checkout');
+        } else {
+          toast({
+            title: lang === 'ar' ? "تمت الإضافة" : "Added to cart",
+            description: `${product.name} ${lang === 'ar' ? "أضيف إلى السلة" : "has been added to your cart."}`
+          });
+        }
       },
       onError: () => {
-        toast({ title: "Error", description: "Failed to add item to cart.", variant: "destructive" });
+        toast({
+          title: t('common.error'),
+          description: lang === 'ar' ? "فشل إضافة المنتج" : "Failed to add item to cart.",
+          variant: "destructive"
+        });
       }
     });
   };
@@ -62,10 +77,13 @@ export default function ProductDetail() {
   const images = product?.media?.filter(m => m.type === 'image' && m.publication === 'published') || [];
   const displayImages = images.length > 0 ? images.map(m => m.url) : (product?.imageUrl ? [product.imageUrl] : []);
 
+  const ArrowIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
+  const totalPrice = product ? product.price * quantity : 0;
+
   return (
     <div className="container mx-auto px-4 py-8 max-w-6xl">
       <Link href="/shop" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary mb-8 transition-colors">
-        <ArrowLeft className="w-4 h-4 mr-2" /> Back to Shop
+        <ArrowIcon className="w-4 h-4 me-2" /> {t('nav.shop')}
       </Link>
 
       <div className="grid md:grid-cols-2 gap-12">
@@ -122,52 +140,81 @@ export default function ProductDetail() {
                 </div>
                 <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4 leading-tight break-words">{product.name}</h1>
                 <div className="flex items-end gap-4 mb-6">
-                  <div className="text-3xl font-bold text-primary">{formatSAR(product.price)}</div>
+                  <div className="text-3xl font-bold text-primary">{formatSAR(totalPrice)}</div>
                   {product.compareAtPrice && (
-                    <div className="text-xl text-muted-foreground line-through mb-1">{formatSAR(product.compareAtPrice)}</div>
+                    <div className="text-xl text-muted-foreground line-through mb-1">{formatSAR(product.compareAtPrice * quantity)}</div>
                   )}
                 </div>
 
                 <div className="flex items-center gap-2 mb-8">
                   {product.inStock ? (
                     <Badge className="bg-green-100 text-green-800 hover:bg-green-100 px-3 py-1">
-                      <Check className="w-3 h-3 mr-1" /> In Stock
+                      <Check className="w-3 h-3 me-1" /> {lang === 'ar' ? 'متوفر' : 'In Stock'}
                     </Badge>
                   ) : (
-                    <Badge variant="destructive" className="px-3 py-1">Out of Stock</Badge>
+                    <Badge variant="destructive" className="px-3 py-1">{t('product.out_of_stock')}</Badge>
                   )}
                   {product.stockQty && product.stockQty > 0 && product.stockQty < 10 && (
-                    <span className="text-sm text-amber-600 font-medium">Only {product.stockQty} left</span>
+                    <span className="text-sm text-amber-600 font-medium">
+                      {lang === 'ar' ? `باقي ${product.stockQty} فقط` : `Only ${product.stockQty} left`}
+                    </span>
                   )}
+                </div>
+              </div>
+
+              <div className="mb-8">
+                <label className="block text-sm font-medium mb-3">{t('product.quantity')}</label>
+                <div className="flex items-center border rounded-lg w-fit">
+                  <button
+                    onClick={() => setQuantity(Math.max(1, quantity - 1))}
+                    disabled={quantity <= 1}
+                    className="p-3 text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
+                  >
+                    <Minus className="w-4 h-4" />
+                  </button>
+                  <div className="w-12 text-center font-medium">
+                    {quantity}
+                  </div>
+                  <button
+                    onClick={() => setQuantity(quantity + 1)}
+                    disabled={!!product.stockQty && quantity >= product.stockQty}
+                    className="p-3 text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
+                  >
+                    <Plus className="w-4 h-4" />
+                  </button>
                 </div>
               </div>
 
               <div className="flex flex-col lg:flex-row gap-4 mb-10">
                 <Button
                   size="lg"
+                  variant="outline"
                   className="flex-1 text-base h-14"
-                  onClick={handleAddToCart}
+                  onClick={() => handleAddToCart(false)}
                   disabled={isAdding || !product.inStock}
                 >
-                  <ShoppingCart className="w-5 h-5 mr-2" />
-                  Add to Cart
+                  <ShoppingCart className="w-5 h-5 me-2" />
+                  {t('product.add_to_cart')}
                 </Button>
-                <Button size="lg" variant="outline" className="flex-1 text-base h-14" asChild>
-                  <Link href={`/quote?product=${product.id}`}>
-                    Request a Quote
-                  </Link>
+                <Button
+                  size="lg"
+                  className="flex-1 text-base h-14"
+                  onClick={() => handleAddToCart(true)}
+                  disabled={isAdding || !product.inStock}
+                >
+                  {t('product.buy_now')}
                 </Button>
               </div>
 
               <div className="border-t pt-8">
                 <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                  <Info className="w-5 h-5 text-primary" /> Product Description
+                  <Info className="w-5 h-5 text-primary" /> {t('product.description')}
                 </h3>
                 <div className="prose prose-sm max-w-none text-muted-foreground">
                   {product.description ? (
                     <p className="whitespace-pre-line">{product.description}</p>
                   ) : (
-                    <p>No detailed description available for this product.</p>
+                    <p>{lang === 'ar' ? 'لا يوجد وصف تفصيلي لهذا المنتج.' : 'No detailed description available for this product.'}</p>
                   )}
                 </div>
               </div>

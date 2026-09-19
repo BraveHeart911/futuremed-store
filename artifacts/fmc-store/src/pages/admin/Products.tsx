@@ -24,31 +24,34 @@ import { Plus, Edit, Trash2, Search, ArrowUp, ArrowDown, Image as ImageIcon } fr
 import type { Product, ProductMediaInput } from "@workspace/api-client-react";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { getPrimaryImageUrl } from "@/pages/Shop";
-
-const imageSchema = z.object({
-  url: z.string().url("Must be a valid URL"),
-  primary: z.boolean().default(false),
-  alt: z.string().optional().nullable(),
-  publication: z.enum(["draft", "published"]).default("published"),
-});
-
-const productSchema = z.object({
-  name: z.string().min(2, "Name is required"),
-  sku: z.string().min(2, "SKU is required"),
-  description: z.string().optional().nullable(),
-  price: z.coerce.number().min(0.01, "Price must be greater than 0"),
-  compareAtPrice: z.coerce.number().optional().nullable(),
-  categoryId: z.coerce.number().min(1, "Category is required"),
-  imageUrl: z.string().url().optional().nullable().or(z.literal("")),
-  inStock: z.boolean().default(true),
-  stockQty: z.coerce.number().optional(),
-  featured: z.boolean().default(false),
-  images: z.array(imageSchema).optional(),
-});
-
-type ProductFormValues = z.infer<typeof productSchema>;
+import { useI18n } from "@/lib/i18n";
 
 export default function AdminProducts() {
+  const { lang, t, dir } = useI18n();
+
+  const imageSchema = z.object({
+    url: z.string().url(lang === 'ar' ? 'يجب أن يكون رابطاً صالحاً' : "Must be a valid URL"),
+    primary: z.boolean().default(false),
+    alt: z.string().optional().nullable(),
+    publication: z.enum(["draft", "published"]).default("published"),
+  });
+
+  const productSchema = z.object({
+    name: z.string().min(2, lang === 'ar' ? 'الاسم مطلوب' : "Name is required"),
+    sku: z.string().min(2, lang === 'ar' ? 'رمز SKU مطلوب' : "SKU is required"),
+    description: z.string().optional().nullable(),
+    price: z.coerce.number().min(0.01, lang === 'ar' ? 'السعر يجب أن يكون أكبر من 0' : "Price must be greater than 0"),
+    compareAtPrice: z.coerce.number().optional().nullable(),
+    categoryId: z.coerce.number().min(1, lang === 'ar' ? 'الفئة مطلوبة' : "Category is required"),
+    imageUrl: z.string().url().optional().nullable().or(z.literal("")),
+    inStock: z.boolean().default(true),
+    stockQty: z.coerce.number().optional(),
+    featured: z.boolean().default(false),
+    images: z.array(imageSchema).optional(),
+  });
+
+  type ProductFormValues = z.infer<typeof productSchema>;
+
   const [search, setSearch] = useState("");
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
@@ -105,7 +108,6 @@ export default function AdminProducts() {
   const handleOpenEdit = (product: Product) => {
     setEditingProduct(product);
 
-    // Sort by order so they appear in correct sequence
     const sortedMedia = [...(product.media || [])].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
 
     const existingImages = sortedMedia
@@ -150,14 +152,12 @@ export default function AdminProducts() {
       order: index
     }));
 
-    // Ensure at least one image is primary if there are any
     if (newImageMedia.length > 0 && !newImageMedia.some(m => m.primary)) {
       newImageMedia[0].primary = true;
     }
 
     const finalMedia = [...newImageMedia, ...nonImageMedia];
 
-    // @ts-ignore - removing images virtual field
     const { images, ...baseValues } = values;
 
     const dataToSend = {
@@ -170,16 +170,18 @@ export default function AdminProducts() {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getAdminListProductsQueryKey() });
           setIsFormOpen(false);
-          toast({ title: "Product Updated", description: "Product has been successfully updated." });
-        }
+          toast({ title: t('common.save'), description: lang === 'ar' ? 'تم تحديث المنتج بنجاح' : 'Product updated successfully' });
+        },
+        onError: () => toast({ title: t('common.error'), variant: 'destructive' })
       });
     } else {
       createProduct({ data: dataToSend }, {
         onSuccess: () => {
           queryClient.invalidateQueries({ queryKey: getAdminListProductsQueryKey() });
           setIsFormOpen(false);
-          toast({ title: "Product Created", description: "New product has been successfully created." });
-        }
+          toast({ title: t('common.save'), description: lang === 'ar' ? 'تم إنشاء المنتج بنجاح' : 'Product created successfully' });
+        },
+        onError: () => toast({ title: t('common.error'), variant: 'destructive' })
       });
     }
   };
@@ -190,8 +192,9 @@ export default function AdminProducts() {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getAdminListProductsQueryKey() });
         setIsDeleteOpen(false);
-        toast({ title: "Product Deleted", description: "Product has been permanently removed." });
-      }
+        toast({ title: t('common.save'), description: lang === 'ar' ? 'تم الحذف بنجاح' : 'Deleted successfully' });
+      },
+      onError: () => toast({ title: t('common.error'), variant: 'destructive' })
     });
   };
 
@@ -200,44 +203,44 @@ export default function AdminProducts() {
   return (
     <div className="min-w-0 space-y-6">
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
-        <h1 className="text-3xl font-bold tracking-tight">Products</h1>
+        <h1 className="text-3xl font-bold tracking-tight">{t('admin.products')}</h1>
         <Button onClick={handleOpenCreate} className="shrink-0">
-          <Plus className="w-4 h-4 mr-2" /> Add Product
+          <Plus className="w-4 h-4 me-2" /> {t('common.create')}
         </Button>
       </div>
 
       <div className="flex items-center gap-2 max-w-sm">
         <div className="relative flex-1">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+          <Search className={`absolute ${dir === 'rtl' ? 'right-3' : 'left-3'} top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground`} />
           <Input
-            placeholder="Search products..."
-            className="pl-9"
+            placeholder={t('common.search')}
+            className={dir === 'rtl' ? 'pr-9' : 'pl-9'}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
         </div>
       </div>
 
-      <div className="max-w-full border rounded-md bg-card overflow-x-auto [&>div]:overflow-visible" role="region" aria-label="Products table — scroll horizontally for all actions" tabIndex={0}>
+      <div className="max-w-full border rounded-md bg-card overflow-x-auto [&>div]:overflow-visible" role="region" aria-label="Products table" tabIndex={0}>
         <Table className="min-w-[640px]">
           <TableHeader>
             <TableRow>
-              <TableHead>Product</TableHead>
+              <TableHead>{lang === 'ar' ? 'المنتج' : 'Product'}</TableHead>
               <TableHead>SKU</TableHead>
-              <TableHead>Category</TableHead>
-              <TableHead className="text-right">Price</TableHead>
-              <TableHead className="text-center">Stock</TableHead>
-              <TableHead className="text-right">Actions</TableHead>
+              <TableHead>{t('shop.categories')}</TableHead>
+              <TableHead className="text-end">{t('product.price')}</TableHead>
+              <TableHead className="text-center">{lang === 'ar' ? 'المخزون' : 'Stock'}</TableHead>
+              <TableHead className="text-end">{lang === 'ar' ? 'إجراءات' : 'Actions'}</TableHead>
             </TableRow>
           </TableHeader>
           <TableBody>
             {isLoading ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-8">Loading products...</TableCell>
+                <TableCell colSpan={6} className="text-center py-8">{t('common.loading')}</TableCell>
               </TableRow>
             ) : filteredProducts?.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">No products found.</TableCell>
+                <TableCell colSpan={6} className="text-center py-8 text-muted-foreground">{lang === 'ar' ? 'لا يوجد منتجات' : 'No products found.'}</TableCell>
               </TableRow>
             ) : (
               filteredProducts?.map((product) => {
@@ -250,27 +253,27 @@ export default function AdminProducts() {
                         {primaryImage ? (
                           <img src={primaryImage} alt="" className="w-full h-full object-contain" />
                         ) : (
-                          <span className="text-[8px] text-muted-foreground">No img</span>
+                          <span className="text-[8px] text-muted-foreground">Img</span>
                         )}
                       </div>
                       <span className="line-clamp-1">{product.name}</span>
                     </div>
                   </TableCell>
-                  <TableCell className="font-mono text-xs">{product.sku}</TableCell>
+                  <TableCell className="font-mono text-xs" dir="ltr">{product.sku}</TableCell>
                   <TableCell>{product.categoryName}</TableCell>
-                  <TableCell className="text-right font-medium text-primary">{formatSAR(product.price)}</TableCell>
+                  <TableCell className="text-end font-medium text-primary">{formatSAR(product.price)}</TableCell>
                   <TableCell className="text-center">
                     {product.inStock ? (
                       <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-green-100 text-green-800">
-                        Yes {product.stockQty ? `(${product.stockQty})` : ''}
+                        {lang === 'ar' ? 'نعم' : 'Yes'} {product.stockQty ? `(${product.stockQty})` : ''}
                       </span>
                     ) : (
                       <span className="inline-flex items-center rounded-full px-2 py-0.5 text-xs font-medium bg-red-100 text-red-800">
-                        No
+                        {lang === 'ar' ? 'لا' : 'No'}
                       </span>
                     )}
                   </TableCell>
-                  <TableCell className="text-right">
+                  <TableCell className="text-end">
                     <Button variant="ghost" size="icon" onClick={() => handleOpenEdit(product)}>
                       <Edit className="w-4 h-4" />
                     </Button>
@@ -289,7 +292,7 @@ export default function AdminProducts() {
       <Dialog open={isFormOpen} onOpenChange={setIsFormOpen}>
         <DialogContent className="sm:max-w-[600px] max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>{editingProduct ? "Edit Product" : "Add New Product"}</DialogTitle>
+            <DialogTitle>{editingProduct ? t('common.edit') : t('common.create')}</DialogTitle>
           </DialogHeader>
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4 py-4">
@@ -299,7 +302,7 @@ export default function AdminProducts() {
                   name="name"
                   render={({ field }) => (
                     <FormItem className="col-span-2">
-                      <FormLabel>Product Name</FormLabel>
+                      <FormLabel>{lang === 'ar' ? 'اسم المنتج' : 'Product Name'}</FormLabel>
                       <FormControl><Input {...field} /></FormControl>
                       <FormMessage />
                     </FormItem>
@@ -311,7 +314,7 @@ export default function AdminProducts() {
                   render={({ field }) => (
                     <FormItem>
                       <FormLabel>SKU</FormLabel>
-                      <FormControl><Input {...field} /></FormControl>
+                      <FormControl><Input {...field} dir="ltr" /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -321,14 +324,14 @@ export default function AdminProducts() {
                   name="categoryId"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Category</FormLabel>
+                      <FormLabel>{lang === 'ar' ? 'الفئة' : 'Category'}</FormLabel>
                       <Select
                         onValueChange={(val) => field.onChange(parseInt(val))}
                         value={field.value.toString()}
                       >
                         <FormControl>
-                          <SelectTrigger>
-                            <SelectValue placeholder="Select a category" />
+                          <SelectTrigger dir={dir}>
+                            <SelectValue placeholder={lang === 'ar' ? 'اختر فئة' : 'Select a category'} />
                           </SelectTrigger>
                         </FormControl>
                         <SelectContent>
@@ -346,8 +349,8 @@ export default function AdminProducts() {
                   name="price"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Price (SAR)</FormLabel>
-                      <FormControl><Input type="number" step="0.01" {...field} /></FormControl>
+                      <FormLabel>{lang === 'ar' ? 'السعر (ريال)' : 'Price (SAR)'}</FormLabel>
+                      <FormControl><Input type="number" step="0.01" {...field} dir="ltr" /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -357,9 +360,9 @@ export default function AdminProducts() {
                   name="compareAtPrice"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Compare at Price (Optional)</FormLabel>
+                      <FormLabel>{lang === 'ar' ? 'السعر قبل الخصم (اختياري)' : 'Compare at Price (Optional)'}</FormLabel>
                       <FormControl>
-                        <Input type="number" step="0.01" value={field.value || ""} onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : null)} />
+                        <Input type="number" step="0.01" value={field.value || ""} onChange={(e) => field.onChange(e.target.value ? parseFloat(e.target.value) : null)} dir="ltr" />
                       </FormControl>
                       <FormMessage />
                     </FormItem>
@@ -370,8 +373,8 @@ export default function AdminProducts() {
                   name="imageUrl"
                   render={({ field }) => (
                     <FormItem className="col-span-2">
-                      <FormLabel>Image URL (Optional)</FormLabel>
-                      <FormControl><Input placeholder="https://..." value={field.value || ""} onChange={field.onChange} /></FormControl>
+                      <FormLabel>{lang === 'ar' ? 'رابط الصورة (اختياري)' : 'Image URL (Optional)'}</FormLabel>
+                      <FormControl><Input placeholder="https://..." value={field.value || ""} onChange={field.onChange} dir="ltr" /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -381,8 +384,8 @@ export default function AdminProducts() {
                   name="stockQty"
                   render={({ field }) => (
                     <FormItem>
-                      <FormLabel>Stock Quantity</FormLabel>
-                      <FormControl><Input type="number" {...field} /></FormControl>
+                      <FormLabel>{lang === 'ar' ? 'الكمية' : 'Stock Quantity'}</FormLabel>
+                      <FormControl><Input type="number" {...field} dir="ltr" /></FormControl>
                       <FormMessage />
                     </FormItem>
                   )}
@@ -394,7 +397,7 @@ export default function AdminProducts() {
                     render={({ field }) => (
                       <FormItem className="flex items-center gap-2 space-y-0">
                         <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
-                        <FormLabel className="font-normal">In Stock</FormLabel>
+                        <FormLabel className="font-normal">{lang === 'ar' ? 'متوفر بالمخزون' : 'In Stock'}</FormLabel>
                       </FormItem>
                     )}
                   />
@@ -404,16 +407,15 @@ export default function AdminProducts() {
                     render={({ field }) => (
                       <FormItem className="flex items-center gap-2 space-y-0">
                         <FormControl><Switch checked={field.value} onCheckedChange={field.onChange} /></FormControl>
-                        <FormLabel className="font-normal">Featured on Homepage</FormLabel>
+                        <FormLabel className="font-normal">{lang === 'ar' ? 'مميز بالرئيسية' : 'Featured on Homepage'}</FormLabel>
                       </FormItem>
                     )}
                   />
                 </div>
 
-                {/* Media Management */}
                 <div className="col-span-2 border rounded-md p-4 bg-secondary/10 mt-4 space-y-4">
                   <div className="flex items-center justify-between">
-                    <h3 className="font-semibold flex items-center gap-2"><ImageIcon className="w-4 h-4" /> Product Gallery (Images)</h3>
+                    <h3 className="font-semibold flex items-center gap-2"><ImageIcon className="w-4 h-4" /> {lang === 'ar' ? 'معرض الصور' : 'Product Gallery (Images)'}</h3>
                     <Button
                       type="button"
                       variant="outline"
@@ -421,25 +423,24 @@ export default function AdminProducts() {
                       onClick={() => append({ url: "", primary: imageFields.length === 0, alt: "", publication: "published" })}
                       disabled={imageFields.length >= 8}
                     >
-                      <Plus className="w-4 h-4 mr-2" /> Add Image
+                      <Plus className="w-4 h-4 me-2" /> {lang === 'ar' ? 'إضافة صورة' : 'Add Image'}
                     </Button>
                   </div>
 
                   {imageFields.length === 0 ? (
-                    <p className="text-sm text-muted-foreground italic text-center py-4">No images added. Using legacy Image URL if present.</p>
+                    <p className="text-sm text-muted-foreground italic text-center py-4">{lang === 'ar' ? 'لا يوجد صور' : 'No images added.'}</p>
                   ) : (
                     <div className="space-y-4">
                       {imageFields.map((field, index) => (
                         <div key={field.id} className="flex flex-col sm:flex-row gap-4 p-4 border bg-card rounded-md items-start sm:items-center">
-
                           <div className="flex flex-col gap-2 w-full sm:w-auto flex-1">
                             <FormField
                               control={form.control}
                               name={`images.${index}.url`}
                               render={({ field }) => (
                                 <FormItem>
-                                  <FormLabel className="text-xs">Image URL</FormLabel>
-                                  <FormControl><Input placeholder="https://..." {...field} /></FormControl>
+                                  <FormLabel className="text-xs">URL</FormLabel>
+                                  <FormControl><Input placeholder="https://..." {...field} dir="ltr" /></FormControl>
                                   <FormMessage />
                                 </FormItem>
                               )}
@@ -467,7 +468,6 @@ export default function AdminProducts() {
                                       checked={field.value}
                                       onCheckedChange={(checked) => {
                                         if (checked) {
-                                          // Uncheck others
                                           imageFields.forEach((_, i) => {
                                             if (i !== index) form.setValue(`images.${i}.primary`, false);
                                           });
@@ -476,7 +476,7 @@ export default function AdminProducts() {
                                       }}
                                     />
                                   </FormControl>
-                                  <FormLabel className="font-normal text-xs whitespace-nowrap">Primary Image</FormLabel>
+                                  <FormLabel className="font-normal text-xs whitespace-nowrap">Primary</FormLabel>
                                 </FormItem>
                               )}
                             />
@@ -488,7 +488,7 @@ export default function AdminProducts() {
                                 <FormItem>
                                   <Select onValueChange={field.onChange} value={field.value}>
                                     <FormControl>
-                                      <SelectTrigger className="h-8 text-xs">
+                                      <SelectTrigger className="h-8 text-xs" dir="ltr">
                                         <SelectValue />
                                       </SelectTrigger>
                                     </FormControl>
@@ -502,8 +502,8 @@ export default function AdminProducts() {
                             />
                           </div>
 
-                          <div className="flex sm:flex-col gap-1 items-center justify-end w-full sm:w-auto ml-auto">
-                            <div className="flex">
+                          <div className="flex sm:flex-col gap-1 items-center justify-end w-full sm:w-auto ms-auto">
+                            <div className="flex gap-1">
                               <Button type="button" variant="ghost" size="icon" className="h-8 w-8" onClick={() => move(index, index - 1)} disabled={index === 0}>
                                 <ArrowUp className="w-4 h-4" />
                               </Button>
@@ -512,7 +512,7 @@ export default function AdminProducts() {
                               </Button>
                             </div>
                             <Button type="button" variant="ghost" size="sm" className="h-8 text-destructive px-2" onClick={() => remove(index)}>
-                              <Trash2 className="w-4 h-4 mr-2" /> Remove
+                              <Trash2 className="w-4 h-4" />
                             </Button>
                           </div>
                         </div>
@@ -523,9 +523,9 @@ export default function AdminProducts() {
 
               </div>
               <DialogFooter className="pt-4">
-                <Button variant="outline" type="button" onClick={() => setIsFormOpen(false)}>Cancel</Button>
+                <Button variant="outline" type="button" onClick={() => setIsFormOpen(false)}>{t('common.cancel')}</Button>
                 <Button type="submit" disabled={isBusy}>
-                  {isBusy ? "Saving..." : "Save Product"}
+                  {isBusy ? t('common.loading') : t('common.save')}
                 </Button>
               </DialogFooter>
             </form>
@@ -536,15 +536,17 @@ export default function AdminProducts() {
       <AlertDialog open={isDeleteOpen} onOpenChange={setIsDeleteOpen}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you absolutely sure?</AlertDialogTitle>
+            <AlertDialogTitle>{lang === 'ar' ? 'تأكيد الحذف' : 'Are you sure?'}</AlertDialogTitle>
             <AlertDialogDescription>
-              This will permanently delete the product "{productToDelete?.name}" and remove its data from our servers.
+              {lang === 'ar'
+                ? 'سيتم حذف المنتج نهائياً ولا يمكن التراجع عن هذا الإجراء.'
+                : 'This will permanently delete the product and remove its data.'}
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
             <AlertDialogAction onClick={confirmDelete} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
-              {isDeleting ? "Deleting..." : "Delete"}
+              {isDeleting ? t('common.loading') : t('common.delete')}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>

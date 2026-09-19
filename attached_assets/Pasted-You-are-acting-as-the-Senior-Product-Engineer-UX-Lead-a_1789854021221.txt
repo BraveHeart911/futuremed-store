@@ -1,0 +1,318 @@
+You are acting as the Senior Product Engineer, UX Lead, and Visual Direction Owner for the existing Replit project: Futuremed.
+
+This is NOT a rebuild.
+
+You must correct and improve the existing implementation carefully without breaking the current working platform.
+
+STRICT RULES:
+- Do NOT rebuild the project from scratch.
+- Do NOT redesign the whole system unnecessarily.
+- Do NOT add customer login, OTP, Face ID, Passkeys, or customer accounts.
+- Do NOT publish or deploy.
+- Do NOT introduce unrelated features.
+- Do NOT remove existing working commerce functionality.
+- Do NOT use heavy assets that damage performance.
+
+==================================================
+MAIN OBJECTIVE
+==================================================
+
+Fix and improve the current customer-facing experience with focus on:
+
+1. Redesigning the Hero so it becomes genuinely cinematic and attractive.
+2. Removing the word "أصلية" from the Arabic main brand statement.
+3. Ensuring category names are properly translated into Arabic in the Arabic UI.
+4. Improving category icons so they become more premium, refined, and visually professional.
+5. Keeping Arabic as the default language and preserving Guest-first browsing.
+
+==================================================
+1. HERO MUST BE REDESIGNED
+==================================================
+
+The current Hero is NOT acceptable.
+
+It does not deliver the intended cinematic premium feeling.
+
+You must redesign the Hero so it feels:
+
+- Premium
+- Medical
+- Aesthetic-laser related
+- Attractive to customers
+- Professionally commercial
+- Clean and modern
+- Trustworthy
+
+==================================================
+2. HERO VISUAL DIRECTION
+==================================================
+
+DO NOT use full device images in the Hero.
+
+Instead, the Hero visual must focus on:
+
+- Handpiece(s)
+- Laser handpiece visual language
+- Cooling mist / gas spray / cryo spray effect
+- Elegant medical atmosphere
+- Premium lighting
+- Aesthetic dermatology / cosmetic laser feeling
+- Clean, premium, modern composition
+
+The Hero should feel visually linked to cosmetic laser treatment and high-end medical aesthetics.
+
+Possible acceptable visual directions:
+- A close-up of a handpiece with fine cooling mist.
+- A premium clinical blur in the background.
+- Elegant reflections and soft depth.
+- A cinematic but medically professional atmosphere.
+
+DO NOT:
+- Use bulky full machines as the main visual.
+- Use childish or generic stock-style visuals.
+- Use gaming or cyberpunk style.
+- Use excessive neon.
+- Use unrealistic sci-fi laser beams.
+- Make the Hero too dark to read.
+- Make the Hero visually cluttered.
+
+==================================================
+3. ARABIC MAIN BRAND STATEMENT
+==================================================
+
+The Arabic statement currently includes:
+
+"أجهزة ومستلزمات طبية أصلية"
+
+Remove the word:
+"أصلية"
+
+Use instead:
+
+Arabic:
+"أجهزة ومستلزمات طبية"
+
+Review the English equivalent so it stays aligned and natural.
+
+Do not use exaggerated claims.
+
+==================================================
+4. CATEGORY NAMES MUST BE PROPERLY ARABIZED
+==================================================
+
+This is a mandatory correction.
+
+In the Arabic interface, category names are still appearing in English.
+
+This is NOT acceptable.
+
+You must ensure category names are properly translated into Arabic in the Arabic UI.
+
+Examples currently visible and requiring Arabic translation include:
+
+- Handpieces & Accessories
+- DCD Gas Products
+- Laser Consumables
+- Laser Machine Spare Parts
+- Safety Accessories
+- Maintenance Kits
+- Cooling System Parts
+- Filters & Tubes
+
+Requirements:
+
+- In Arabic mode, category names must display in Arabic.
+- In English mode, category names must display in English.
+- Use a maintainable localization approach.
+- Do NOT hard-code messy one-off UI text replacements if the data model can support localization cleanly.
+- Do NOT leave the Arabic page with English category titles unless the term is truly better known in English.
+- If a technical term must remain partially English, do it intentionally and consistently.
+
+The Arabic names must feel professional and natural for a Saudi medical-commerce audience.
+
+==================================================
+5. CATEGORY ICONS MUST BE IMPROVED
+==================================================
+
+The current category icons are still not good enough.
+
+They must be upgraded to feel:
+
+- More premium
+- More refined
+- More professional
+- More medically relevant
+- More visually distinctive
+- Better aligned as one icon family
+
+Requirements:
+
+- Use a consistent icon style.
+- Use clean premium line-based or elegant minimal medical/technical icons.
+- Avoid overly generic icons.
+- Avoid weak placeholder-style icons.
+- Avoid random icon mismatch between categories.
+- Icons must remain visually clear on mobile.
+- Improve the visual quality of the category cards as a whole if needed.
+
+The goal is that the category section should look more polished and premium than it currently does.
+
+==================================================
+6. CATEGORY SECTION QUALITY
+==================================================
+
+The category section must feel professionally designed.
+
+Review and improve if needed:
+
+- icon styling
+- icon container treatment
+- spacing
+- typography
+- visual hierarchy
+- hover state / tap feel
+- card polish
+- category readability in Arabic
+
+The section title "الفئات" should remain clear and strong.
+
+The full category block should look better than the current implementation.
+
+==================================================
+7. RESPONSIVE REQUIREMENTS
+==================================================
+
+Verify the Hero and category section on:
+
+- Mobile ~390px
+- Tablet ~820px
+- Desktop ~1440px
+
+Requirements:
+- No horizontal overflow
+- Arabic RTL remains correct
+- English LTR remains correct
+- Hero remains visually strong and readable
+- Category cards remain attractive and usable
+- Icons remain sharp and clear
+- Arabic category names remain readable and properly wrapped if needed
+- Mobile experience remains light and responsive
+
+==================================================
+8. DO NOT BREAK THE CURRENT PLATFORM
+==================================================
+
+While making these improvements:
+
+- Do NOT break Arabic default language.
+- Do NOT break English switching.
+- Do NOT break Shop.
+- Do NOT break Categories navigation.
+- Do NOT break Cart.
+- Do NOT break Checkout.
+- Do NOT break Offers.
+- Do NOT break Admin Tasks.
+- Do NOT remove Guest-first browsing.
+
+==================================================
+9. PERFORMANCE RULES
+==================================================
+
+Do NOT make the homepage unnecessarily heavy.
+
+If Hero media is improved:
+- optimize it
+- load it properly
+- avoid huge video payloads
+- use lighter mobile assets or fallback image where needed
+
+The result must be visually better, not just more complicated.
+
+==================================================
+10. FINAL VERIFICATION
+==================================================
+
+Before completion, verify:
+
+- Arabic remains the default language.
+- RTL remains correct.
+- English switching still works.
+- The word "أصلية" was removed from the Arabic statement.
+- The Hero no longer relies on full-device imagery.
+- The Hero clearly uses handpiece / spray / aesthetic-laser visual direction.
+- Category names display in Arabic in Arabic mode.
+- Category names display in English in English mode.
+- Category icons are visibly improved.
+- Category section feels more premium and polished.
+- Homepage works at 390px, 820px, and 1440px.
+- No new browser console errors.
+- No broken homepage rendering.
+- No regression in Shop / Cart / Checkout / Offers / Admin Tasks.
+
+==================================================
+11. DO NOT PUBLISH
+==================================================
+
+Do NOT publish.
+Do NOT deploy.
+Keep all changes in the development environment.
+
+==================================================
+12. FINAL REPORT REQUIRED
+==================================================
+
+When finished, provide a concise report using EXACTLY these sections:
+
+1. HERO CHANGES
+Explain exactly what changed in the Hero.
+
+2. VISUAL DIRECTION
+Explain how the new Hero reflects:
+- handpiece focus
+- spray / mist effect
+- aesthetic laser world
+- premium medical feel
+- no full-device dependency
+
+3. BRAND MESSAGE
+Confirm that:
+- "أصلية" was removed
+- show the final Arabic main statement
+- show the final English main statement
+
+4. CATEGORY TRANSLATION
+Show how category names now appear in Arabic mode and English mode.
+
+5. CATEGORY ICON IMPROVEMENTS
+Explain how the icons and category cards were improved.
+
+6. RESPONSIVE VERIFICATION
+Report results for:
+- 390px
+- 820px
+- 1440px
+
+7. REGRESSION CHECK
+Report status of:
+- Home
+- Language switch
+- Categories
+- Shop
+- Offers
+- Cart
+- Checkout
+- Admin Tasks
+
+8. KNOWN ISSUES
+List only real remaining issues.
+
+9. FINAL STATUS
+
+Use ONLY:
+PASS
+PASS WITH KNOWN ISSUES
+FAIL
+
+Do not report PASS unless the Hero improvement, Arabic category translation, and icon improvements were actually verified in the running app.
+
+Do NOT publish after completion.

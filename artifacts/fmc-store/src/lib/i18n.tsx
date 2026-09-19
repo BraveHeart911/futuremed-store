@@ -23,7 +23,7 @@ export const translations: Record<Language, Dictionary> = {
     'admin.exit': 'Exit Admin',
     
     // Hero
-    'hero.title': 'Genuine Medical Equipment & Supplies',
+    'hero.title': 'Medical Equipment & Supplies',
     'hero.subtitle': 'Empowering healthcare professionals with state-of-the-art medical technology and supplies. Explore our curated selection of premium clinical equipment.',
     'hero.cta.shop': 'Shop Now',
     
@@ -96,7 +96,7 @@ export const translations: Record<Language, Dictionary> = {
     'admin.exit': 'الخروج من الإدارة',
 
     // Hero
-    'hero.title': 'أجهزة ومستلزمات طبية أصلية',
+    'hero.title': 'أجهزة ومستلزمات طبية',
     'hero.subtitle': 'تمكين المتخصصين في الرعاية الصحية بأحدث التقنيات والمستلزمات الطبية. استكشف مجموعتنا المختارة من المعدات السريرية المتميزة.',
     'hero.cta.shop': 'تسوق الآن',
     

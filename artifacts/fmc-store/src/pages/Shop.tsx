@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Search, ShoppingCart, Filter, AlertCircle, RefreshCw } from "lucide-react";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { getCategoryDisplay } from "@/lib/categories";
 import { useI18n } from "@/lib/i18n";
 
 export function getPrimaryImageUrl(product: Product): string | undefined {
@@ -115,19 +116,24 @@ export default function Shop() {
                 <div className="space-y-2">
                   <button
                     onClick={() => handleCategorySelect(null)}
+                    aria-pressed={selectedCategory === null}
                     className={`block w-full text-start text-sm py-1 transition-colors ${selectedCategory === null ? "font-bold text-primary" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     {t('shop.all')}
                   </button>
-                  {categories?.map((cat) => (
-                    <button
-                      key={cat.id}
-                      onClick={() => handleCategorySelect(cat.id)}
-                      className={`block w-full text-start text-sm py-1 transition-colors ${selectedCategory === cat.id ? "font-bold text-primary" : "text-muted-foreground hover:text-foreground"}`}
-                    >
-                      {cat.name}
-                    </button>
-                  ))}
+                  {categories?.map((cat) => {
+                    const catDisplay = getCategoryDisplay(cat.name);
+                    return (
+                      <button
+                        key={cat.id}
+                        onClick={() => handleCategorySelect(cat.id)}
+                        aria-pressed={selectedCategory === cat.id}
+                        className={`block w-full text-start text-sm py-1 transition-colors ${selectedCategory === cat.id ? "font-bold text-primary" : "text-muted-foreground hover:text-foreground"}`}
+                      >
+                        {lang === 'ar' ? catDisplay.nameAr : catDisplay.nameEn}
+                      </button>
+                    );
+                  })}
                 </div>
               </div>
             </div>

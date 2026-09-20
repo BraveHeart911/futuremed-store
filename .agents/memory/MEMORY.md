@@ -1,3 +1,4 @@
 - [Product media compatibility](product-media-compatibility.md) — preserve legacy image data when expanding or editing relational media.
 - [Commercial boundaries](commercial-boundaries.md) — unpaid requests and proforma documents must not imply verified payment or tax-invoice compliance.
 - [Browser video compatibility](browser-video-compatibility.md) — verification Chromium needs VP9/WebM; valid H264 files alone do not prove playback.
+- [Handpiece media fidelity](handpiece-media-fidelity.md) — preserve the reference silhouette and anchor mist at the treatment tip, not the cable end.

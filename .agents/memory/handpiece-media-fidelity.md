@@ -1,0 +1,10 @@
+---
+name: Handpiece media fidelity
+description: Preserve the user-selected device and physically correct emission direction.
+---
+
+Use the user-selected product reference, not a generic laser wand. Prefer a clean static device layer with separately animated effects when generative video changes the device or emits mist from its cable end.
+
+**Why:** Generated footage repeatedly placed cooling mist behind the handpiece. Rectangular cleanup masks then cut into the device silhouette despite helper claims that the frames were correct.
+
+**How to apply:** Visually compare the entire device against its reference and inspect the front treatment opening and rear connections separately. Anchor spray and aiming light at the front; never mask a rectangle across the device to remove unwanted effects. Verify actual frames rather than trusting generation reports.

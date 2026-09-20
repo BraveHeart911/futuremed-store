@@ -118,9 +118,6 @@ export function HeroSection() {
       {/* Text Content */}
       <div className="relative z-10 w-full px-6 md:px-12 lg:px-20 pt-40 pb-24 md:pt-16 md:pb-24">
         <div className="w-full max-w-xl md:max-w-md lg:max-w-xl xl:max-w-2xl space-y-6">
-          <div className="inline-block px-3 py-1 rounded-full bg-primary/20 text-white border border-white/30 text-xs font-semibold tracking-wider uppercase mb-2 backdrop-blur-sm shadow-sm">
-            {lang === 'ar' ? 'Future Med Company' : 'Medical laser supplies'}
-          </div>
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight text-white drop-shadow-md">
             {t('hero.title')}
           </h1>

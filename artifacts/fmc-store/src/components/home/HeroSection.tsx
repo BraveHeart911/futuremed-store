@@ -80,11 +80,16 @@ export function HeroSection() {
     <section className="relative isolate w-full min-h-[680px] md:min-h-[640px] md:h-[82vh] md:max-h-[900px] overflow-hidden bg-[#172a23] flex items-center">
       {/* Background Media */}
       <div className="absolute inset-0 z-0 bg-[#8c9a89]">
+        <div
+          aria-hidden="true"
+          className="absolute -inset-12 bg-cover bg-center blur-3xl opacity-40"
+          style={{ backgroundImage: `url(${heroImageFallback})` }}
+        />
         {prefersReducedMotion || mediaFailed ? (
           <img
             src={heroImageFallback}
             alt={lang === 'ar' ? 'قبضة ليزر تجميلي' : 'Premium Cosmetic Laser Handpiece'}
-            className="absolute inset-0 w-full h-full object-cover object-[25%_center] md:object-center"
+            className="absolute inset-0 w-full h-full object-contain object-[center_15%] md:object-center"
             fetchPriority="high"
             decoding="async"
           />
@@ -92,7 +97,7 @@ export function HeroSection() {
           <video
             ref={videoRef}
             poster={heroImageFallback}
-            className="absolute inset-0 w-full h-full object-cover object-[25%_center] md:object-center"
+            className="absolute inset-0 w-full h-full object-contain object-[center_15%] md:object-center"
             loop
             muted
             playsInline

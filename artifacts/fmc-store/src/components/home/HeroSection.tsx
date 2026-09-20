@@ -77,14 +77,14 @@ export function HeroSection() {
   const isRtl = dir === 'rtl';
 
   return (
-    <section className="relative w-full min-h-[680px] md:min-h-[840px] overflow-hidden bg-[#172a23] flex flex-col">
+    <section className="relative isolate w-full min-h-[680px] md:min-h-[640px] md:h-[82vh] md:max-h-[900px] overflow-hidden bg-[#172a23] flex items-center">
       {/* Background Media */}
-      <div className="relative w-full aspect-[1280/394] z-0 bg-[#8c9a89]">
+      <div className="absolute inset-0 z-0 bg-[#8c9a89]">
         {prefersReducedMotion || mediaFailed ? (
           <img
             src={heroImageFallback}
             alt={lang === 'ar' ? 'قبضة ليزر تجميلي' : 'Premium Cosmetic Laser Handpiece'}
-            className="absolute inset-0 w-full h-full object-contain"
+            className="absolute inset-0 w-full h-full object-cover object-[25%_center] md:object-center"
             fetchPriority="high"
             decoding="async"
           />
@@ -92,7 +92,7 @@ export function HeroSection() {
           <video
             ref={videoRef}
             poster={heroImageFallback}
-            className="absolute inset-0 w-full h-full object-contain"
+            className="absolute inset-0 w-full h-full object-cover object-[25%_center] md:object-center"
             loop
             muted
             playsInline
@@ -107,10 +107,11 @@ export function HeroSection() {
       </div>
 
       {/* Localized Gradient Overlay for Readability */}
-      <div className="absolute inset-0 z-0 pointer-events-none bg-gradient-to-t from-[#10231b]/40 via-transparent to-transparent" />
+      <div className="absolute inset-0 z-0 pointer-events-none bg-gradient-to-t from-[#0c1c15]/95 via-[#0c1c15]/55 to-[#0c1c15]/10 md:hidden" />
+      <div className={`hidden md:block absolute inset-0 z-0 pointer-events-none ${isRtl ? 'bg-gradient-to-l' : 'bg-gradient-to-r'} from-[#0c1c15]/95 via-[#0c1c15]/65 to-[#0c1c15]/10`} />
 
       {/* Text Content */}
-      <div className="relative z-10 w-full px-6 md:px-12 lg:px-20 py-9 pb-24 md:py-12 md:pb-24">
+      <div className="relative z-10 w-full px-6 md:px-12 lg:px-20 pt-40 pb-24 md:pt-16 md:pb-24">
         <div className="w-full max-w-xl md:max-w-md lg:max-w-xl xl:max-w-2xl space-y-6">
           <div className="inline-block px-3 py-1 rounded-full bg-primary/20 text-white border border-white/30 text-xs font-semibold tracking-wider uppercase mb-2 backdrop-blur-sm shadow-sm">
             {lang === 'ar' ? 'Future Med Company' : 'Medical laser supplies'}

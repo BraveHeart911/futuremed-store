@@ -8,3 +8,5 @@ Use the user-selected product reference, not a generic laser wand. Prefer a clea
 **Why:** Generated footage repeatedly placed cooling mist behind the handpiece. Rectangular cleanup masks then cut into the device silhouette despite helper claims that the frames were correct.
 
 **How to apply:** Visually compare the entire device against its reference and inspect the front treatment opening and rear connections separately. Anchor spray and aiming light at the front; never mask a rectangle across the device to remove unwanted effects. Verify actual frames rather than trusting generation reports.
+
+The user rejected stationary product imagery with barely visible animated mist as insufficiently cinematic. Verify perceptible scene/camera movement across timestamps, not just advancing video time. Preserve natural proportions rather than filling a portrait viewport with a severely cropped landscape close-up.

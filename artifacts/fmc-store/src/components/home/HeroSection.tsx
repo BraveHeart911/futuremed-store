@@ -77,7 +77,7 @@ export function HeroSection() {
   const isRtl = dir === 'rtl';
 
   return (
-    <section className="relative isolate w-full min-h-[680px] md:min-h-[640px] md:h-[82vh] md:max-h-[900px] overflow-hidden bg-[#172a23] flex items-center">
+    <section className="relative isolate w-full min-h-[600px] md:min-h-[640px] md:h-[82vh] md:max-h-[900px] overflow-hidden bg-[#172a23] flex items-center">
       {/* Background Media */}
       <div className="absolute inset-0 z-0 bg-[#8c9a89]">
         <div
@@ -85,11 +85,12 @@ export function HeroSection() {
           className="absolute -inset-12 bg-cover bg-center blur-3xl opacity-40"
           style={{ backgroundImage: `url(${heroImageFallback})` }}
         />
+        <div className="absolute inset-x-0 top-[35%] aspect-[1280/394] -translate-y-1/2 [mask-image:linear-gradient(to_bottom,transparent,black_15%,black_85%,transparent)] md:inset-0 md:aspect-auto md:translate-y-0 md:[mask-image:none]">
         {prefersReducedMotion || mediaFailed ? (
           <img
             src={heroImageFallback}
             alt={lang === 'ar' ? 'قبضة ليزر تجميلي' : 'Premium Cosmetic Laser Handpiece'}
-            className="absolute inset-0 w-full h-full object-contain object-[center_15%] md:object-center"
+            className="absolute inset-0 w-full h-full object-contain object-center"
             fetchPriority="high"
             decoding="async"
           />
@@ -97,7 +98,7 @@ export function HeroSection() {
           <video
             ref={videoRef}
             poster={heroImageFallback}
-            className="absolute inset-0 w-full h-full object-contain object-[center_15%] md:object-center"
+            className="absolute inset-0 w-full h-full object-contain object-center"
             loop
             muted
             playsInline
@@ -109,6 +110,7 @@ export function HeroSection() {
             <source src={heroVideo} type="video/mp4" />
           </video>
         )}
+        </div>
       </div>
 
       {/* Localized Gradient Overlay for Readability */}
@@ -116,7 +118,7 @@ export function HeroSection() {
       <div className={`hidden md:block absolute inset-0 z-0 pointer-events-none ${isRtl ? 'bg-gradient-to-l' : 'bg-gradient-to-r'} from-[#0c1c15]/95 via-[#0c1c15]/65 to-[#0c1c15]/10`} />
 
       {/* Text Content */}
-      <div className="relative z-10 w-full px-6 md:px-12 lg:px-20 pt-40 pb-24 md:pt-16 md:pb-24">
+      <div className="relative z-10 w-full px-6 md:px-12 lg:px-20 pt-24 pb-24 md:pt-16 md:pb-24">
         <div className="w-full max-w-xl md:max-w-md lg:max-w-xl xl:max-w-2xl space-y-6">
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-bold tracking-tight leading-tight text-white drop-shadow-md">
             {t('hero.title')}

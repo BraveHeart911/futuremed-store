@@ -2,6 +2,7 @@ import { resolve4 } from "node:dns/promises";
 import { request } from "node:https";
 import { isIP } from "node:net";
 import { isImageUrl } from "./product-publication";
+import { bundledProductImages } from "./bundled-product-images";
 
 function publicIPv4(address: string) {
   const [a, b] = address.split(".").map(Number);
@@ -13,6 +14,7 @@ function publicIPv4(address: string) {
 
 // Pin the resolved public address to prevent SSRF and DNS rebinding.
 export async function verifyProductImage(raw: string, redirects = 0): Promise<void> {
+  if (redirects === 0 && bundledProductImages.has(raw)) return;
   if (!isImageUrl(raw) || redirects > 3) throw new Error("A valid public HTTPS product image is required");
   const url = new URL(raw);
   const addresses = isIP(url.hostname) ? [url.hostname] : await resolve4(url.hostname);

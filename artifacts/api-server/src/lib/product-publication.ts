@@ -1,4 +1,5 @@
 import type { Product, ProductMedia } from "@workspace/db";
+import { bundledProductImages } from "./bundled-product-images";
 
 export function imageCandidate(product: Pick<Product, "imageUrl">, media: Pick<ProductMedia, "type" | "url" | "publication">[]) {
   // A legacy image must not circumvent deliberately unpublished relational media.
@@ -27,6 +28,7 @@ export function publicationMissing(
 }
 
 export function isImageUrl(raw: string): boolean {
+  if (bundledProductImages.has(raw)) return true;
   try {
     const url = new URL(raw);
     return url.protocol === "https:" && !url.username && !url.password && (!url.port || url.port === "443");

@@ -20,9 +20,10 @@ import { getCategoryDisplay } from "@/lib/categories";
 import { invalidateProductData, missingLabel, parseServerError, sortedMedia, type ServerProblem } from "./product-admin-utils";
 
 const NONE = "__none__";
+const bundledImagePath = (value: string) => /^\/product-images\/batch-1\/[a-z0-9-]+\.png$/.test(value);
 
 const imageSchema = z.object({
-  url: z.string().trim().url("URL"),
+  url: z.string().trim().refine(v => bundledImagePath(v) || z.string().url().safeParse(v).success, "URL"),
   primary: z.boolean(),
   alt: z.string().optional().nullable(),
   publication: z.enum(["draft", "published"]),
@@ -42,7 +43,7 @@ const schema = z.object({
   price: optNum(false),
   compareAtPrice: optNum(false),
   categoryId: z.string(),
-  imageUrl: z.string().trim().refine((v) => v === "" || /^https?:\/\/.+/i.test(v), "url"),
+  imageUrl: z.string().trim().refine((v) => v === "" || bundledImagePath(v) || /^https?:\/\/.+/i.test(v), "url"),
   inStock: z.enum(["unknown", "yes", "no"]),
   stockQty: optNum(true),
   featured: z.boolean(),

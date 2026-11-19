@@ -114,7 +114,7 @@ export default function Home() {
                           </div>
                           <div className="p-6 flex-1 flex flex-col">
                             <div className="text-xs text-muted-foreground mb-2 font-mono">{product.sku}</div>
-                            <h3 className="font-semibold text-base line-clamp-2 mb-4 flex-1 group-hover:text-primary transition-colors">{product.name}</h3>
+                            <h3 className="font-semibold text-base line-clamp-2 mb-4 flex-1 group-hover:text-primary transition-colors">{(lang === "ar" ? product.nameAr : product.nameEn) || product.name}</h3>
                             <div className="font-bold text-xl text-primary mt-auto">{formatSAR(product.price)}</div>
                           </div>
                         </CardContent>

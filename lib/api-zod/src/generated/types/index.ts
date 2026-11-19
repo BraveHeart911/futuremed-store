@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './adminProduct';
+export * from './adminProductStatus';
 export * from './adminTask';
 export * from './adminTaskCategory';
 export * from './adminTaskInput';

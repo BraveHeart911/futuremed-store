@@ -20,6 +20,7 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminProduct,
   AdminTask,
   AdminTaskInput,
   AdminTaskUpdate,
@@ -1241,9 +1242,9 @@ export const getAdminListProductsUrl = () => {
 /**
  * @summary Admin - list all products
  */
-export const adminListProducts = async ( options?: RequestInit): Promise<Product[]> => {
+export const adminListProducts = async ( options?: RequestInit): Promise<AdminProduct[]> => {
 
-  return customFetch<Product[]>(getAdminListProductsUrl(),
+  return customFetch<AdminProduct[]>(getAdminListProductsUrl(),
   {
     ...options,
     method: 'GET'
@@ -1318,9 +1319,9 @@ export const getAdminCreateProductUrl = () => {
 /**
  * @summary Admin - create a product
  */
-export const adminCreateProduct = async (productInput: ProductInput, options?: RequestInit): Promise<Product> => {
+export const adminCreateProduct = async (productInput: ProductInput, options?: RequestInit): Promise<AdminProduct> => {
 
-  return customFetch<Product>(getAdminCreateProductUrl(),
+  return customFetch<AdminProduct>(getAdminCreateProductUrl(),
   {
     ...options,
     method: 'POST',
@@ -1389,9 +1390,9 @@ export const getAdminUpdateProductUrl = (id: number,) => {
  * @summary Admin - update a product
  */
 export const adminUpdateProduct = async (id: number,
-    productUpdate: ProductUpdate, options?: RequestInit): Promise<Product> => {
+    productUpdate: ProductUpdate, options?: RequestInit): Promise<AdminProduct> => {
 
-  return customFetch<Product>(getAdminUpdateProductUrl(id),
+  return customFetch<AdminProduct>(getAdminUpdateProductUrl(id),
   {
     ...options,
     method: 'PATCH',
@@ -1516,6 +1517,146 @@ export const useAdminDeleteProduct = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getAdminDeleteProductMutationOptions(options));
+    }
+
+export const getAdminPublishProductUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/products/${id}/publish`
+}
+
+/**
+ * @summary Validate and publish a completed draft
+ */
+export const adminPublishProduct = async (id: number, options?: RequestInit): Promise<AdminProduct> => {
+
+  return customFetch<AdminProduct>(getAdminPublishProductUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAdminPublishProductMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminPublishProduct>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminPublishProduct>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['adminPublishProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminPublishProduct>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminPublishProduct(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminPublishProductMutationResult = NonNullable<Awaited<ReturnType<typeof adminPublishProduct>>>
+
+    export type AdminPublishProductMutationError = ErrorType<void>
+
+    /**
+ * @summary Validate and publish a completed draft
+ */
+export const useAdminPublishProduct = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminPublishProduct>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminPublishProduct>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getAdminPublishProductMutationOptions(options));
+    }
+
+export const getAdminUnpublishProductUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/products/${id}/unpublish`
+}
+
+/**
+ * @summary Return a product to draft and remove it from public surfaces
+ */
+export const adminUnpublishProduct = async (id: number, options?: RequestInit): Promise<AdminProduct> => {
+
+  return customFetch<AdminProduct>(getAdminUnpublishProductUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAdminUnpublishProductMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUnpublishProduct>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminUnpublishProduct>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['adminUnpublishProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminUnpublishProduct>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminUnpublishProduct(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminUnpublishProductMutationResult = NonNullable<Awaited<ReturnType<typeof adminUnpublishProduct>>>
+
+    export type AdminUnpublishProductMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Return a product to draft and remove it from public surfaces
+ */
+export const useAdminUnpublishProduct = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUnpublishProduct>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminUnpublishProduct>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getAdminUnpublishProductMutationOptions(options));
     }
 
 export const getAdminListOrdersUrl = () => {

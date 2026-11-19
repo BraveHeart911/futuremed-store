@@ -362,7 +362,7 @@ paths:
               schema:
                 type: array
                 items:
-                  $ref: "#/components/schemas/Product"
+                  $ref: "#/components/schemas/AdminProduct"
     post:
       operationId: adminCreateProduct
       tags: [admin]
@@ -379,7 +379,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Product"
+                $ref: "#/components/schemas/AdminProduct"
 
   /admin/products/{id}:
     patch:
@@ -404,7 +404,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/Product"
+                $ref: "#/components/schemas/AdminProduct"
     delete:
       operationId: adminDeleteProduct
       tags: [admin]
@@ -418,6 +418,46 @@ paths:
       responses:
         "204":
           description: Deleted
+
+  /admin/products/{id}/publish:
+    post:
+      operationId: adminPublishProduct
+      tags: [admin]
+      summary: Validate and publish a completed draft
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Published product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+        "422":
+          description: Product is incomplete or image could not be verified
+        "409":
+          description: SKU conflict
+
+  /admin/products/{id}/unpublish:
+    post:
+      operationId: adminUnpublishProduct
+      tags: [admin]
+      summary: Return a product to draft and remove it from public surfaces
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Draft product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
 
   /admin/orders:
     get:
@@ -646,6 +686,10 @@ components:
           type: integer
         name:
           type: string
+        nameAr:
+          type: ["string", "null"]
+        nameEn:
+          type: ["string", "null"]
         sku:
           type: string
         description:
@@ -675,28 +719,64 @@ components:
           items:
             $ref: "#/components/schemas/ProductMedia"
 
+    AdminProduct:
+      type: object
+      required: [id, name, status, media, missingFields, readyToPublish, categoryName]
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        nameAr: { type: ["string", "null"] }
+        nameEn: { type: ["string", "null"] }
+        status: { type: string, enum: [draft, published] }
+        sku: { type: ["string", "null"] }
+        price: { type: ["number", "null"] }
+        compareAtPrice: { type: ["number", "null"] }
+        categoryId: { type: ["integer", "null"] }
+        categoryName: { type: string }
+        inStock: { type: ["boolean", "null"] }
+        stockQty: { type: ["integer", "null"] }
+        imageUrl: { type: ["string", "null"] }
+        description: { type: ["string", "null"] }
+        tags: { type: ["string", "null"] }
+        featured: { type: boolean }
+        createdAt: { type: string }
+        media:
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductMedia"
+        missingFields:
+          type: array
+          items: { type: string }
+        readyToPublish: { type: boolean }
+
     ProductInput:
       type: object
-      required: [name, sku, price, categoryId]
+      required: [nameAr, nameEn]
       properties:
         name:
           type: string
-        sku:
+        nameAr:
           type: string
+          minLength: 2
+        nameEn:
+          type: string
+          minLength: 2
+        sku:
+          type: ["string", "null"]
         description:
           type: ["string", "null"]
         price:
-          type: number
+          type: ["number", "null"]
         compareAtPrice:
           type: ["number", "null"]
         categoryId:
-          type: integer
+          type: ["integer", "null"]
         imageUrl:
           type: ["string", "null"]
         inStock:
-          type: boolean
+          type: ["boolean", "null"]
         stockQty:
-          type: integer
+          type: ["integer", "null"]
         featured:
           type: boolean
         tags:
@@ -711,22 +791,26 @@ components:
       properties:
         name:
           type: string
+        nameAr:
+          type: ["string", "null"]
+        nameEn:
+          type: ["string", "null"]
         sku:
-          type: string
+          type: ["string", "null"]
         description:
           type: ["string", "null"]
         price:
-          type: number
+          type: ["number", "null"]
         compareAtPrice:
           type: ["number", "null"]
         categoryId:
-          type: integer
+          type: ["integer", "null"]
         imageUrl:
           type: ["string", "null"]
         inStock:
-          type: boolean
+          type: ["boolean", "null"]
         stockQty:
-          type: integer
+          type: ["integer", "null"]
         featured:
           type: boolean
         tags:

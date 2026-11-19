@@ -9,17 +9,26 @@ import type { ProductMediaInput } from './productMediaInput';
 
 export interface ProductUpdate {
   name?: string;
-  sku?: string;
+  /** @nullable */
+  nameAr?: string | null;
+  /** @nullable */
+  nameEn?: string | null;
+  /** @nullable */
+  sku?: string | null;
   /** @nullable */
   description?: string | null;
-  price?: number;
+  /** @nullable */
+  price?: number | null;
   /** @nullable */
   compareAtPrice?: number | null;
-  categoryId?: number;
+  /** @nullable */
+  categoryId?: number | null;
   /** @nullable */
   imageUrl?: string | null;
-  inStock?: boolean;
-  stockQty?: number;
+  /** @nullable */
+  inStock?: boolean | null;
+  /** @nullable */
+  stockQty?: number | null;
   featured?: boolean;
   /** @nullable */
   tags?: string | null;

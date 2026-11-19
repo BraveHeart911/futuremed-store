@@ -10,6 +10,10 @@ import type { ProductMedia } from './productMedia';
 export interface Product {
   id: number;
   name: string;
+  /** @nullable */
+  nameAr?: string | null;
+  /** @nullable */
+  nameEn?: string | null;
   sku: string;
   /** @nullable */
   description?: string | null;

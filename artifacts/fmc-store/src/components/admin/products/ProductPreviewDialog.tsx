@@ -1,0 +1,154 @@
+import { useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useAdminPublishProduct } from "@workspace/api-client-react";
+import type { AdminProduct } from "@workspace/api-client-react";
+import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
+import { ShoppingCart, Lock, AlertTriangle, CheckCircle2 } from "lucide-react";
+import { formatSAR } from "@/lib/format";
+import { useToast } from "@/hooks/use-toast";
+import { useI18n } from "@/lib/i18n";
+import { getCategoryDisplay } from "@/lib/categories";
+import { invalidateProductData, missingLabel, parseServerError, sortedMedia, type ServerProblem } from "./product-admin-utils";
+
+type LoadState = "loading" | "ok" | "error";
+
+interface Props {
+  product: AdminProduct | null;
+  onClose: () => void;
+}
+
+export function ProductPreviewDialog({ product, onClose }: Props) {
+  const { lang, t } = useI18n();
+  const ar = lang === "ar";
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const publishM = useAdminPublishProduct();
+  const [problem, setProblem] = useState<ServerProblem | null>(null);
+  const [loads, setLoads] = useState<Record<string, LoadState>>({});
+
+  useEffect(() => { setProblem(null); setLoads({}); }, [product?.id]);
+
+  if (!product) return null;
+  const p = product;
+
+  const images = sortedMedia(p.media).filter((m) => m.type === "image" && m.publication === "published");
+  const draftImages = sortedMedia(p.media).filter((m) => m.type === "image" && m.publication === "draft").length;
+  const urls = images.length ? images.map((m) => ({ url: m.url, alt: m.alt, primary: m.primary })) : p.imageUrl ? [{ url: p.imageUrl, alt: null, primary: true, legacy: true }] : [];
+  const anyImageError = urls.some((u) => loads[u.url] === "error");
+  const allLoaded = urls.length > 0 && urls.every((u) => loads[u.url] === "ok");
+  const missing = problem?.missingFields.length ? problem.missingFields : p.missingFields;
+  const isDraft = p.status === "draft";
+  const canPublish = isDraft && p.readyToPublish && allLoaded && !anyImageError && !publishM.isPending;
+
+  const unknown = (k: string) => (
+    <span className="text-amber-700 italic" data-testid={`text-missing-${k}`}>{ar ? "مفقود" : "Missing"}: {missingLabel(k, lang)}</span>
+  );
+
+  const confirm = () => {
+    setProblem(null);
+    publishM.mutate({ id: p.id }, {
+      onSuccess: () => {
+        invalidateProductData(qc);
+        toast({ title: ar ? "تم النشر" : "Published", description: ar ? "المنتج متاح الآن للعامة." : "The product is now publicly visible." });
+        onClose();
+      },
+      onError: (e) => setProblem(parseServerError(e)),
+    });
+  };
+
+  const category = p.categoryId == null ? null : ar ? getCategoryDisplay(p.categoryName).nameAr : getCategoryDisplay(p.categoryName).nameEn;
+
+  return (
+    <Dialog open={!!product} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="sm:max-w-[760px] max-h-[90vh] overflow-y-auto">
+        <DialogHeader>
+          <DialogTitle className="flex flex-wrap items-center gap-2">
+            {ar ? "معاينة قبل النشر" : "Preview before publishing"}
+            {isDraft ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 text-amber-900 px-2.5 py-0.5 text-xs font-semibold" data-testid="status-preview-draft">
+                <Lock className="w-3 h-3" /> {ar ? "مسودة - غير متاحة للعامة" : "Draft - no public access"}
+              </span>
+            ) : (
+              <span className="rounded-full bg-emerald-100 text-emerald-900 px-2.5 py-0.5 text-xs font-semibold">{ar ? "منشور" : "Published"}</span>
+            )}
+          </DialogTitle>
+          <DialogDescription>
+            {ar ? "هذه المعاينة تعرض آخر حالة محفوظة على الخادم، وليس تعديلات غير محفوظة." : "This preview shows the last saved server state, not unsaved edits."}
+          </DialogDescription>
+        </DialogHeader>
+
+        <div className="grid gap-6 md:grid-cols-[1fr_1.1fr]">
+          <div className="space-y-2">
+            {urls.length === 0 ? (
+              <div className="aspect-square rounded-md border border-dashed flex items-center justify-center text-center p-4 text-sm text-muted-foreground" data-testid="text-preview-no-image">
+                {ar ? "لا توجد صورة منشورة. لا يمكن النشر بدون صورة صالحة." : "No published image. Cannot publish without a valid image."}
+              </div>
+            ) : (
+              <div className="grid grid-cols-3 gap-2">
+                {urls.map((u, i) => (
+                  <div key={u.url + i} className={`${i === 0 ? "col-span-3 aspect-square" : "aspect-square"} relative rounded-md border bg-card overflow-hidden flex items-center justify-center`}>
+                    {loads[u.url] === "error" ? (
+                      <span className="text-xs text-destructive p-2 text-center" data-testid={`text-image-error-${i}`}>{ar ? "تعذر تحميل الصورة" : "Image failed to load"}</span>
+                    ) : (
+                      <img src={u.url} alt={u.alt ?? ""} className="w-full h-full object-contain"
+                        onLoad={() => setLoads((s) => ({ ...s, [u.url]: "ok" }))}
+                        onError={() => setLoads((s) => ({ ...s, [u.url]: "error" }))} />
+                    )}
+                    {"legacy" in u && <span className="absolute bottom-1 start-1 text-[10px] bg-background/90 px-1 rounded">imageUrl</span>}
+                  </div>
+                ))}
+              </div>
+            )}
+            {draftImages > 0 && <p className="text-xs text-muted-foreground">{ar ? `${draftImages} صورة مسودة غير معروضة` : `${draftImages} draft image(s) hidden from public`}</p>}
+          </div>
+
+          <div className="space-y-4">
+            <div>
+              <p className="text-xl font-semibold" dir="rtl" data-testid="text-preview-name-ar">{p.nameAr || unknown("nameAr")}</p>
+              <p className="text-lg text-muted-foreground" dir="ltr" data-testid="text-preview-name-en">{p.nameEn || unknown("nameEn")}</p>
+            </div>
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+              <dt className="text-muted-foreground">{t("product.price")}</dt>
+              <dd className="font-semibold text-primary">{p.price == null ? unknown("price") : formatSAR(p.price)}{p.compareAtPrice != null && <span className="ms-2 text-xs line-through text-muted-foreground">{formatSAR(p.compareAtPrice)}</span>}</dd>
+              <dt className="text-muted-foreground">SKU</dt>
+              <dd className="font-mono" dir="ltr">{p.sku || unknown("sku")}</dd>
+              <dt className="text-muted-foreground">{ar ? "الفئة" : "Category"}</dt>
+              <dd>{category ?? unknown("categoryId")}</dd>
+              <dt className="text-muted-foreground">{ar ? "التوفر" : "Availability"}</dt>
+              <dd>{p.inStock == null ? unknown("inStock") : p.inStock ? (ar ? "متوفر" : "In stock") : (ar ? "غير متوفر" : "Out of stock")}</dd>
+              <dt className="text-muted-foreground">{ar ? "الكمية" : "Quantity"}</dt>
+              <dd dir="ltr" className="text-start">{p.stockQty == null ? unknown("stockQty") : p.stockQty}</dd>
+            </dl>
+            {p.description && <p className="text-sm whitespace-pre-line">{p.description}</p>}
+            <Button disabled className="w-full" data-testid="button-preview-cart-disabled">
+              <ShoppingCart className="w-4 h-4 me-2" /> {ar ? "السلة معطلة في المعاينة" : "Cart disabled in preview"}
+            </Button>
+          </div>
+        </div>
+
+        {(missing.length > 0 || problem || anyImageError) && (
+          <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-sm text-amber-950" data-testid="status-preview-blockers">
+            <div className="flex items-center gap-2 font-medium"><AlertTriangle className="w-4 h-4" />{problem?.message ?? (ar ? "غير جاهز للنشر" : "Not ready to publish")}</div>
+            <ul className="mt-2 flex flex-wrap gap-1.5">
+              {missing.map((f) => <li key={f} className="rounded bg-amber-200/60 px-2 py-0.5 text-xs">{missingLabel(f, lang)}</li>)}
+              {anyImageError && <li className="rounded bg-destructive/10 text-destructive px-2 py-0.5 text-xs">{ar ? "صورة لا يمكن تحميلها" : "Unreachable image"}</li>}
+            </ul>
+          </div>
+        )}
+        {isDraft && canPublish && (
+          <p className="flex items-center gap-2 text-sm text-emerald-800"><CheckCircle2 className="w-4 h-4" />{ar ? "جاهز. سيبقى مسودة حتى تؤكد." : "Ready. It stays a draft until you confirm."}</p>
+        )}
+
+        <DialogFooter className="gap-2">
+          <Button variant="outline" onClick={onClose} data-testid="button-preview-close">{ar ? "إبقاء كمسودة" : isDraft ? "Keep as draft" : t("common.cancel")}</Button>
+          {isDraft && (
+            <Button onClick={confirm} disabled={!canPublish} data-testid="button-confirm-publish">
+              {publishM.isPending ? t("common.loading") : ar ? "تأكيد النشر" : "Confirm publish"}
+            </Button>
+          )}
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

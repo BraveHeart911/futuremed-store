@@ -20,13 +20,15 @@ router.get("/products", async (req, res): Promise<void> => {
     }
     const { categoryId, search, featured, limit = 50, offset = 0 } = query.data;
 
-    const filters: SQL[] = [];
+    const filters: SQL[] = [eq(productsTable.status, "published")];
     if (categoryId != null) filters.push(eq(productsTable.categoryId, categoryId));
     if (featured != null) filters.push(eq(productsTable.featured, featured));
     if (search) {
       filters.push(
         or(
           ilike(productsTable.name, `%${search}%`),
+          ilike(productsTable.nameAr, `%${search}%`),
+          ilike(productsTable.nameEn, `%${search}%`),
           ilike(productsTable.sku, `%${search}%`),
         )!,
       );
@@ -36,6 +38,8 @@ router.get("/products", async (req, res): Promise<void> => {
       .select({
         id: productsTable.id,
         name: productsTable.name,
+        nameAr: productsTable.nameAr,
+        nameEn: productsTable.nameEn,
         sku: productsTable.sku,
         description: productsTable.description,
         price: productsTable.price,
@@ -85,6 +89,8 @@ router.get("/products/:id", async (req, res): Promise<void> => {
       .select({
         id: productsTable.id,
         name: productsTable.name,
+        nameAr: productsTable.nameAr,
+        nameEn: productsTable.nameEn,
         sku: productsTable.sku,
         description: productsTable.description,
         price: productsTable.price,
@@ -100,7 +106,7 @@ router.get("/products/:id", async (req, res): Promise<void> => {
       })
       .from(productsTable)
       .leftJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id))
-      .where(eq(productsTable.id, params.data.id));
+      .where(and(eq(productsTable.id, params.data.id), eq(productsTable.status, "published")));
 
     if (!rows.length) {
       res.status(404).json({ error: "Product not found" });

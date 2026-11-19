@@ -139,7 +139,7 @@ export default function ProductDetail() {
                   <Badge variant="secondary" className="font-normal text-xs">{lang === 'ar' ? getCategoryDisplay(product.categoryName).nameAr : getCategoryDisplay(product.categoryName).nameEn}</Badge>
                   <span className="text-xs text-muted-foreground font-mono break-all">SKU: {product.sku}</span>
                 </div>
-                <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4 leading-tight break-words">{product.name}</h1>
+                <h1 className="text-3xl md:text-4xl font-bold text-foreground mb-4 leading-tight break-words">{(lang === "ar" ? product.nameAr : product.nameEn) || product.name}</h1>
                 <div className="flex items-end gap-4 mb-6">
                   <div className="text-3xl font-bold text-primary">{formatSAR(totalPrice)}</div>
                   {product.compareAtPrice && (

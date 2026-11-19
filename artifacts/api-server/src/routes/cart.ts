@@ -25,7 +25,7 @@ async function buildCart(sessionId: string) {
     })
     .from(cartItemsTable)
     .leftJoin(productsTable, eq(cartItemsTable.productId, productsTable.id))
-    .where(eq(cartItemsTable.sessionId, sessionId));
+    .where(and(eq(cartItemsTable.sessionId, sessionId), eq(productsTable.status, "published")));
 
   const mappedItems = items.map(i => ({
     id: i.id,
@@ -67,12 +67,12 @@ router.post("/cart/items", async (req, res): Promise<void> => {
     }
     const { sessionId, productId, quantity } = body.data;
 
-    const product = await db.select().from(productsTable).where(eq(productsTable.id, productId));
+    const product = await db.select().from(productsTable).where(and(eq(productsTable.id, productId), eq(productsTable.status, "published")));
     if (!product.length) {
       res.status(404).json({ error: "Product not found" });
       return;
     }
-    if (!product[0].inStock || quantity < 1 || quantity > product[0].stockQty) {
+    if (!product[0].inStock || product[0].stockQty == null || product[0].price == null || quantity < 1 || quantity > product[0].stockQty) {
       res.status(400).json({ error: "Product is unavailable in the requested quantity" });
       return;
     }
@@ -125,8 +125,8 @@ router.patch("/cart/items/:id", async (req, res): Promise<void> => {
         .select({ productId: cartItemsTable.productId, inStock: productsTable.inStock, stockQty: productsTable.stockQty, price: productsTable.price })
         .from(cartItemsTable)
         .innerJoin(productsTable, eq(cartItemsTable.productId, productsTable.id))
-        .where(and(eq(cartItemsTable.id, params.data.id), eq(cartItemsTable.sessionId, sessionId)));
-      if (!row || !row.inStock || quantity > row.stockQty) {
+        .where(and(eq(cartItemsTable.id, params.data.id), eq(cartItemsTable.sessionId, sessionId), eq(productsTable.status, "published")));
+      if (!row || !row.inStock || row.stockQty == null || quantity > row.stockQty) {
         res.status(400).json({ error: "Product is unavailable in the requested quantity" });
         return;
       }

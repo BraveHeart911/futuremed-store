@@ -53,6 +53,10 @@ export interface ProductMedia {
 export interface Product {
   id: number;
   name: string;
+  /** @nullable */
+  nameAr?: string | null;
+  /** @nullable */
+  nameEn?: string | null;
   sku: string;
   /** @nullable */
   description?: string | null;
@@ -70,6 +74,48 @@ export interface Product {
   tags?: string | null;
   createdAt?: string;
   media: ProductMedia[];
+}
+
+export type AdminProductStatus = typeof AdminProductStatus[keyof typeof AdminProductStatus];
+
+
+export const AdminProductStatus = {
+  draft: 'draft',
+  published: 'published',
+} as const;
+
+export interface AdminProduct {
+  id: number;
+  name: string;
+  /** @nullable */
+  nameAr?: string | null;
+  /** @nullable */
+  nameEn?: string | null;
+  status: AdminProductStatus;
+  /** @nullable */
+  sku?: string | null;
+  /** @nullable */
+  price?: number | null;
+  /** @nullable */
+  compareAtPrice?: number | null;
+  /** @nullable */
+  categoryId?: number | null;
+  categoryName: string;
+  /** @nullable */
+  inStock?: boolean | null;
+  /** @nullable */
+  stockQty?: number | null;
+  /** @nullable */
+  imageUrl?: string | null;
+  /** @nullable */
+  description?: string | null;
+  /** @nullable */
+  tags?: string | null;
+  featured?: boolean;
+  createdAt?: string;
+  media: ProductMedia[];
+  missingFields: string[];
+  readyToPublish: boolean;
 }
 
 export type ProductMediaInputType = typeof ProductMediaInputType[keyof typeof ProductMediaInputType];
@@ -103,18 +149,27 @@ export interface ProductMediaInput {
 }
 
 export interface ProductInput {
-  name: string;
-  sku: string;
+  name?: string;
+  /** @minLength 2 */
+  nameAr: string;
+  /** @minLength 2 */
+  nameEn: string;
+  /** @nullable */
+  sku?: string | null;
   /** @nullable */
   description?: string | null;
-  price: number;
+  /** @nullable */
+  price?: number | null;
   /** @nullable */
   compareAtPrice?: number | null;
-  categoryId: number;
+  /** @nullable */
+  categoryId?: number | null;
   /** @nullable */
   imageUrl?: string | null;
-  inStock?: boolean;
-  stockQty?: number;
+  /** @nullable */
+  inStock?: boolean | null;
+  /** @nullable */
+  stockQty?: number | null;
   featured?: boolean;
   /** @nullable */
   tags?: string | null;
@@ -123,17 +178,26 @@ export interface ProductInput {
 
 export interface ProductUpdate {
   name?: string;
-  sku?: string;
+  /** @nullable */
+  nameAr?: string | null;
+  /** @nullable */
+  nameEn?: string | null;
+  /** @nullable */
+  sku?: string | null;
   /** @nullable */
   description?: string | null;
-  price?: number;
+  /** @nullable */
+  price?: number | null;
   /** @nullable */
   compareAtPrice?: number | null;
-  categoryId?: number;
+  /** @nullable */
+  categoryId?: number | null;
   /** @nullable */
   imageUrl?: string | null;
-  inStock?: boolean;
-  stockQty?: number;
+  /** @nullable */
+  inStock?: boolean | null;
+  /** @nullable */
+  stockQty?: number | null;
   featured?: boolean;
   /** @nullable */
   tags?: string | null;

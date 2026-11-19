@@ -26,7 +26,7 @@ router.get("/offers", async (req, res): Promise<void> => {
       })
       .from(offersTable)
       .innerJoin(productsTable, eq(offersTable.productId, productsTable.id))
-      .where(and(eq(offersTable.enabled, true), or(isNull(offersTable.startsAt), lte(offersTable.startsAt, now)), or(isNull(offersTable.endsAt), gte(offersTable.endsAt, now))))
+      .where(and(eq(productsTable.status, "published"), eq(offersTable.enabled, true), or(isNull(offersTable.startsAt), lte(offersTable.startsAt, now)), or(isNull(offersTable.endsAt), gte(offersTable.endsAt, now))))
       .orderBy(offersTable.id);
     res.json(rows.map((row) => ({
       ...row,

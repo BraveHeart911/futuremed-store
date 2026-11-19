@@ -8,18 +8,27 @@
 import type { ProductMediaInput } from './productMediaInput';
 
 export interface ProductInput {
-  name: string;
-  sku: string;
+  name?: string;
+  /** @minLength 2 */
+  nameAr: string;
+  /** @minLength 2 */
+  nameEn: string;
+  /** @nullable */
+  sku?: string | null;
   /** @nullable */
   description?: string | null;
-  price: number;
+  /** @nullable */
+  price?: number | null;
   /** @nullable */
   compareAtPrice?: number | null;
-  categoryId: number;
+  /** @nullable */
+  categoryId?: number | null;
   /** @nullable */
   imageUrl?: string | null;
-  inStock?: boolean;
-  stockQty?: number;
+  /** @nullable */
+  inStock?: boolean | null;
+  /** @nullable */
+  stockQty?: number | null;
   featured?: boolean;
   /** @nullable */
   tags?: string | null;

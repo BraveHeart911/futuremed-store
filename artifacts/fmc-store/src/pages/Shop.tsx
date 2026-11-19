@@ -207,7 +207,7 @@ export default function Shop() {
                           )}
                         </div>
                         <div className="text-xs text-muted-foreground mb-1 font-mono" dir="ltr">{product.sku}</div>
-                        <h3 className="font-medium text-sm line-clamp-2 mb-2 flex-1">{product.name}</h3>
+                        <h3 className="font-medium text-sm line-clamp-2 mb-2 flex-1">{(lang === "ar" ? product.nameAr : product.nameEn) || product.name}</h3>
                         <div className="flex items-center justify-between mt-auto pt-4 border-t border-border/50">
                           <div className="font-bold text-primary">{formatSAR(product.price)}</div>
                           <Button

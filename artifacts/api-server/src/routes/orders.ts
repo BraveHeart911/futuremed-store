@@ -61,6 +61,7 @@ router.post("/orders", async (req, res): Promise<void> => {
       const rows = await tx
         .select({
           productId: cartItemsTable.productId,
+          status: productsTable.status,
           productName: productsTable.name,
           productSku: productsTable.sku,
           price: productsTable.price,
@@ -69,8 +70,10 @@ router.post("/orders", async (req, res): Promise<void> => {
           quantity: cartItemsTable.quantity,
         })
         .from(cartItemsTable)
-        .leftJoin(productsTable, eq(cartItemsTable.productId, productsTable.id))
-        .where(eq(cartItemsTable.sessionId, sessionId));
+        .innerJoin(productsTable, eq(cartItemsTable.productId, productsTable.id))
+        .where(eq(cartItemsTable.sessionId, sessionId))
+        .for("share", { of: productsTable });
+      if (rows.some(row => row.status !== "published")) throw new Error("Product is unavailable");
       const priced = validateAndPriceLines(rows);
       const [created] = await tx.insert(ordersTable).values({
         orderNumber: generateOrderNumber(),

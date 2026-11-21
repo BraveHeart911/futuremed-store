@@ -37,9 +37,9 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
   return (
     <div className="min-h-screen flex flex-col bg-background font-sans">
       <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
-        <div className="container mx-auto px-4 h-16 flex items-center justify-between">
+        <div className="container mx-auto px-4 h-24 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
-            <img src="/fmc-logo.jpg" alt="FMC Logo" className="h-10 w-auto" />
+            <img src="/fmc-logo.jpg" alt="FMC Logo" className="h-20 w-auto shrink-0" />
             <span className="font-bold text-lg text-primary tracking-tight hidden sm:block">Future Med Company</span>
           </Link>
 

@@ -4,7 +4,7 @@ import { Button } from '@/components/ui/button';
 import { useI18n } from '@/lib/i18n';
 import { Play, Pause } from 'lucide-react';
 
-import heroVideo from '@/assets/hero-motion.mp4';
+import heroVideo from '@/assets/hero-motion-compatible.mp4';
 import heroVideoWebm from '@/assets/hero-motion.webm';
 import heroImageFallback from '@/assets/hero-fallback.jpg';
 
@@ -106,8 +106,10 @@ export function HeroSection() {
             onError={() => setMediaFailed(true)}
             aria-label={lang === 'ar' ? 'لقطة سينمائية لقبضة ليزر مع رذاذ تبريد' : 'Cinematic shot of laser handpiece with cooling mist'}
           >
-            <source src={heroVideoWebm} type="video/webm" />
-            <source src={heroVideo} type="video/mp4" />
+            {/* Prefer baseline H.264 for broad device compatibility; retain VP9
+                for browsers that do not support H.264. */}
+            <source src={heroVideo} type='video/mp4; codecs="avc1.42C01F"' />
+            <source src={heroVideoWebm} type='video/webm; codecs="vp9"' />
           </video>
         )}
         </div>

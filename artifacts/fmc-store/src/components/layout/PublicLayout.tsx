@@ -40,7 +40,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
         <div className="container mx-auto px-4 h-24 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-3">
             <img src="/fmc-logo-transparent.png" alt="FMC Logo" className="h-20 w-auto shrink-0" />
-            <span className="font-bold text-lg text-primary tracking-tight hidden sm:block">Future Med Company</span>
+            <span className="font-bold text-lg text-[#5a7759] tracking-tight hidden sm:block">Future Med Company</span>
           </Link>
 
           {/* Desktop Nav */}
@@ -117,9 +117,9 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
         <div className="container mx-auto px-4 grid grid-cols-1 md:grid-cols-4 gap-8">
           <div className="md:col-span-2 flex flex-col gap-4">
             <div className="flex items-center gap-3">
-              <img src="/fmc-logo-transparent.png" alt="FMC Logo" className="h-10 w-auto grayscale opacity-80" />
+              <img src="/fmc-logo-transparent.png" alt="FMC Logo" className="h-10 w-auto" />
               <div>
-                <div className="font-bold text-lg text-secondary-foreground">Future Med Company</div>
+                <div className="font-bold text-lg text-[#5a7759]">Future Med Company</div>
                 <div className="text-sm font-medium text-muted-foreground">شركة مستقبل الطب التجارية</div>
               </div>
             </div>

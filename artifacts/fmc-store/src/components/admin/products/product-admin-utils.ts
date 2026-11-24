@@ -19,9 +19,17 @@ const MISSING_LABELS: Record<string, { ar: string; en: string }> = {
   inStock: { ar: "حالة التوفر", en: "In-stock status" },
   image: { ar: "صورة منشورة صالحة", en: "Valid published image" },
   stockAvailability: { ar: "توافق الكمية مع التوفر", en: "Stock vs availability consistency" },
+  currency: { ar: "العملة", en: "Currency" },
+  vatRate: { ar: "نسبة الضريبة", en: "VAT rate" },
+  taxInclusion: { ar: "تحديد شمول السعر للضريبة", en: "Price tax inclusion setting" },
+  variantSaleable: { ar: "عبوة قابلة للبيع", en: "A saleable pack" },
+  parentPriceWithVariants: { ar: "سعر على المنتج الأب رغم وجود عبوات", en: "Parent price set despite packs" },
+  parentBarcodeWithVariants: { ar: "باركود على المنتج الأب رغم وجود عبوات", en: "Parent barcode set despite packs" },
 };
 
 export function missingLabel(key: string, lang: Lang): string {
+  const pack = /^variant:(\d+):(\w+)$/.exec(key);
+  if (pack) return `${lang === "ar" ? "عبوة" : "Pack"} #${pack[1]}: ${missingLabel(pack[2], lang)}`;
   const l = MISSING_LABELS[key];
   if (!l) return key;
   return lang === "ar" ? l.ar : l.en;

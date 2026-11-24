@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, RefreshCw } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -168,6 +169,58 @@ export function AdminErp() {
               </dl>
             )}
           </div>
+        </div>
+      )}
+      <ErpPreview />
+    </div>
+  );
+}
+
+type ErpPreviewResult = { mode: string; sent: false; valid: boolean; idempotencyKey: string; payload: unknown; totals: { lineCount: number; totalMinor: number } | null; errors: { line: number | null; field: string; message: string }[] };
+function ErpPreview() {
+  const L = useL();
+  const [orderId, setOrderId] = useState("");
+  const [lines, setLines] = useState("");
+  const [err, setErr] = useState<string | null>(null);
+  const m = useMutation({
+    mutationFn: (body: unknown) => adminFetch<ErpPreviewResult>("/api/admin/erp/preview", { method: "POST", body: JSON.stringify(body) }),
+    onError: () => setErr(L("طلب غير صالح أو غير موجود", "Invalid or unknown request")),
+  });
+  const run = () => {
+    setErr(null);
+    if (orderId.trim()) return m.mutate({ orderId: Number(orderId) });
+    // One line per row: productId, variantId (or -), quantity
+    const parsed = lines.split("\n").map(r => r.trim()).filter(Boolean).map(r => r.split(/[\s,]+/));
+    if (!parsed.length || parsed.some(p => p.length !== 3)) { setErr(L("كل سطر: رقم المنتج، رقم العبوة أو -، الكمية", "Each row: productId, variantId or -, quantity")); return; }
+    m.mutate({ lines: parsed.map(([p, v, q]) => ({ productId: Number(p), variantId: v === "-" ? null : Number(v), quantity: Number(q) })) });
+  };
+  const r = m.data;
+  return (
+    <div className="rounded-xl border bg-card p-5 space-y-4" data-testid="panel-erp-preview">
+      <div>
+        <p className="text-sm font-semibold">{L("معاينة تجريبية للطلب (Dry-run)", "Order dry-run preview")}</p>
+        <p className="text-xs text-muted-foreground">{L("تبني الحمولة محليًا فقط. لا يُرسل أي شيء إلى SmartERP ولا يُنشأ أي سجل.", "Builds the payload locally only. Nothing is sent to SmartERP and nothing is stored.")}</p>
+      </div>
+      <div className="grid gap-3 md:grid-cols-[180px_1fr_auto] items-start">
+        <label className="text-xs text-muted-foreground">{L("رقم الطلب", "Order ID")}<input className="mt-1 h-10 w-full rounded-md border bg-background px-3 text-sm" dir="ltr" inputMode="numeric" value={orderId} onChange={e => setOrderId(e.target.value)} data-testid="input-erp-order" /></label>
+        <label className="text-xs text-muted-foreground">{L("أو أسطر: المنتج، العبوة أو -، الكمية", "Or lines: product, pack or -, quantity")}<textarea className="mt-1 min-h-20 w-full rounded-md border bg-background p-2 font-mono text-sm" dir="ltr" placeholder="39 1 2" value={lines} onChange={e => setLines(e.target.value)} data-testid="input-erp-lines" /></label>
+        <Button className="md:mt-5" disabled={m.isPending} onClick={run} data-testid="button-erp-preview">{L("معاينة", "Preview")}</Button>
+      </div>
+      {err && <p role="alert" className="text-sm text-destructive">{err}</p>}
+      {r && (
+        <div className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2 text-sm">
+            <span className={`rounded px-2 py-0.5 text-xs font-semibold ${r.valid ? "bg-emerald-100 text-emerald-900" : "bg-amber-100 text-amber-900"}`}>{r.valid ? L("صالح", "Valid") : L("غير صالح", "Invalid")}</span>
+            <span className="text-xs text-muted-foreground">{L("لم يُرسل", "Not sent")} · {r.mode}</span>
+          </div>
+          <div className="text-xs"><span className="text-muted-foreground">Idempotency-Key: </span><code dir="ltr" className="break-all">{r.idempotencyKey}</code></div>
+          {r.errors.length > 0 && (
+            <table className="w-full text-xs border rounded" data-testid="table-erp-errors">
+              <thead className="bg-secondary/50"><tr><th className="p-2 text-start">{L("السطر", "Line")}</th><th className="p-2 text-start">{L("الحقل", "Field")}</th><th className="p-2 text-start">{L("الخطأ", "Error")}</th></tr></thead>
+              <tbody>{r.errors.map((e, i) => <tr key={i} className="border-t"><td className="p-2">{e.line ?? "—"}</td><td className="p-2 font-mono" dir="ltr">{e.field}</td><td className="p-2" dir="ltr">{e.message}</td></tr>)}</tbody>
+            </table>
+          )}
+          <pre dir="ltr" className="max-h-80 overflow-auto rounded bg-secondary/40 p-3 text-xs">{JSON.stringify(r.payload, null, 2)}</pre>
         </div>
       )}
     </div>

@@ -884,6 +884,41 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductMedia"
+        variants:
+          description: Purchasable packs. When non-empty a pack must be selected; price is the lowest pack price. Barcodes are never public.
+          type: array
+          items:
+            $ref: "#/components/schemas/ProductVariant"
+
+    ProductVariant:
+      type: object
+      required: [id, packLabel, price, currency, available]
+      properties:
+        id: { type: integer }
+        packLabel: { type: string }
+        packQuantity: { type: ["integer", "null"] }
+        price: { type: ["number", "null"] }
+        currency: { type: ["string", "null"] }
+        salesUnit: { type: ["string", "null"] }
+        available: { type: boolean }
+
+    AdminProductVariant:
+      type: object
+      required: [id, productId, packLabel, priceTaxInclusion, active, sortOrder]
+      properties:
+        id: { type: integer }
+        productId: { type: integer }
+        packLabel: { type: string }
+        packQuantity: { type: ["integer", "null"] }
+        barcode: { type: ["string", "null"] }
+        price: { type: ["number", "null"] }
+        currency: { type: ["string", "null"] }
+        vatRate: { type: ["number", "null"] }
+        salesUnit: { type: ["string", "null"] }
+        priceTaxInclusion: { type: string, enum: [unspecified, inclusive, exclusive] }
+        active: { type: boolean }
+        availableForSale: { type: ["boolean", "null"] }
+        sortOrder: { type: integer }
 
     AdminProduct:
       type: object
@@ -921,6 +956,14 @@ components:
           type: array
           items: { type: string }
         readyToPublish: { type: boolean }
+        priceTaxInclusion: { type: string, enum: [unspecified, inclusive, exclusive] }
+        salesUnit: { type: ["string", "null"] }
+        packLabel: { type: ["string", "null"] }
+        packQuantity: { type: ["integer", "null"] }
+        variants:
+          type: array
+          items:
+            $ref: "#/components/schemas/AdminProductVariant"
 
     ProductInput:
       type: object
@@ -969,6 +1012,7 @@ components:
     ProductUpdate:
       type: object
       properties:
+        priceTaxInclusion: { type: string, enum: [unspecified, inclusive, exclusive] }
         barcode: { type: ["string", "null"], maxLength: 64 }
         currency: { type: ["string", "null"], enum: [SAR, null] }
         cost: { type: ["number", "null"], minimum: 0 }
@@ -1067,6 +1111,8 @@ components:
           type: string
         productImageUrl:
           type: ["string", "null"]
+        variantId: { type: ["integer", "null"] }
+        packLabel: { type: ["string", "null"] }
         price:
           type: number
         quantity:
@@ -1097,6 +1143,9 @@ components:
           type: string
         productId:
           type: integer
+        variantId:
+          description: Required when the product has packs. Price is always read server-side.
+          type: ["integer", "null"]
         quantity:
           type: integer
 
@@ -1134,6 +1183,14 @@ components:
           type: integer
         subtotal:
           type: number
+        variantId: { type: ["integer", "null"] }
+        packLabel: { type: ["string", "null"] }
+        packQuantity: { type: ["integer", "null"] }
+        currency: { type: ["string", "null"] }
+        vatRate: { type: ["number", "null"] }
+        vatAmount: { type: ["number", "null"] }
+        salesUnit: { type: ["string", "null"] }
+        priceTaxInclusion: { type: ["string", "null"] }
 
     Order:
       type: object
@@ -1165,6 +1222,9 @@ components:
           type: ["string", "null"]
         invoiceRequestedAt:
           type: ["string", "null"]
+        subtotal: { type: ["number", "null"] }
+        discountTotal: { type: ["number", "null"] }
+        vatTotal: { type: ["number", "null"] }
         items:
           type: array
           items:
@@ -1299,6 +1359,13 @@ components:
           type: string
         paymentStatus:
           type: ["string", "null"]
+        settled:
+          description: Marks a PAID order as settled (funds received). Settlement cannot be undone; use refunds.
+          type: boolean
+        refundedAmount:
+          description: Cumulative refunded amount in SAR. May only increase and never exceed the order total.
+          type: number
+          minimum: 0
 
     Quote:
       type: object

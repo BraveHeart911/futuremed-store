@@ -6,6 +6,7 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ProductMedia } from './productMedia';
+import type { ProductVariant } from './productVariant';
 
 export interface Product {
   id: number;
@@ -31,4 +32,6 @@ export interface Product {
   tags?: string | null;
   createdAt?: string;
   media: ProductMedia[];
+  /** Purchasable packs. When non-empty a pack must be selected; price is the lowest pack price. Barcodes are never public. */
+  variants?: ProductVariant[];
 }

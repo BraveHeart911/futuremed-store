@@ -10,4 +10,11 @@ export interface OrderStatusUpdate {
   status: string;
   /** @nullable */
   paymentStatus?: string | null;
+  /** Marks a PAID order as settled (funds received). Settlement cannot be undone; use refunds. */
+  settled?: boolean;
+  /**
+     * Cumulative refunded amount in SAR. May only increase and never exceed the order total.
+     * @minimum 0
+     */
+  refundedAmount?: number;
 }

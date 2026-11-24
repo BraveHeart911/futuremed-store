@@ -222,7 +222,16 @@ export const ListProductsResponseItem = zod.object({
   "alt": zod.string().nullish(),
   "poster": zod.string().nullish(),
   "publication": zod.enum(['draft', 'published'])
-}))
+})),
+  "variants": zod.array(zod.object({
+  "id": zod.number(),
+  "packLabel": zod.string(),
+  "packQuantity": zod.number().nullish(),
+  "price": zod.number().nullable(),
+  "currency": zod.string().nullable(),
+  "salesUnit": zod.string().nullish(),
+  "available": zod.boolean()
+})).optional().describe('Purchasable packs. When non-empty a pack must be selected; price is the lowest pack price. Barcodes are never public.')
 })
 export const ListProductsResponse = zod.array(ListProductsResponseItem)
 
@@ -264,7 +273,16 @@ export const GetProductResponse = zod.object({
   "alt": zod.string().nullish(),
   "poster": zod.string().nullish(),
   "publication": zod.enum(['draft', 'published'])
-}))
+})),
+  "variants": zod.array(zod.object({
+  "id": zod.number(),
+  "packLabel": zod.string(),
+  "packQuantity": zod.number().nullish(),
+  "price": zod.number().nullable(),
+  "currency": zod.string().nullable(),
+  "salesUnit": zod.string().nullish(),
+  "available": zod.boolean()
+})).optional().describe('Purchasable packs. When non-empty a pack must be selected; price is the lowest pack price. Barcodes are never public.')
 })
 
 
@@ -283,6 +301,8 @@ export const GetCartResponse = zod.object({
   "productName": zod.string(),
   "productSku": zod.string(),
   "productImageUrl": zod.string().nullish(),
+  "variantId": zod.number().nullish(),
+  "packLabel": zod.string().nullish(),
   "price": zod.number(),
   "quantity": zod.number(),
   "subtotal": zod.number()
@@ -298,6 +318,7 @@ export const GetCartResponse = zod.object({
 export const AddToCartBody = zod.object({
   "sessionId": zod.string(),
   "productId": zod.number(),
+  "variantId": zod.number().nullish().describe('Required when the product has packs. Price is always read server-side.'),
   "quantity": zod.number()
 })
 
@@ -309,6 +330,8 @@ export const AddToCartResponse = zod.object({
   "productName": zod.string(),
   "productSku": zod.string(),
   "productImageUrl": zod.string().nullish(),
+  "variantId": zod.number().nullish(),
+  "packLabel": zod.string().nullish(),
   "price": zod.number(),
   "quantity": zod.number(),
   "subtotal": zod.number()
@@ -338,6 +361,8 @@ export const UpdateCartItemResponse = zod.object({
   "productName": zod.string(),
   "productSku": zod.string(),
   "productImageUrl": zod.string().nullish(),
+  "variantId": zod.number().nullish(),
+  "packLabel": zod.string().nullish(),
   "price": zod.number(),
   "quantity": zod.number(),
   "subtotal": zod.number()
@@ -366,6 +391,8 @@ export const RemoveCartItemResponse = zod.object({
   "productName": zod.string(),
   "productSku": zod.string(),
   "productImageUrl": zod.string().nullish(),
+  "variantId": zod.number().nullish(),
+  "packLabel": zod.string().nullish(),
   "price": zod.number(),
   "quantity": zod.number(),
   "subtotal": zod.number()
@@ -402,6 +429,9 @@ export const CreateOrderResponse = zod.object({
   "moyasarPaymentId": zod.string().nullish(),
   "sessionId": zod.string().nullish(),
   "invoiceRequestedAt": zod.string().nullish(),
+  "subtotal": zod.number().nullish(),
+  "discountTotal": zod.number().nullish(),
+  "vatTotal": zod.number().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -409,7 +439,15 @@ export const CreateOrderResponse = zod.object({
   "productSku": zod.string(),
   "price": zod.number(),
   "quantity": zod.number(),
-  "subtotal": zod.number()
+  "subtotal": zod.number(),
+  "variantId": zod.number().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "vatRate": zod.number().nullish(),
+  "vatAmount": zod.number().nullish(),
+  "salesUnit": zod.string().nullish(),
+  "priceTaxInclusion": zod.string().nullish()
 })),
   "createdAt": zod.string()
 })
@@ -440,6 +478,9 @@ export const GetOrderResponse = zod.object({
   "moyasarPaymentId": zod.string().nullish(),
   "sessionId": zod.string().nullish(),
   "invoiceRequestedAt": zod.string().nullish(),
+  "subtotal": zod.number().nullish(),
+  "discountTotal": zod.number().nullish(),
+  "vatTotal": zod.number().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -447,7 +488,15 @@ export const GetOrderResponse = zod.object({
   "productSku": zod.string(),
   "price": zod.number(),
   "quantity": zod.number(),
-  "subtotal": zod.number()
+  "subtotal": zod.number(),
+  "variantId": zod.number().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "vatRate": zod.number().nullish(),
+  "vatAmount": zod.number().nullish(),
+  "salesUnit": zod.string().nullish(),
+  "priceTaxInclusion": zod.string().nullish()
 })),
   "createdAt": zod.string()
 })
@@ -481,6 +530,9 @@ export const RequestOrderInvoiceResponse = zod.object({
   "moyasarPaymentId": zod.string().nullish(),
   "sessionId": zod.string().nullish(),
   "invoiceRequestedAt": zod.string().nullish(),
+  "subtotal": zod.number().nullish(),
+  "discountTotal": zod.number().nullish(),
+  "vatTotal": zod.number().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -488,7 +540,15 @@ export const RequestOrderInvoiceResponse = zod.object({
   "productSku": zod.string(),
   "price": zod.number(),
   "quantity": zod.number(),
-  "subtotal": zod.number()
+  "subtotal": zod.number(),
+  "variantId": zod.number().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "vatRate": zod.number().nullish(),
+  "vatAmount": zod.number().nullish(),
+  "salesUnit": zod.string().nullish(),
+  "priceTaxInclusion": zod.string().nullish()
 })),
   "createdAt": zod.string()
 })
@@ -608,7 +668,26 @@ export const AdminListProductsResponseItem = zod.object({
   "publication": zod.enum(['draft', 'published'])
 })),
   "missingFields": zod.array(zod.string()),
-  "readyToPublish": zod.boolean()
+  "readyToPublish": zod.boolean(),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
+  "salesUnit": zod.string().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "variants": zod.array(zod.object({
+  "id": zod.number(),
+  "productId": zod.number(),
+  "packLabel": zod.string(),
+  "packQuantity": zod.number().nullish(),
+  "barcode": zod.string().nullish(),
+  "price": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "vatRate": zod.number().nullish(),
+  "salesUnit": zod.string().nullish(),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']),
+  "active": zod.boolean(),
+  "availableForSale": zod.boolean().nullish(),
+  "sortOrder": zod.number()
+})).optional()
 })
 export const AdminListProductsResponse = zod.array(AdminListProductsResponseItem)
 
@@ -709,7 +788,26 @@ export const AdminCreateProductResponse = zod.object({
   "publication": zod.enum(['draft', 'published'])
 })),
   "missingFields": zod.array(zod.string()),
-  "readyToPublish": zod.boolean()
+  "readyToPublish": zod.boolean(),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
+  "salesUnit": zod.string().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "variants": zod.array(zod.object({
+  "id": zod.number(),
+  "productId": zod.number(),
+  "packLabel": zod.string(),
+  "packQuantity": zod.number().nullish(),
+  "barcode": zod.string().nullish(),
+  "price": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "vatRate": zod.number().nullish(),
+  "salesUnit": zod.string().nullish(),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']),
+  "active": zod.boolean(),
+  "availableForSale": zod.boolean().nullish(),
+  "sortOrder": zod.number()
+})).optional()
 })
 
 
@@ -738,6 +836,7 @@ export const adminUpdateProductBodyMediaItemOrderMin = 0;
 
 
 export const AdminUpdateProductBody = zod.object({
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
   "barcode": zod.string().max(adminUpdateProductBodyBarcodeMax).nullish(),
   "currency": zod.union([zod.literal('SAR'),zod.literal(null)]).nullish(),
   "cost": zod.number().min(adminUpdateProductBodyCostMin).nullish(),
@@ -809,7 +908,26 @@ export const AdminUpdateProductResponse = zod.object({
   "publication": zod.enum(['draft', 'published'])
 })),
   "missingFields": zod.array(zod.string()),
-  "readyToPublish": zod.boolean()
+  "readyToPublish": zod.boolean(),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
+  "salesUnit": zod.string().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "variants": zod.array(zod.object({
+  "id": zod.number(),
+  "productId": zod.number(),
+  "packLabel": zod.string(),
+  "packQuantity": zod.number().nullish(),
+  "barcode": zod.string().nullish(),
+  "price": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "vatRate": zod.number().nullish(),
+  "salesUnit": zod.string().nullish(),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']),
+  "active": zod.boolean(),
+  "availableForSale": zod.boolean().nullish(),
+  "sortOrder": zod.number()
+})).optional()
 })
 
 
@@ -870,7 +988,26 @@ export const AdminPublishProductResponse = zod.object({
   "publication": zod.enum(['draft', 'published'])
 })),
   "missingFields": zod.array(zod.string()),
-  "readyToPublish": zod.boolean()
+  "readyToPublish": zod.boolean(),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
+  "salesUnit": zod.string().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "variants": zod.array(zod.object({
+  "id": zod.number(),
+  "productId": zod.number(),
+  "packLabel": zod.string(),
+  "packQuantity": zod.number().nullish(),
+  "barcode": zod.string().nullish(),
+  "price": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "vatRate": zod.number().nullish(),
+  "salesUnit": zod.string().nullish(),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']),
+  "active": zod.boolean(),
+  "availableForSale": zod.boolean().nullish(),
+  "sortOrder": zod.number()
+})).optional()
 })
 
 
@@ -921,7 +1058,26 @@ export const AdminUnpublishProductResponse = zod.object({
   "publication": zod.enum(['draft', 'published'])
 })),
   "missingFields": zod.array(zod.string()),
-  "readyToPublish": zod.boolean()
+  "readyToPublish": zod.boolean(),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
+  "salesUnit": zod.string().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "variants": zod.array(zod.object({
+  "id": zod.number(),
+  "productId": zod.number(),
+  "packLabel": zod.string(),
+  "packQuantity": zod.number().nullish(),
+  "barcode": zod.string().nullish(),
+  "price": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "vatRate": zod.number().nullish(),
+  "salesUnit": zod.string().nullish(),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']),
+  "active": zod.boolean(),
+  "availableForSale": zod.boolean().nullish(),
+  "sortOrder": zod.number()
+})).optional()
 })
 
 
@@ -942,6 +1098,9 @@ export const AdminListOrdersResponseItem = zod.object({
   "moyasarPaymentId": zod.string().nullish(),
   "sessionId": zod.string().nullish(),
   "invoiceRequestedAt": zod.string().nullish(),
+  "subtotal": zod.number().nullish(),
+  "discountTotal": zod.number().nullish(),
+  "vatTotal": zod.number().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -949,7 +1108,15 @@ export const AdminListOrdersResponseItem = zod.object({
   "productSku": zod.string(),
   "price": zod.number(),
   "quantity": zod.number(),
-  "subtotal": zod.number()
+  "subtotal": zod.number(),
+  "variantId": zod.number().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "vatRate": zod.number().nullish(),
+  "vatAmount": zod.number().nullish(),
+  "salesUnit": zod.string().nullish(),
+  "priceTaxInclusion": zod.string().nullish()
 })),
   "createdAt": zod.string()
 })
@@ -963,9 +1130,15 @@ export const AdminUpdateOrderParams = zod.object({
   "id": zod.coerce.number()
 })
 
+export const adminUpdateOrderBodyRefundedAmountMin = 0;
+
+
+
 export const AdminUpdateOrderBody = zod.object({
   "status": zod.string(),
-  "paymentStatus": zod.string().nullish()
+  "paymentStatus": zod.string().nullish(),
+  "settled": zod.boolean().optional().describe('Marks a PAID order as settled (funds received). Settlement cannot be undone; use refunds.'),
+  "refundedAmount": zod.number().min(adminUpdateOrderBodyRefundedAmountMin).optional().describe('Cumulative refunded amount in SAR. May only increase and never exceed the order total.')
 })
 
 export const AdminUpdateOrderResponse = zod.object({
@@ -982,6 +1155,9 @@ export const AdminUpdateOrderResponse = zod.object({
   "moyasarPaymentId": zod.string().nullish(),
   "sessionId": zod.string().nullish(),
   "invoiceRequestedAt": zod.string().nullish(),
+  "subtotal": zod.number().nullish(),
+  "discountTotal": zod.number().nullish(),
+  "vatTotal": zod.number().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -989,7 +1165,15 @@ export const AdminUpdateOrderResponse = zod.object({
   "productSku": zod.string(),
   "price": zod.number(),
   "quantity": zod.number(),
-  "subtotal": zod.number()
+  "subtotal": zod.number(),
+  "variantId": zod.number().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "vatRate": zod.number().nullish(),
+  "vatAmount": zod.number().nullish(),
+  "salesUnit": zod.string().nullish(),
+  "priceTaxInclusion": zod.string().nullish()
 })),
   "createdAt": zod.string()
 })
@@ -1224,6 +1408,9 @@ export const GetDashboardStatsResponse = zod.object({
   "moyasarPaymentId": zod.string().nullish(),
   "sessionId": zod.string().nullish(),
   "invoiceRequestedAt": zod.string().nullish(),
+  "subtotal": zod.number().nullish(),
+  "discountTotal": zod.number().nullish(),
+  "vatTotal": zod.number().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -1231,7 +1418,15 @@ export const GetDashboardStatsResponse = zod.object({
   "productSku": zod.string(),
   "price": zod.number(),
   "quantity": zod.number(),
-  "subtotal": zod.number()
+  "subtotal": zod.number(),
+  "variantId": zod.number().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "currency": zod.string().nullish(),
+  "vatRate": zod.number().nullish(),
+  "vatAmount": zod.number().nullish(),
+  "salesUnit": zod.string().nullish(),
+  "priceTaxInclusion": zod.string().nullish()
 })),
   "createdAt": zod.string()
 })),

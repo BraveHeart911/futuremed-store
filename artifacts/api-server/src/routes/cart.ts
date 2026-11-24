@@ -1,6 +1,6 @@
 import { Router } from "express";
-import { db, cartItemsTable, productsTable } from "@workspace/db";
-import { eq, and } from "drizzle-orm";
+import { db, cartItemsTable, productsTable, productVariantsTable } from "@workspace/db";
+import { eq, and, isNull } from "drizzle-orm";
 import {
   GetCartQueryParams,
   AddToCartBody,
@@ -9,38 +9,51 @@ import {
   RemoveCartItemBody,
   RemoveCartItemParams,
 } from "@workspace/api-zod";
+import { loadVariants, asVariantCommerce } from "../lib/variant-data";
+import { LineError, lineName, priceLine } from "../lib/variant-commerce";
+import { toHalalas, toSar } from "../lib/commerce-rules";
 
 const router = Router();
 
+/** Cart view priced from LIVE server data: the pack price for pack lines, the product price otherwise. */
 async function buildCart(sessionId: string) {
   const items = await db
     .select({
       id: cartItemsTable.id,
       productId: cartItemsTable.productId,
+      variantId: cartItemsTable.variantId,
       productName: productsTable.name,
       productSku: productsTable.sku,
       productImageUrl: productsTable.imageUrl,
-      price: productsTable.price,
+      productPrice: productsTable.price,
+      variantPrice: productVariantsTable.price,
+      packLabel: productVariantsTable.packLabel,
       quantity: cartItemsTable.quantity,
     })
     .from(cartItemsTable)
-    .leftJoin(productsTable, eq(cartItemsTable.productId, productsTable.id))
-    .where(and(eq(cartItemsTable.sessionId, sessionId), eq(productsTable.status, "published")));
+    .innerJoin(productsTable, eq(cartItemsTable.productId, productsTable.id))
+    .leftJoin(productVariantsTable, eq(cartItemsTable.variantId, productVariantsTable.id))
+    .where(and(eq(cartItemsTable.sessionId, sessionId), eq(productsTable.status, "published")))
+    .orderBy(cartItemsTable.id);
 
-  const mappedItems = items.map(i => ({
-    id: i.id,
-    productId: i.productId,
-    productName: i.productName ?? "",
-    productSku: i.productSku ?? "",
-    productImageUrl: i.productImageUrl ?? null,
-    price: Number(i.price),
-    quantity: i.quantity,
-    subtotal: Number(i.price) * i.quantity,
-  }));
+  const mappedItems = items.map(i => {
+    const priceH = toHalalas(Number(i.variantId != null ? i.variantPrice : i.productPrice));
+    return {
+      id: i.id,
+      productId: i.productId,
+      variantId: i.variantId,
+      packLabel: i.packLabel ?? null,
+      productName: lineName(i.productName ?? "", i.packLabel ?? null),
+      productSku: i.productSku ?? "",
+      productImageUrl: i.productImageUrl ?? null,
+      price: toSar(priceH),
+      quantity: i.quantity,
+      subtotal: toSar(priceH * i.quantity),
+    };
+  });
 
-  const total = mappedItems.reduce((sum, i) => sum + i.subtotal, 0);
+  const total = toSar(mappedItems.reduce((sum, i) => sum + toHalalas(i.subtotal), 0));
   const itemCount = mappedItems.reduce((sum, i) => sum + i.quantity, 0);
-
   return { sessionId, items: mappedItems, total, itemCount };
 }
 
@@ -61,46 +74,43 @@ router.get("/cart", async (req, res): Promise<void> => {
 router.post("/cart/items", async (req, res): Promise<void> => {
   try {
     const body = AddToCartBody.safeParse(req.body);
-    if (!body.success) {
+    // Any client-supplied price is ignored by construction: only ids and quantity are read.
+    if (!body.success || !Number.isInteger(body.data.quantity)) {
       res.status(400).json({ error: "Invalid body" });
       return;
     }
     const { sessionId, productId, quantity } = body.data;
+    const variantId = body.data.variantId ?? null;
 
-    const product = await db.select().from(productsTable).where(and(eq(productsTable.id, productId), eq(productsTable.status, "published")));
-    if (!product.length) {
+    const [product] = await db.select().from(productsTable).where(and(eq(productsTable.id, productId), eq(productsTable.status, "published")));
+    if (!product) {
       res.status(404).json({ error: "Product not found" });
       return;
     }
-    if (!product[0].inStock || product[0].stockQty == null || product[0].price == null || quantity < 1 || quantity > product[0].stockQty) {
-      res.status(400).json({ error: "Product is unavailable in the requested quantity" });
-      return;
+    const variants = ((await loadVariants([productId])).get(productId) ?? []).map(asVariantCommerce);
+    const lineMatch = and(eq(cartItemsTable.sessionId, sessionId), eq(cartItemsTable.productId, productId),
+      variantId == null ? isNull(cartItemsTable.variantId) : eq(cartItemsTable.variantId, variantId));
+    const [existing] = await db.select().from(cartItemsTable).where(lineMatch);
+    const nextQuantity = (existing?.quantity ?? 0) + quantity;
+
+    let line;
+    try {
+      line = priceLine({ ...product, priceTaxInclusion: product.priceTaxInclusion }, variants, variantId, nextQuantity, { deferTaxSetup: true });
+    } catch (e) {
+      if (e instanceof LineError) { res.status(400).json({ error: e.message, code: e.code }); return; }
+      throw e;
     }
-
-    const existing = await db
-      .select()
-      .from(cartItemsTable)
-      .where(and(eq(cartItemsTable.sessionId, sessionId), eq(cartItemsTable.productId, productId)));
-
-    if (existing.length) {
-      const nextQuantity = existing[0].quantity + quantity;
-      if (nextQuantity > product[0].stockQty) {
-        res.status(400).json({ error: "Requested quantity exceeds available stock" });
-        return;
-      }
-      await db
-        .update(cartItemsTable)
-        .set({ quantity: nextQuantity, price: product[0].price, updatedAt: new Date() })
-        .where(eq(cartItemsTable.id, existing[0].id));
+    const source = variantId == null ? product : variants.find(v => v.id === variantId)!;
+    const snapshot = {
+      price: String(line.price), barcode: line.barcode, packLabel: line.packLabel, packQuantity: line.packQuantity,
+      currency: line.currency, vatRate: source.vatRate == null ? null : String(source.vatRate),
+      salesUnit: line.salesUnit, priceTaxInclusion: line.priceTaxInclusion,
+    };
+    if (existing) {
+      await db.update(cartItemsTable).set({ quantity: nextQuantity, ...snapshot, updatedAt: new Date() }).where(eq(cartItemsTable.id, existing.id));
     } else {
-      await db.insert(cartItemsTable).values({
-        sessionId,
-        productId,
-        quantity,
-        price: product[0].price,
-      });
+      await db.insert(cartItemsTable).values({ sessionId, productId, variantId, quantity, ...snapshot });
     }
-
     res.status(201).json(await buildCart(sessionId));
   } catch (err) {
     req.log.error({ err }, "Failed to add to cart");
@@ -122,13 +132,20 @@ router.patch("/cart/items/:id", async (req, res): Promise<void> => {
       await db.delete(cartItemsTable).where(and(eq(cartItemsTable.id, params.data.id), eq(cartItemsTable.sessionId, sessionId)));
     } else {
       const [row] = await db
-        .select({ productId: cartItemsTable.productId, inStock: productsTable.inStock, stockQty: productsTable.stockQty, price: productsTable.price })
+        .select({ productId: cartItemsTable.productId, variantId: cartItemsTable.variantId })
         .from(cartItemsTable)
-        .innerJoin(productsTable, eq(cartItemsTable.productId, productsTable.id))
-        .where(and(eq(cartItemsTable.id, params.data.id), eq(cartItemsTable.sessionId, sessionId), eq(productsTable.status, "published")));
-      if (!row || !row.inStock || row.stockQty == null || quantity > row.stockQty) {
+        .where(and(eq(cartItemsTable.id, params.data.id), eq(cartItemsTable.sessionId, sessionId)));
+      const [product] = row ? await db.select().from(productsTable).where(and(eq(productsTable.id, row.productId), eq(productsTable.status, "published"))) : [];
+      if (!row || !product) {
         res.status(400).json({ error: "Product is unavailable in the requested quantity" });
         return;
+      }
+      const variants = ((await loadVariants([row.productId])).get(row.productId) ?? []).map(asVariantCommerce);
+      try {
+        priceLine(product, variants, row.variantId, quantity, { deferTaxSetup: true });
+      } catch (e) {
+        if (e instanceof LineError) { res.status(400).json({ error: e.message, code: e.code }); return; }
+        throw e;
       }
       await db.update(cartItemsTable).set({ quantity, updatedAt: new Date() }).where(and(eq(cartItemsTable.id, params.data.id), eq(cartItemsTable.sessionId, sessionId)));
     }

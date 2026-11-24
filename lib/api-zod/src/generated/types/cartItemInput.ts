@@ -9,5 +9,10 @@
 export interface CartItemInput {
   sessionId: string;
   productId: number;
+  /**
+     * Required when the product has packs. Price is always read server-side.
+     * @nullable
+     */
+  variantId?: number | null;
   quantity: number;
 }

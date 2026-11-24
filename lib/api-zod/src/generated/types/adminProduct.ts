@@ -5,7 +5,9 @@
  * Future Med Company e-commerce API
  * OpenAPI spec version: 0.1.0
  */
+import type { AdminProductPriceTaxInclusion } from './adminProductPriceTaxInclusion';
 import type { AdminProductStatus } from './adminProductStatus';
+import type { AdminProductVariant } from './adminProductVariant';
 import type { ProductMedia } from './productMedia';
 
 export interface AdminProduct {
@@ -54,4 +56,12 @@ export interface AdminProduct {
   media: ProductMedia[];
   missingFields: string[];
   readyToPublish: boolean;
+  priceTaxInclusion?: AdminProductPriceTaxInclusion;
+  /** @nullable */
+  salesUnit?: string | null;
+  /** @nullable */
+  packLabel?: string | null;
+  /** @nullable */
+  packQuantity?: number | null;
+  variants?: AdminProductVariant[];
 }

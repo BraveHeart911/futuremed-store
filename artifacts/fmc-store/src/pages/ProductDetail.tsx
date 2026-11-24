@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
 import { ProductGallery } from "@/components/ProductGallery";
 import { useParams, Link, useLocation } from "wouter";
+import { PackSelector } from "@/components/PackSelector";
 import { useGetProduct, getGetProductQueryKey, useAddToCart, getGetCartQueryKey } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ export default function ProductDetail() {
   const sessionId = getSessionId();
 
   const [quantity, setQuantity] = useState(1);
+  const [variantId, setVariantId] = useState<number | null>(null);
 
   if (isError) {
     return (
@@ -46,8 +48,9 @@ export default function ProductDetail() {
 
   const handleAddToCart = (directPurchase = false) => {
     if (!product) return;
+    if (hasPacks && variantId == null) return;
 
-    addToCart({ data: { sessionId, productId: product.id, quantity } }, {
+    addToCart({ data: { sessionId, productId: product.id, variantId, quantity } }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
 
@@ -71,7 +74,13 @@ export default function ProductDetail() {
   };
 
   const ArrowIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
-  const totalPrice = product ? product.price * quantity : 0;
+  const packs = product?.variants ?? [];
+  const hasPacks = packs.length > 0;
+  const selectedPack = packs.find((v) => v.id === variantId) ?? null;
+  // Display only; the server re-prices every line from the selected pack.
+  const unitPrice = selectedPack?.price ?? product?.price ?? 0;
+  const totalPrice = unitPrice * quantity;
+  const needsPack = hasPacks && selectedPack == null;
 
   return (
     <div className="mx-auto max-w-6xl px-4 sm:px-6 py-6 md:py-10">
@@ -105,8 +114,8 @@ export default function ProductDetail() {
                 </div>
                 <h1 className="font-display text-2xl md:text-4xl font-bold text-foreground mb-4 leading-tight break-words">{(lang === "ar" ? product.nameAr : product.nameEn) || product.name}</h1>
                 <div className="flex flex-wrap items-end gap-x-4 gap-y-2 mb-6">
-                  <div className="text-3xl font-bold text-primary">{formatSAR(totalPrice)}</div>
-                  {product.compareAtPrice && (
+                  <div className="text-3xl font-bold text-primary">{needsPack && <span className="text-base font-medium text-muted-foreground me-2">{lang === 'ar' ? 'يبدأ من' : 'From'}</span>}{formatSAR(totalPrice)}</div>
+                  {!hasPacks && product.compareAtPrice && (
                     <div className="text-xl text-muted-foreground line-through mb-1">{formatSAR(product.compareAtPrice * quantity)}</div>
                   )}
                 </div>
@@ -126,6 +135,8 @@ export default function ProductDetail() {
                   )}
                 </div>
               </div>
+
+              {hasPacks && <PackSelector packs={packs} value={variantId} onChange={setVariantId} lang={lang} />}
 
               <div className="mb-8">
                 <label className="block text-sm font-medium mb-3">{t('product.quantity')}</label>
@@ -156,7 +167,7 @@ export default function ProductDetail() {
                   variant="outline"
                   className="flex-1 text-base h-14"
                   onClick={() => handleAddToCart(false)}
-                  disabled={isAdding || !product.inStock}
+                  disabled={isAdding || !product.inStock || needsPack}
                 >
                   <ShoppingCart className="w-5 h-5 me-2" />
                   {t('product.add_to_cart')}
@@ -165,7 +176,7 @@ export default function ProductDetail() {
                   size="lg"
                   className="flex-1 text-base h-14"
                   onClick={() => handleAddToCart(true)}
-                  disabled={isAdding || !product.inStock}
+                  disabled={isAdding || !product.inStock || needsPack}
                 >
                   {t('product.buy_now')}
                 </Button>

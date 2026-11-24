@@ -7,8 +7,10 @@
  */
 import type { ProductMediaInput } from './productMediaInput';
 import type { ProductUpdateCurrency } from './productUpdateCurrency';
+import type { ProductUpdatePriceTaxInclusion } from './productUpdatePriceTaxInclusion';
 
 export interface ProductUpdate {
+  priceTaxInclusion?: ProductUpdatePriceTaxInclusion;
   /**
      * @maxLength 64
      * @nullable

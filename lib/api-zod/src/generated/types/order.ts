@@ -25,6 +25,12 @@ export interface Order {
   sessionId?: string | null;
   /** @nullable */
   invoiceRequestedAt?: string | null;
+  /** @nullable */
+  subtotal?: number | null;
+  /** @nullable */
+  discountTotal?: number | null;
+  /** @nullable */
+  vatTotal?: number | null;
   items: OrderItem[];
   createdAt: string;
 }

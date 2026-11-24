@@ -86,6 +86,7 @@ router.patch("/admin/tasks/:id", async (req, res): Promise<void> => {
   const params = AdminUpdateTaskParams.safeParse(req.params);
   const body = AdminUpdateTaskBody.safeParse(req.body);
   if (!params.success || !body.success) { res.status(400).json({ error: "Invalid request" }); return; }
+  if (Object.values(body.data).every(v => v === undefined)) { res.status(400).json({ error: "No changes supplied" }); return; }
   if (body.data.orderId != null) {
     const [order] = await db.select({ id: ordersTable.id }).from(ordersTable).where(eq(ordersTable.id, body.data.orderId));
     if (!order) { res.status(400).json({ error: "Order not found" }); return; }

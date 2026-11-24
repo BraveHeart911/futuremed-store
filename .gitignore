@@ -47,3 +47,6 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# One-time local database exports; never commit or deploy
+/db-backups/

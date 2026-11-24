@@ -3,6 +3,7 @@ import { Link, useLocation } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
+import { track } from "@/lib/analytics";
 import { useGetCart, getGetCartQueryKey, useCreateOrder } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { getSessionId } from "@/lib/session";
@@ -39,6 +40,8 @@ export default function Checkout() {
   });
 
   const { mutate: createOrder, isPending: isCreatingOrder } = useCreateOrder();
+  const [couponCode, setCouponCode] = useState("");
+  useEffect(() => { track("checkout_start"); }, []);
 
   const form = useForm<CheckoutFormValues>({
     resolver: zodResolver(checkoutSchema),
@@ -65,9 +68,13 @@ export default function Checkout() {
         sessionId,
         ...values,
         moyasarPaymentId: null, // No payment at checkout
-      }
+        // Validated and priced on the server; the client never computes discounts.
+        ...(couponCode.trim() ? { couponCodes: [couponCode.trim()] } : {}),
+      } as Parameters<typeof createOrder>[0]["data"]
     }, {
       onSuccess: (order) => {
+        track("checkout_complete");
+        if (couponCode.trim()) track("coupon_redeem");
         queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
         toast({
           title: lang === 'ar' ? "تم تقديم الطلب بنجاح" : "Order Placed Successfully",
@@ -185,6 +192,11 @@ export default function Checkout() {
               </div>
 
               <div className="flex flex-col gap-3">
+                <label className="block text-sm font-medium">
+                  {lang === "ar" ? "رمز القسيمة (اختياري)" : "Coupon code (optional)"}
+                  <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} maxLength={32} dir="ltr"
+                    data-testid="input-coupon" className="mt-1 h-11 w-full rounded-md border bg-background px-3 font-mono" />
+                </label>
                 <Button type="submit" size="lg" className="w-full h-14 text-lg" disabled={isCreatingOrder}>
                   {isCreatingOrder ? t('common.loading') : t('checkout.submit')}
                 </Button>

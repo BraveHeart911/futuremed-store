@@ -56,3 +56,18 @@ export function Referrals() {
     </div>
   );
 }
+
+export function Privacy() {
+  const L = useL();
+  const forget = () => { localStorage.removeItem("fmc_analytics_consent"); localStorage.removeItem("fmc_vid"); sessionStorage.removeItem("fmc_sid"); window.location.reload(); };
+  return (
+    <div>
+      <PageHeader eyebrow="PRIVACY" title={L("إشعار الخصوصية", "Privacy notice")} />
+      <StateCard icon={ShieldCheck} testId="status-privacy" title={L("ما نجمعه ولماذا", "What we collect and why")} body={L(
+        "عند موافقتك فقط نسجل أحداثًا مجمعة مثل عرض الصفحات والمنتجات وخطوات السلة، مع معرّف عشوائي لهذا المتصفح، ونوع الجهاز، ومصدر الزيارة. لا نخزن عنوان IP، ولا نصوص البحث، ولا الاسم أو البريد أو الجوال في التحليلات، ولا نسجل ضغطات المفاتيح أو نعيد تشغيل الجلسات. تُحذف الأحداث بعد مدة الاحتفاظ المحددة. بيانات الطلبات تُستخدم لتنفيذها فقط وفق نظام حماية البيانات الشخصية.",
+        "Only with your consent, we record aggregated events such as page and product views and cart steps, with a random ID for this browser, device type and visit source. We never store IP addresses, search text, names, emails or phone numbers in analytics, and we do not record keystrokes or replay sessions. Events are deleted after the configured retention period. Order data is used only to fulfil orders, in line with the Saudi PDPL.")}>
+        <button onClick={forget} className={`${btn} border`} data-testid="button-privacy-reset">{L("سحب الموافقة ومسح المعرّف", "Withdraw consent and clear ID")}</button>
+      </StateCard>
+    </div>
+  );
+}

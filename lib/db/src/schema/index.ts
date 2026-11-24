@@ -9,3 +9,4 @@ export * from "./admin-tasks";
 export * from "./admin-security";
 export * from "./maintenance";
 export * from "./compatibility";
+export * from "./commerce";

@@ -1,7 +1,9 @@
+import { ConsentBanner } from "@/components/privacy/ConsentBanner";
+import { ReferralPopup } from "@/components/privacy/ReferralPopup";
 import { Link, useLocation } from "wouter";
 import { useState } from "react";
 import {
-  ShoppingCart, Home, Store, LayoutGrid, MoreHorizontal, Wrench, Tag, FileText, ClipboardList, Phone, Info, UserRound, Gift, Languages, ChevronDown,
+  ShoppingCart, Home, Store, LayoutGrid, MoreHorizontal, Wrench, Tag, FileText, ClipboardList, Phone, Info, UserRound, Gift, Languages, ChevronDown, ShieldCheck,
 } from "lucide-react";
 import { useGetCart, getGetCartQueryKey } from "@workspace/api-client-react";
 import { getSessionId } from "@/lib/session";
@@ -15,14 +17,15 @@ import {
 function useMoreLinks() {
   const L = useL();
   return [
-    { href: "/maintenance", label: L("طلب صيانة", "Maintenance"), icon: Wrench },
+    { href: "/maintenance", label: L("الصيانة والضمان", "Maintenance & Warranty"), icon: Wrench },
     { href: "/offers", label: L("العروض", "Offers"), icon: Tag },
     { href: "/invoice-request", label: L("طلب فاتورة", "Invoice request"), icon: FileText },
     { href: "/tasks", label: L("المهام", "Tasks"), icon: ClipboardList },
-    { href: "/contact", label: L("تواصل معنا", "Contact"), icon: Phone },
+    { href: "/contact", label: L("الدعم الفني والتواصل", "Technical support & contact"), icon: Phone },
     { href: "/about", label: L("من نحن", "About"), icon: Info },
     { href: "/account", label: L("حسابي", "Account"), icon: UserRound },
     { href: "/referrals", label: L("الإحالات", "Referrals"), icon: Gift },
+    { href: "/privacy", label: L("الخصوصية", "Privacy"), icon: ShieldCheck },
   ];
 }
 
@@ -129,7 +132,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
             <ul className="space-y-2 text-sm">
               <li><Link href="/maintenance" className="hover:text-primary">{L("طلب صيانة", "Maintenance request")}</Link></li>
               <li><Link href="/invoice-request" className="hover:text-primary">{L("طلب فاتورة", "Invoice request")}</Link></li>
-              <li><Link href="/contact" className="hover:text-primary">{L("تواصل معنا", "Contact")}</Link></li>
+              <li><Link href="/contact" className="hover:text-primary">{L("الدعم الفني والتواصل", "Technical support & contact")}</Link></li>
               <li><Link href="/about" className="hover:text-primary">{L("من نحن", "About")}</Link></li>
             </ul>
           </div>
@@ -184,6 +187,8 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
           </div>
         </SheetContent>
       </Sheet>
+      <ConsentBanner />
+      <ReferralPopup />
     </div>
   );
 }

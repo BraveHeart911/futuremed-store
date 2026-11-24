@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { track } from "@/lib/analytics";
 import { ProductGallery } from "@/components/ProductGallery";
 import { useParams, Link, useLocation } from "wouter";
 import { useGetProduct, getGetProductQueryKey, useAddToCart, getGetCartQueryKey } from "@workspace/api-client-react";
@@ -19,6 +20,7 @@ export default function ProductDetail() {
   const [, setLocation] = useLocation();
   const { t, dir, lang } = useI18n();
 
+  useEffect(() => { if (productId) track("product_view", { productId }); }, [productId]);
   const { data: product, isLoading, isError } = useGetProduct(productId, {
     query: { enabled: !!productId, queryKey: getGetProductQueryKey(productId) }
   });

@@ -34,6 +34,12 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     { href: "/admin/quotes", label: t('admin.quotes'), icon: FileText },
     { href: "/admin/maintenance", label: lang === "ar" ? "طلبات الصيانة" : "Maintenance", icon: Wrench },
     { href: "/admin/audit", label: lang === "ar" ? "سجل التدقيق" : "Audit log", icon: ScrollText },
+    { href: "/admin/catalog-review", label: lang === "ar" ? "مراجعة الكتالوج" : "Catalog review", icon: Package },
+    { href: "/admin/compatibility", label: lang === "ar" ? "التوافق" : "Compatibility", icon: Package },
+    { href: "/admin/customers", label: lang === "ar" ? "العملاء" : "Customers", icon: FileText },
+    { href: "/admin/promotions", label: lang === "ar" ? "القسائم والحملات" : "Promotions", icon: Tags },
+    { href: "/admin/referrals", label: lang === "ar" ? "الإحالات والمحفظة" : "Referrals & wallet", icon: Tags },
+    { href: "/admin/analytics", label: lang === "ar" ? "التحليلات" : "Analytics", icon: LayoutDashboard },
     { href: "/admin/erp", label: lang === "ar" ? "ربط ERP" : "ERP link", icon: PlugZap },
   ];
 

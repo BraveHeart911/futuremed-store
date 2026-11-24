@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { Link, useSearch, useLocation } from "wouter";
-import { useListProducts, useListCategories, useAddToCart, getGetCartQueryKey, Product } from "@workspace/api-client-react";
-import { useQueryClient } from "@tanstack/react-query";
+import { useListCategories, useAddToCart, getGetCartQueryKey, Product } from "@workspace/api-client-react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { apiBase } from "@/lib/l";
+import { track } from "@/lib/analytics";
 import { formatSAR } from "@/lib/format";
 import { getSessionId } from "@/lib/session";
 import { useToast } from "@/hooks/use-toast";
@@ -25,6 +27,19 @@ export function getPrimaryImageUrl(product: Product): string | undefined {
   return product.imageUrl || undefined;
 }
 
+type NamedOption = { id: number; nameEn: string; nameAr: string };
+type CatalogFilters = {
+  productManufacturers: string[];
+  deviceManufacturers: NamedOption[];
+  deviceModels: (NamedOption & { manufacturerId: number })[];
+};
+async function getJson<T>(path: string): Promise<T> {
+  const res = await fetch(`${apiBase}${path}`, { headers: { Accept: "application/json" } });
+  if (!res.ok) throw new Error(`HTTP ${res.status}`);
+  return res.json() as Promise<T>;
+}
+const FILTER_KEYS = ["categoryId", "brand", "deviceManufacturerId", "deviceModelId", "search"] as const;
+
 export default function Shop() {
   const searchString = useSearch();
   const [, setLocation] = useLocation();
@@ -39,11 +54,32 @@ export default function Shop() {
   const parsedCategoryId = categoryIdParam ? parseInt(categoryIdParam, 10) : null;
   const selectedCategory = isNaN(parsedCategoryId as number) ? null : parsedCategoryId;
 
+  const brand = params.get("brand") ?? "";
+  const deviceManufacturerId = params.get("deviceManufacturerId") ?? "";
+  const deviceModelId = params.get("deviceModelId") ?? "";
   const { data: categories } = useListCategories();
-  const { data: products, isLoading, error, refetch } = useListProducts({
-    categoryId: selectedCategory || undefined,
-    search: debouncedSearch || undefined
+  const { data: filters } = useQuery({ queryKey: ["catalog-filters"], queryFn: () => getJson<CatalogFilters>("/api/catalog-filters") });
+  const productQuery = new URLSearchParams();
+  if (selectedCategory) productQuery.set("categoryId", String(selectedCategory));
+  if (debouncedSearch) productQuery.set("search", debouncedSearch);
+  if (brand) productQuery.set("brand", brand);
+  if (deviceModelId) productQuery.set("deviceModelId", deviceModelId);
+  else if (deviceManufacturerId) productQuery.set("deviceManufacturerId", deviceManufacturerId);
+  const { data: products, isLoading, error, refetch } = useQuery({
+    queryKey: ["products", productQuery.toString()],
+    queryFn: () => getJson<Product[]>(`/api/products?${productQuery.toString()}`),
   });
+  const setParam = (key: (typeof FILTER_KEYS)[number], value: string) => {
+    const next = new URLSearchParams(searchString);
+    if (value) next.set(key, value); else next.delete(key);
+    // Model options depend on the selected device manufacturer.
+    if (key === "deviceManufacturerId") next.delete("deviceModelId");
+    track("filter_use");
+    setLocation(`/shop?${next.toString()}`);
+  };
+  const models = (filters?.deviceModels ?? []).filter(m => !deviceManufacturerId || String(m.manufacturerId) === deviceManufacturerId);
+  const hasFilters = FILTER_KEYS.some(k => params.has(k));
+  const optionName = (o: NamedOption) => (lang === "ar" ? o.nameAr : o.nameEn);
 
   const { mutate: addToCart, isPending: isAdding } = useAddToCart();
   const queryClient = useQueryClient();
@@ -63,6 +99,7 @@ export default function Shop() {
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();
     setDebouncedSearch(search);
+    if (search.trim()) track("search", { searchText: search.trim() });
     const newParams = new URLSearchParams(searchString);
     if (search.trim() === "") {
       newParams.delete("search");
@@ -84,6 +121,7 @@ export default function Shop() {
 
     addToCart({ data: { sessionId, productId, quantity: 1 } }, {
       onSuccess: () => {
+        track("cart_add", { productId });
         queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
         toast({
           title: lang === 'ar' ? "تمت الإضافة" : "Added to cart",
@@ -136,6 +174,33 @@ export default function Shop() {
                   })}
                 </div>
               </div>
+              <label className="block text-sm">
+                <span className="mb-1 block font-semibold text-muted-foreground">{lang === "ar" ? "الشركة المصنّعة للمنتج" : "Product manufacturer"}</span>
+                <select data-testid="filter-brand" value={brand} onChange={e => setParam("brand", e.target.value)} className="h-10 w-full rounded-md border bg-background px-3">
+                  <option value="">{t("shop.all")}</option>
+                  {filters?.productManufacturers.map(b => <option key={b} value={b}>{b}</option>)}
+                </select>
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1 block font-semibold text-muted-foreground">{lang === "ar" ? "الشركة المصنّعة للجهاز المتوافق" : "Compatible device manufacturer"}</span>
+                <select data-testid="filter-device-manufacturer" value={deviceManufacturerId} onChange={e => setParam("deviceManufacturerId", e.target.value)} className="h-10 w-full rounded-md border bg-background px-3">
+                  <option value="">{t("shop.all")}</option>
+                  {filters?.deviceManufacturers.map(m => <option key={m.id} value={m.id}>{optionName(m)}</option>)}
+                </select>
+              </label>
+              <label className="block text-sm">
+                <span className="mb-1 block font-semibold text-muted-foreground">{lang === "ar" ? "طراز الجهاز المتوافق" : "Compatible device model"}</span>
+                <select data-testid="filter-device-model" value={deviceModelId} onChange={e => setParam("deviceModelId", e.target.value)} disabled={models.length === 0} className="h-10 w-full rounded-md border bg-background px-3 disabled:opacity-60">
+                  <option value="">{t("shop.all")}</option>
+                  {models.map(m => <option key={m.id} value={m.id}>{optionName(m)}</option>)}
+                </select>
+              </label>
+              {filters && filters.deviceManufacturers.length === 0 && (
+                <p className="text-xs text-muted-foreground" data-testid="text-compat-unverified">{lang === "ar" ? "تظهر فلاتر التوافق بعد اعتماد بيانات التوافق." : "Compatibility filters appear once compatibility is verified."}</p>
+              )}
+              {hasFilters && (
+                <Button variant="outline" size="sm" className="w-full" onClick={handleClearFilters} data-testid="button-clear-filters">{lang === "ar" ? "مسح الفلاتر" : "Clear filters"}</Button>
+              )}
             </div>
           </div>
         </div>

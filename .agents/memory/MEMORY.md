@@ -2,4 +2,6 @@
 - [Commercial boundaries](commercial-boundaries.md) — unpaid requests and proforma documents must not imply verified payment or tax-invoice compliance.
 - [Browser video compatibility](browser-video-compatibility.md) — verification Chromium needs VP9/WebM; valid H264 files alone do not prove playback.
 - [Handpiece media fidelity](handpiece-media-fidelity.md) — preserve the reference silhouette and anchor mist at the treatment tip, not the cable end.
-- [Catalog draft boundaries](catalog-draft-boundaries.md) — unknown data stays null; preserve legacy listings and avoid substitute media or unauthorized production changes.- [Dev DB backup verification](dev-db-backup-verification.md) — restore dumps to a /tmp cluster; normalize TimeZone and COLLATE "C" or hashes falsely differ.
+- [Catalog draft boundaries](catalog-draft-boundaries.md) — unknown data stays null; preserve legacy listings and avoid substitute media or unauthorized production changes.
+- [Dev DB backup verification](dev-db-backup-verification.md) — restore dumps to a /tmp cluster; normalize TimeZone and COLLATE "C" or hashes falsely differ.
+- [Isolated integration tests](isolated-integration-tests.md) — API e2e tests use a throwaway /tmp cluster with schema only and generated admin creds.

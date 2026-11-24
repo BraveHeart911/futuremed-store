@@ -1,0 +1,72 @@
+uploads = []
+generated = []
+
+[[outputs]]
+id = "E6sKDWT13-aag41wg9Jqe"
+uri = "file://tmp/storefront-audit/sheet-home.jpg"
+type = "image"
+title = "Home: Arabic (top) and English (bottom), 320 to 1440 px"
+description = "First viewport of the homepage at 7 widths, with the hero video playing in each."
+logical_id = "a5030e1e-1318-4531-a60d-ad67658b374f"
+content_hash = "sha256:d08478792fef212a07bf5f736b27e9b19f23ceca4b68bfdb138687c19e4960d2"
+size = 226306
+mtime_ms = 1795561151948
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/a5030e1e-1318-4531-a60d-ad67658b374f/452c2f92-f411-4263-9d01-d0527a0f5d93"
+storage_version_token = "1795561167525456"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "GGqsD45sH1ivH8lpO_ZwI"
+uri = "file://tmp/storefront-audit/sheet-nav-more.jpg"
+type = "image"
+title = "More menu: Arabic and English"
+description = "Phones (320–430 px) show the bottom More sheet. iPad and desktop (768–1440 px) show the header More dropdown."
+logical_id = "40b1b686-312a-49a7-88f0-a333198c0baa"
+content_hash = "sha256:3e48e0cd1ff8110a9468e15313f23d97f3ccb0eadaa4d15e3992de0d19996d51"
+size = 209137
+mtime_ms = 1795561152540
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/40b1b686-312a-49a7-88f0-a333198c0baa/13165314-bad3-44ca-9789-690ecbb401b3"
+storage_version_token = "1795561168416072"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "cTTSXN8A2ZSygoUCrwTjq"
+uri = "file://tmp/storefront-audit/sheet-shop.jpg"
+type = "image"
+title = "Shop: Arabic and English"
+description = "Full page. The empty state is expected because all 15 products are Drafts."
+logical_id = "9aef8948-b4af-4cc6-80d2-c6c2d0a4eee2"
+content_hash = "sha256:1e7cbdaa2b172ed481d4361f5dbc310a350e0666e1f3e2edc9e8452022d3aaa9"
+size = 168182
+mtime_ms = 1795561153148
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/9aef8948-b4af-4cc6-80d2-c6c2d0a4eee2/0e36d9a7-21b7-4e7b-a3a7-4943574c9eae"
+storage_version_token = "1795561169244241"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "S_ep8j2-_jvs9NmUFPJn-"
+uri = "file://tmp/storefront-audit/sheet-categories.jpg"
+type = "image"
+title = "Categories: Arabic and English"
+description = "Full page with 6 category tiles, each showing 0 public products."
+logical_id = "3ac88eb6-862f-432b-88f0-4e2b0e6aab53"
+content_hash = "sha256:bb301c00b9042d48f23f413f240e99f2a867b53a7124ef719e7d3feae7d8996f"
+size = 249902
+mtime_ms = 1795561153756
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/3ac88eb6-862f-432b-88f0-4e2b0e6aab53/4f3b9324-ec5a-4927-a581-156552fc1ad1"
+storage_version_token = "1795561170043849"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "uSMbpxYtHStu-UgUSt_sS"
+uri = "file://tmp/storefront-audit/sheet-cart-checkout.jpg"
+type = "image"
+title = "Cart and checkout: 375, 768 and 1440 px"
+description = "Both show the empty-cart state. No order was created."
+logical_id = "1b0eb9ee-94fe-4f07-aab2-8ec08545910b"
+content_hash = "sha256:bb2ae0182ab37db40b27c5d62bc9d85ae4937032808f6900470e39aee023dc83"
+size = 118218
+mtime_ms = 1795561154376
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/1b0eb9ee-94fe-4f07-aab2-8ec08545910b/77615c28-b400-416e-8879-c010d20eabd6"
+storage_version_token = "1795561170737416"
+content_type = "image/jpeg"

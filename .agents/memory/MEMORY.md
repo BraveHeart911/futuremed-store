@@ -5,3 +5,4 @@
 - [Catalog draft boundaries](catalog-draft-boundaries.md) — unknown data stays null; preserve legacy listings and avoid substitute media or unauthorized production changes.
 - [Dev DB backup verification](dev-db-backup-verification.md) — restore dumps to a /tmp cluster; normalize TimeZone and COLLATE "C" or hashes falsely differ.
 - [Isolated integration tests](isolated-integration-tests.md) — API e2e tests use a throwaway /tmp cluster with schema only and generated admin creds.
+- [Admin secret normalization](admin-secret-normalization.md) — owner's admin email secrets have whitespace; every admin email path must trim+lowercase.

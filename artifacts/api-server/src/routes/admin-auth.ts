@@ -19,7 +19,9 @@ router.get("/session", async (req, res) => {
 router.post("/login", globalLimit, loginLimit, async (req, res) => {
   if (!sameOrigin(req)) { res.status(403).json({ error: "طلب غير مصرح / Request rejected" }); return; }
   if (!await adminsReady()) { res.status(503).json({ error: "يلزم إعداد حسابي الإدارة / Admin setup required" }); return; }
-  const input = LoginAdminBody.safeParse(req.body);
+  // Normalise the email exactly like bootstrap does (trim + lowercase) before validation.
+  const body = req.body && typeof req.body.email === "string" ? { ...req.body, email: req.body.email.trim().toLowerCase() } : req.body;
+  const input = LoginAdminBody.safeParse(body);
   const { rows } = input.success ? await pool.query("SELECT slot,password_hash FROM super_admins WHERE email=$1 AND active=true", [input.data.email.trim().toLowerCase()]) : { rows: [] };
   const row = rows[0];
   // Invalid usernames still perform password verification at the same cost.

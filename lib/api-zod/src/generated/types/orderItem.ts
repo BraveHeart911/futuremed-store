@@ -14,4 +14,20 @@ export interface OrderItem {
   price: number;
   quantity: number;
   subtotal: number;
+  /** @nullable */
+  variantId?: number | null;
+  /** @nullable */
+  packLabel?: string | null;
+  /** @nullable */
+  packQuantity?: number | null;
+  /** @nullable */
+  currency?: string | null;
+  /** @nullable */
+  vatRate?: number | null;
+  /** @nullable */
+  vatAmount?: number | null;
+  /** @nullable */
+  salesUnit?: string | null;
+  /** @nullable */
+  priceTaxInclusion?: string | null;
 }

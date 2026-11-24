@@ -5,6 +5,8 @@ import { AdminCreateProductBody, AdminUpdateProductBody } from "@workspace/api-z
 import { findProductMedia, normalizeProductMedia, productMediaForResponse } from "../lib/product-media";
 import { imageCandidate, publicationMissing } from "../lib/product-publication";
 import { verifyProductImage } from "../lib/verify-product-image";
+import { loadVariants, adminVariant, asVariantCommerce } from "../lib/variant-data";
+import { audit } from "../lib/admin-security";
 
 const router = Router();
 class ProductError extends Error {
@@ -16,7 +18,8 @@ type Product = typeof productsTable.$inferSelect;
 async function response(product: Product) {
   const media = await findProductMedia([product.id], false);
   const [category] = product.categoryId ? await db.select().from(categoriesTable).where(eq(categoriesTable.id, product.categoryId)) : [];
-  const missingFields = publicationMissing(product, media, !!category, product.status === "draft");
+  const variants = (await loadVariants([product.id])).get(product.id) ?? [];
+  const missingFields = publicationMissing(product, media, !!category, product.status === "draft", variants.map(asVariantCommerce));
   return {
     ...product, price: product.price == null ? null : Number(product.price),
     cost: product.cost == null ? null : Number(product.cost),
@@ -24,6 +27,7 @@ async function response(product: Product) {
     compareAtPrice: product.compareAtPrice == null ? null : Number(product.compareAtPrice),
     createdAt: product.createdAt.toISOString(), categoryName: category?.name ?? "",
     media: productMediaForResponse(media, product.imageUrl, false),
+    variants: variants.map(adminVariant),
     missingFields, readyToPublish: missingFields.length === 0,
   };
 }
@@ -33,7 +37,8 @@ function cleanText(value: string | null | undefined) { return value?.trim() || n
 async function validate(tx: Tx, product: Product, checkImage: boolean) {
   const media = await tx.select().from(productMediaTable).where(eq(productMediaTable.productId, product.id));
   const [category] = product.categoryId ? await tx.select().from(categoriesTable).where(eq(categoriesTable.id, product.categoryId)) : [];
-  const missing = publicationMissing(product, media, !!category, product.status === "draft");
+  const variants = (await loadVariants([product.id], tx)).get(product.id) ?? [];
+  const missing = publicationMissing(product, media, !!category, product.status === "draft", variants.map(asVariantCommerce));
   if (missing.length) throw new ProductError("Complete the required product data before publishing", 422, missing);
   const duplicate = await tx.select({ id: productsTable.id }).from(productsTable)
     .where(and(eq(productsTable.sku, product.sku!), ne(productsTable.id, product.id)));
@@ -97,6 +102,11 @@ router.patch("/admin/products/:id", async (req, res) => {
         if (input[key] !== undefined) Object.assign(changes, { [key]: input[key] });
       for (const key of ["price", "compareAtPrice", "cost", "vatRate"] as const)
         if (input[key] !== undefined) changes[key] = input[key] == null ? null : String(input[key]);
+      if (input.priceTaxInclusion !== undefined) changes.priceTaxInclusion = input.priceTaxInclusion;
+      // Pack products keep price/barcode on the variants only, so the parent never carries a second price.
+      const hasVariants = ((await loadVariants([id], tx)).get(id) ?? []).some(v => v.active);
+      if (hasVariants && ((changes.price ?? null) !== null || (changes.barcode ?? null) !== null))
+        throw new ProductError("This product is sold in packs; price and barcode belong to its variants", 422, ["parentPriceWithVariants"]);
       if (input.nameEn?.trim()) changes.name = input.nameEn.trim();
       else if (input.name !== undefined && input.name.trim()) changes.name = input.name.trim();
       let updated = current;
@@ -110,6 +120,7 @@ router.patch("/admin/products/:id", async (req, res) => {
       if (current.status === "published") await validate(tx, updated, input.media !== undefined || input.imageUrl !== undefined);
       return updated;
     });
+    if (input.priceTaxInclusion !== undefined) await audit(`tax-inclusion-${input.priceTaxInclusion}`, `product:${id}`, "changed", (res.locals.adminSession?.slot as number | undefined) ?? null);
     res.json(await response(product));
   } catch (error) { sendError(req, res, error); }
 });

@@ -8,6 +8,17 @@ import {
   productMediaForResponse,
 } from "../lib/product-media";
 import { parseProductListQuery } from "../lib/product-query";
+import { loadVariants, publicVariant } from "../lib/variant-data";
+import type { ProductVariant } from "@workspace/db";
+
+/** Pack products show their lowest saleable pack price; parent price stays NULL in the database. */
+function publicPricing(parentPrice: string | null, variants: ProductVariant[] | undefined) {
+  const active = (variants ?? []).filter(v => v.active);
+  if (!active.length) return { price: Number(parentPrice), variants: [] as ReturnType<typeof publicVariant>[] };
+  const pub = active.map(publicVariant);
+  const prices = pub.filter(v => v.available && v.price != null).map(v => v.price!);
+  return { price: prices.length ? Math.min(...prices) : 0, variants: pub };
+}
 
 const router = Router();
 
@@ -74,10 +85,11 @@ router.get("/products", async (req, res): Promise<void> => {
 
     const media = await findProductMedia(rows.map((row) => row.id), true);
     const mediaByProductId = groupProductMedia(media);
+    const variantsByProduct = await loadVariants(rows.map(r => r.id));
 
     res.json(rows.map(r => ({
       ...r,
-      price: Number(r.price),
+      ...publicPricing(r.price, variantsByProduct.get(r.id)),
       compareAtPrice: r.compareAtPrice ? Number(r.compareAtPrice) : null,
       createdAt: r.createdAt.toISOString(),
       categoryName: r.categoryName ?? "",
@@ -126,9 +138,10 @@ router.get("/products/:id", async (req, res): Promise<void> => {
     }
     const r = rows[0];
     const media = await findProductMedia([r.id], true);
+    const variants = (await loadVariants([r.id])).get(r.id);
     res.json({
       ...r,
-      price: Number(r.price),
+      ...publicPricing(r.price, variants),
       compareAtPrice: r.compareAtPrice ? Number(r.compareAtPrice) : null,
       createdAt: r.createdAt.toISOString(),
       categoryName: r.categoryName ?? "",

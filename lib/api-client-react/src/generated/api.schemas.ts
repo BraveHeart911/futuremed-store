@@ -124,6 +124,20 @@ export interface ProductMedia {
   publication: ProductMediaPublication;
 }
 
+export interface ProductVariant {
+  id: number;
+  packLabel: string;
+  /** @nullable */
+  packQuantity?: number | null;
+  /** @nullable */
+  price: number | null;
+  /** @nullable */
+  currency: string | null;
+  /** @nullable */
+  salesUnit?: string | null;
+  available: boolean;
+}
+
 export interface Product {
   id: number;
   name: string;
@@ -148,6 +162,40 @@ export interface Product {
   tags?: string | null;
   createdAt?: string;
   media: ProductMedia[];
+  /** Purchasable packs. When non-empty a pack must be selected; price is the lowest pack price. Barcodes are never public. */
+  variants?: ProductVariant[];
+}
+
+export type AdminProductVariantPriceTaxInclusion = typeof AdminProductVariantPriceTaxInclusion[keyof typeof AdminProductVariantPriceTaxInclusion];
+
+
+export const AdminProductVariantPriceTaxInclusion = {
+  unspecified: 'unspecified',
+  inclusive: 'inclusive',
+  exclusive: 'exclusive',
+} as const;
+
+export interface AdminProductVariant {
+  id: number;
+  productId: number;
+  packLabel: string;
+  /** @nullable */
+  packQuantity?: number | null;
+  /** @nullable */
+  barcode?: string | null;
+  /** @nullable */
+  price?: number | null;
+  /** @nullable */
+  currency?: string | null;
+  /** @nullable */
+  vatRate?: number | null;
+  /** @nullable */
+  salesUnit?: string | null;
+  priceTaxInclusion: AdminProductVariantPriceTaxInclusion;
+  active: boolean;
+  /** @nullable */
+  availableForSale?: boolean | null;
+  sortOrder: number;
 }
 
 export type AdminProductStatus = typeof AdminProductStatus[keyof typeof AdminProductStatus];
@@ -156,6 +204,15 @@ export type AdminProductStatus = typeof AdminProductStatus[keyof typeof AdminPro
 export const AdminProductStatus = {
   draft: 'draft',
   published: 'published',
+} as const;
+
+export type AdminProductPriceTaxInclusion = typeof AdminProductPriceTaxInclusion[keyof typeof AdminProductPriceTaxInclusion];
+
+
+export const AdminProductPriceTaxInclusion = {
+  unspecified: 'unspecified',
+  inclusive: 'inclusive',
+  exclusive: 'exclusive',
 } as const;
 
 export interface AdminProduct {
@@ -204,6 +261,14 @@ export interface AdminProduct {
   media: ProductMedia[];
   missingFields: string[];
   readyToPublish: boolean;
+  priceTaxInclusion?: AdminProductPriceTaxInclusion;
+  /** @nullable */
+  salesUnit?: string | null;
+  /** @nullable */
+  packLabel?: string | null;
+  /** @nullable */
+  packQuantity?: number | null;
+  variants?: AdminProductVariant[];
 }
 
 /**
@@ -307,6 +372,15 @@ export interface ProductInput {
   media?: ProductMediaInput[];
 }
 
+export type ProductUpdatePriceTaxInclusion = typeof ProductUpdatePriceTaxInclusion[keyof typeof ProductUpdatePriceTaxInclusion];
+
+
+export const ProductUpdatePriceTaxInclusion = {
+  unspecified: 'unspecified',
+  inclusive: 'inclusive',
+  exclusive: 'exclusive',
+} as const;
+
 /**
  * @nullable
  */
@@ -318,6 +392,7 @@ export const ProductUpdateCurrency = {
 } as const;
 
 export interface ProductUpdate {
+  priceTaxInclusion?: ProductUpdatePriceTaxInclusion;
   /**
      * @maxLength 64
      * @nullable
@@ -385,6 +460,10 @@ export interface CartItem {
   productSku: string;
   /** @nullable */
   productImageUrl?: string | null;
+  /** @nullable */
+  variantId?: number | null;
+  /** @nullable */
+  packLabel?: string | null;
   price: number;
   quantity: number;
   subtotal: number;
@@ -400,6 +479,11 @@ export interface Cart {
 export interface CartItemInput {
   sessionId: string;
   productId: number;
+  /**
+     * Required when the product has packs. Price is always read server-side.
+     * @nullable
+     */
+  variantId?: number | null;
   quantity: number;
 }
 
@@ -420,6 +504,22 @@ export interface OrderItem {
   price: number;
   quantity: number;
   subtotal: number;
+  /** @nullable */
+  variantId?: number | null;
+  /** @nullable */
+  packLabel?: string | null;
+  /** @nullable */
+  packQuantity?: number | null;
+  /** @nullable */
+  currency?: string | null;
+  /** @nullable */
+  vatRate?: number | null;
+  /** @nullable */
+  vatAmount?: number | null;
+  /** @nullable */
+  salesUnit?: string | null;
+  /** @nullable */
+  priceTaxInclusion?: string | null;
 }
 
 export interface Order {
@@ -440,6 +540,12 @@ export interface Order {
   sessionId?: string | null;
   /** @nullable */
   invoiceRequestedAt?: string | null;
+  /** @nullable */
+  subtotal?: number | null;
+  /** @nullable */
+  discountTotal?: number | null;
+  /** @nullable */
+  vatTotal?: number | null;
   items: OrderItem[];
   createdAt: string;
 }
@@ -591,6 +697,13 @@ export interface OrderStatusUpdate {
   status: string;
   /** @nullable */
   paymentStatus?: string | null;
+  /** Marks a PAID order as settled (funds received). Settlement cannot be undone; use refunds. */
+  settled?: boolean;
+  /**
+     * Cumulative refunded amount in SAR. May only increase and never exceed the order total.
+     * @minimum 0
+     */
+  refundedAmount?: number;
 }
 
 export interface Quote {

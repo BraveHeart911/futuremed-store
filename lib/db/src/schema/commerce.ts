@@ -97,6 +97,8 @@ export const couponsTable = pgTable("coupons", {
   active: boolean("active").notNull().default(false),
   bannerAr: text("banner_ar"),
   bannerEn: text("banner_en"),
+  // Archived coupons are never redeemable and are hidden from active management; history keeps referencing them.
+  archivedAt: timestamp("archived_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 }, t => [
   check("coupon_kind", sql`${t.kind} IN ('percent','fixed')`),

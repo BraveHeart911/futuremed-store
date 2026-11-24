@@ -13,6 +13,10 @@ export interface CartItem {
   productSku: string;
   /** @nullable */
   productImageUrl?: string | null;
+  /** @nullable */
+  variantId?: number | null;
+  /** @nullable */
+  packLabel?: string | null;
   price: number;
   quantity: number;
   subtotal: number;

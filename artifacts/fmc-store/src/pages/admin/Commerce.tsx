@@ -39,18 +39,69 @@ const Table = ({ head, rows, empty }: { head: string[]; rows: React.ReactNode[][
 );
 
 // ------------------------------------------------------------ catalog review
-type ReviewRow = { id: number; nameEn: string; nameAr: string; status: string; category: string; mediaCount: number; missingFields: string[]; identityReview: string | null };
+type ReviewVariant = { id: number; packLabel: string; packQuantity: number | null; barcode: string | null; price: number | null; currency: string | null; vatRate: number | null; salesUnit: string | null; priceTaxInclusion: string; availableForSale: boolean | null; sourceRow: number | null; mappingStatus: string | null };
+type ReviewMapping = { id: number; mappingKey: string; productId: number | null; sourceRow: number | null; sourceBarcode: string | null; sourceName: string | null; sourcePrice: number | null; sourceCurrency: string | null; sourceUnit: string | null; sourceVatRate: number | null; mappingStatus: string; note: string | null };
+type ReviewRow = { id: number; nameEn: string; nameAr: string; status: string; category: string; mediaCount: number; missingFields: string[]; identityReview: string | null; priceTaxInclusion: string; variants: ReviewVariant[]; mappings: ReviewMapping[] };
+type Review = { products: ReviewRow[]; excluded: ReviewMapping[] };
+const Mono = ({ v }: { v: string | number | null | undefined }) => <span dir="ltr" className="font-mono">{v ?? "—"}</span>;
+function MappingBadge({ status }: { status: string }) {
+  const L = useL();
+  const map: Record<string, [string, string, string]> = {
+    APPLIED: ["مطبّق", "Applied", "bg-emerald-100 text-emerald-900"],
+    NEEDS_OWNER_CONFIRMATION: ["بانتظار تأكيد المالك", "Needs owner confirmation", "bg-amber-100 text-amber-900"],
+    NO_MATCH_AWAITING_SOURCE_ITEM: ["لا تطابق", "No match", "bg-slate-200 text-slate-800"],
+    EXCLUDED: ["مستبعد", "Excluded", "bg-slate-200 text-slate-800"],
+  };
+  const [ar, en, cls] = map[status] ?? [status, status, "bg-secondary"];
+  return <span className={`rounded px-1.5 py-0.5 text-xs font-medium ${cls}`}>{L(ar, en)}</span>;
+}
 export function AdminCatalogReview() {
   const L = useL();
-  const q = useQuery({ queryKey: ["/api/admin/catalog-review"], queryFn: () => adminFetch<ReviewRow[]>("/api/admin/catalog-review") });
+  const q = useQuery({ queryKey: ["/api/admin/catalog-review"], queryFn: () => adminFetch<Review>("/api/admin/catalog-review") });
+  const vatTxt = (r: number | null) => (r == null ? "—" : `${r}%`);
   return (
     <div>
-      <Head title={L("مراجعة الكتالوج", "Catalog review")} lead={L("الحقول غير المعروفة تبقى فارغة حتى يدخلها المشرف. لا يُنشر منتج ناقص.", "Unknown fields stay empty until an admin enters them. Incomplete products cannot be published.")} onRefresh={() => q.refetch()} />
-      <Loadable q={q}>{rows => (
-        <Table head={["#", L("المنتج", "Product"), L("الفئة", "Category"), L("الحالة", "Status"), L("الصور", "Images"), L("بيانات ناقصة", "Missing data")]}
-          empty={L("لا منتجات", "No products")}
-          rows={rows.map(r => [r.id, <div><div className="font-medium">{r.nameEn}</div><div className="text-muted-foreground" dir="rtl">{r.nameAr}</div>{r.identityReview && <div className="mt-1 text-xs text-amber-700">{r.identityReview}</div>}</div>,
-            r.category, r.status, r.mediaCount, <div className="flex flex-wrap gap-1">{r.missingFields.map(f => <span key={f} className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">{f}</span>)}</div>])} />
+      <Head title={L("مراجعة الكتالوج", "Catalog review")} lead={L("الحقول غير المعروفة تبقى فارغة حتى يدخلها المشرف. لا يُنشر منتج ناقص. بيانات المصدر للعرض فقط ولا تظهر للعامة.", "Unknown fields stay empty until an admin enters them. Incomplete products cannot be published. Source data is read-only and never public.")} onRefresh={() => q.refetch()} />
+      <Loadable q={q}>{d => (
+        <div className="space-y-6">
+          <Table head={["#", L("المنتج", "Product"), L("الفئة", "Category"), L("الحالة", "Status"), L("الصور", "Images"), L("بيانات ناقصة", "Missing data")]}
+            empty={L("لا منتجات", "No products")}
+            rows={d.products.map(r => [r.id, <div className="min-w-64">
+                <div className="font-medium">{r.nameEn}</div><div className="text-muted-foreground" dir="rtl">{r.nameAr}</div>
+                {r.identityReview && <div className="mt-1 text-xs text-amber-700">{r.identityReview}</div>}
+                {r.variants.length > 0 && (
+                  <table className="mt-2 w-full text-xs" data-testid={`table-variants-${r.id}`}>
+                    <thead className="text-muted-foreground"><tr>{[L("العبوة", "Pack"), L("الباركود", "Barcode"), L("السعر", "Price"), L("الضريبة", "VAT"), L("الوحدة", "Unit"), L("صف المصدر", "Source row"), L("قابلة للبيع", "Saleable")].map(h => <th key={h} className="pe-2 text-start font-medium">{h}</th>)}</tr></thead>
+                    <tbody>{r.variants.map(v => <tr key={v.id} className="border-t">
+                      <td className="pe-2">{v.packLabel}{v.packQuantity != null && <span className="text-muted-foreground"> ({v.packQuantity})</span>}</td>
+                      <td className="pe-2"><Mono v={v.barcode} /></td>
+                      <td className="pe-2">{v.price == null ? "—" : formatSAR(v.price)}</td>
+                      <td className="pe-2"><Mono v={vatTxt(v.vatRate)} /></td>
+                      <td className="pe-2">{v.salesUnit ?? "—"}</td>
+                      <td className="pe-2"><Mono v={v.sourceRow} /></td>
+                      <td>{v.availableForSale == null ? <span className="text-amber-700">{L("غير معروف", "Unknown")}</span> : v.availableForSale ? L("نعم", "Yes") : L("لا", "No")}</td>
+                    </tr>)}</tbody>
+                  </table>
+                )}
+                {r.mappings.map(m => (
+                  <div key={m.id} className="mt-2 rounded border bg-secondary/30 p-2 text-xs" data-testid={`mapping-${m.id}`}>
+                    <div className="flex flex-wrap items-center gap-2"><MappingBadge status={m.mappingStatus} />
+                      {m.mappingStatus === "NO_MATCH_AWAITING_SOURCE_ITEM"
+                        ? <span>{L("لا يوجد صنف مطابق في المصدر — الحقول التجارية فارغة", "No source item — commercial fields stay empty")}</span>
+                        : <span>{L("صف", "Row")} <Mono v={m.sourceRow} /> · <Mono v={m.sourceBarcode} /> · {m.sourcePrice == null ? "—" : formatSAR(m.sourcePrice)} · {L("ضريبة", "VAT")} <Mono v={vatTxt(m.sourceVatRate)} /> · {m.sourceUnit ?? "—"}</span>}
+                    </div>
+                    {m.sourceName && <div className="mt-1" dir="ltr">{m.sourceName}</div>}
+                    {m.note && <div className="mt-1 text-muted-foreground">{m.note}</div>}
+                  </div>
+                ))}
+              </div>,
+              r.category, r.status, r.mediaCount, <div className="flex flex-wrap gap-1">{r.missingFields.map(f => <span key={f} className="rounded bg-amber-100 px-1.5 py-0.5 text-xs text-amber-900">{f}</span>)}</div>])} />
+          <div>
+            <h2 className="font-semibold mb-2">{L("صفوف مستبعدة من المصدر", "Excluded source rows")}</h2>
+            <Table head={[L("صف المصدر", "Source row"), L("الباركود", "Barcode"), L("الاسم في المصدر", "Source name"), L("الحالة", "Status"), L("السبب", "Reason")]} empty="—"
+              rows={d.excluded.map(m => [<Mono v={m.sourceRow} />, <Mono v={m.sourceBarcode} />, <span dir="ltr">{m.sourceName}</span>, <MappingBadge status={m.mappingStatus} />, <span className="text-xs">{m.note}</span>])} />
+          </div>
+        </div>
       )}</Loadable>
     </div>
   );
@@ -128,6 +179,20 @@ export function AdminPromotions() {
     mutationFn: (c: Coupon) => adminFetch(`/api/admin/coupons/${c.id}/active`, { method: "PATCH", body: JSON.stringify({ active: !c.active }) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: key }),
   });
+  const [editing, setEditing] = useState<{ id: number; campaignName: string; value: string; startsAt: string; endsAt: string } | null>(null);
+  const refreshAll = () => { qc.invalidateQueries({ queryKey: key }); qc.invalidateQueries({ queryKey: ["/api/admin/coupons/report"] }); };
+  const edit = useMutation({
+    mutationFn: () => adminFetch(`/api/admin/coupons/${editing!.id}`, { method: "PATCH", body: JSON.stringify({
+      campaignName: editing!.campaignName, value: Number(editing!.value),
+      startsAt: editing!.startsAt ? new Date(editing!.startsAt).toISOString() : null, endsAt: editing!.endsAt ? new Date(editing!.endsAt).toISOString() : null,
+    }) }),
+    onSuccess: () => { refreshAll(); setEditing(null); toast({ title: L("تم الحفظ", "Saved") }); },
+    onError: () => toast({ title: L("بيانات غير صالحة", "Invalid data"), variant: "destructive" }),
+  });
+  const archive = useMutation({
+    mutationFn: (id: number) => adminFetch(`/api/admin/coupons/${id}/archive`, { method: "POST" }),
+    onSuccess: () => { refreshAll(); toast({ title: L("أُرشفت القسيمة", "Coupon archived") }); },
+  });
   const f = (k: keyof typeof form) => ({ value: String(form[k]), onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value }) });
   return (
     <div>
@@ -145,11 +210,49 @@ export function AdminPromotions() {
         <Button type="submit" disabled={create.isPending}>{L("إنشاء", "Create")}</Button>
       </form>
       <Loadable q={q}>{rows => (
-        <Table head={[L("الرمز", "Code"), L("الحملة", "Campaign"), L("القيمة", "Value"), L("الفترة", "Window"), L("الاستخدام", "Redemptions"), L("الحالة", "Status")]} empty={L("لا قسائم", "No coupons")}
-          rows={rows.map(c => [<span dir="ltr" className="font-mono">{c.code}</span>, c.campaign_name, c.kind === "percent" ? `${c.value}%` : formatSAR(c.value),
+        <Table head={[L("الرمز", "Code"), L("الحملة", "Campaign"), L("القيمة", "Value"), L("الفترة", "Window"), L("الاستخدام", "Redemptions"), L("الحالة", "Status"), ""]} empty={L("لا قسائم", "No coupons")}
+          rows={rows.map(c => editing?.id === c.id ? [
+            <span dir="ltr" className="font-mono">{c.code}</span>,
+            <Input value={editing.campaignName} onChange={e => setEditing({ ...editing, campaignName: e.target.value })} />,
+            <Input type="number" min="0.01" step="0.01" className="w-28" value={editing.value} onChange={e => setEditing({ ...editing, value: e.target.value })} />,
+            <div className="flex flex-col gap-1"><Input type="datetime-local" value={editing.startsAt} onChange={e => setEditing({ ...editing, startsAt: e.target.value })} /><Input type="datetime-local" value={editing.endsAt} onChange={e => setEditing({ ...editing, endsAt: e.target.value })} /></div>,
+            <span>{c.redemptions}</span>, "",
+            <div className="flex gap-2"><Button size="sm" disabled={edit.isPending} onClick={() => edit.mutate()}>{L("حفظ", "Save")}</Button><Button size="sm" variant="outline" onClick={() => setEditing(null)}>{L("إلغاء", "Cancel")}</Button></div>,
+          ] : [<span dir="ltr" className="font-mono">{c.code}</span>, c.campaign_name, c.kind === "percent" ? `${c.value}%` : formatSAR(c.value),
             <span className="text-xs" dir="ltr">{c.starts_at?.slice(0, 16) ?? "—"} → {c.ends_at?.slice(0, 16) ?? "—"}</span>,
             <span>{c.redemptions} · {formatSAR(c.discount_given)}</span>,
-            <Button size="sm" variant={c.active ? "default" : "outline"} onClick={() => toggle.mutate(c)}>{c.active ? L("مفعّلة", "Active") : L("غير مفعّلة", "Inactive")}</Button>])} />
+            <Button size="sm" variant={c.active ? "default" : "outline"} onClick={() => toggle.mutate(c)}>{c.active ? L("مفعّلة", "Active") : L("غير مفعّلة", "Inactive")}</Button>,
+            <div className="flex gap-2">
+              <Button size="sm" variant="outline" data-testid={`button-edit-coupon-${c.id}`} onClick={() => setEditing({ id: c.id, campaignName: c.campaign_name, value: String(c.value), startsAt: c.starts_at?.slice(0, 16) ?? "", endsAt: c.ends_at?.slice(0, 16) ?? "" })}>{L("تعديل", "Edit")}</Button>
+              <Button size="sm" variant="outline" data-testid={`button-archive-coupon-${c.id}`} disabled={archive.isPending} onClick={() => { if (window.confirm(L("أرشفة القسيمة؟ تبقى سجلات الاستخدام كما هي ولا يمكن تفعيلها لاحقًا.", "Archive this coupon? Redemption history is kept and it cannot be reactivated."))) archive.mutate(c.id); }}>{L("أرشفة", "Archive")}</Button>
+            </div>])} />
+      )}</Loadable>
+      <CouponReport />
+    </div>
+  );
+}
+
+type CouponReportData = { from: string | null; to: string | null; rows: { id: number; code: string; campaignName: string; active: boolean; archivedAt: string | null; redemptions: number; qualifyingOrders: number; totalDiscount: number; qualifyingDiscount: number }[] };
+function CouponReport() {
+  const L = useL();
+  const [range, setRange] = useState({ from: "", to: "" });
+  const qs = new URLSearchParams(Object.entries(range).filter(([, v]) => v)).toString();
+  const q = useQuery({ queryKey: ["/api/admin/coupons/report", qs], queryFn: () => adminFetch<CouponReportData>(`/api/admin/coupons/report${qs ? `?${qs}` : ""}`) });
+  return (
+    <div className="mt-8" data-testid="panel-coupon-report">
+      <div className="flex flex-wrap items-end justify-between gap-3 mb-3">
+        <div><h2 className="font-semibold">{L("تقرير الاستخدام", "Redemption report")}</h2>
+          <p className="text-xs text-muted-foreground">{L("الأرقام من لقطات الاستخدام المحفوظة، ولا تتأثر بتعديل القسيمة لاحقًا. المؤهَّل = طلبات مدفوعة وغير ملغاة.", "Figures come from stored redemption snapshots and are not affected by later edits. Qualifying = paid, not cancelled.")}</p></div>
+        <div className="flex gap-2">
+          <label className="text-xs text-muted-foreground">{L("من", "From")}<Input type="date" value={range.from} onChange={e => setRange({ ...range, from: e.target.value })} /></label>
+          <label className="text-xs text-muted-foreground">{L("إلى", "To")}<Input type="date" value={range.to} onChange={e => setRange({ ...range, to: e.target.value })} /></label>
+        </div>
+      </div>
+      <Loadable q={q}>{d => (
+        <Table head={[L("الرمز", "Code"), L("الحملة", "Campaign"), L("الحالة", "Status"), L("الاستخدامات", "Redemptions"), L("طلبات مؤهلة", "Qualifying orders"), L("إجمالي الخصم", "Total discount"), L("خصم مؤهل", "Qualifying discount")]} empty={L("لا بيانات", "No data")}
+          rows={d.rows.map(r => [<span dir="ltr" className="font-mono">{r.code}</span>, r.campaignName,
+            r.archivedAt ? L("مؤرشفة", "Archived") : r.active ? L("مفعّلة", "Active") : L("غير مفعّلة", "Inactive"),
+            r.redemptions, r.qualifyingOrders, formatSAR(r.totalDiscount), formatSAR(r.qualifyingDiscount)])} />
       )}</Loadable>
     </div>
   );

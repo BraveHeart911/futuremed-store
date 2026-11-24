@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { ShoppingCart, Lock, AlertTriangle, CheckCircle2 } from "lucide-react";
 import { formatSAR } from "@/lib/format";
+import { PackSelector } from "@/components/PackSelector";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
 import { getCategoryDisplay } from "@/lib/categories";
@@ -26,8 +27,9 @@ export function ProductPreviewDialog({ product, onClose }: Props) {
   const publishM = useAdminPublishProduct();
   const [problem, setProblem] = useState<ServerProblem | null>(null);
   const [loads, setLoads] = useState<Record<string, LoadState>>({});
+  const [packId, setPackId] = useState<number | null>(null);
 
-  useEffect(() => { setProblem(null); setLoads({}); }, [product?.id]);
+  useEffect(() => { setProblem(null); setLoads({}); setPackId(null); }, [product?.id]);
 
   if (!product) return null;
   const p = product;
@@ -56,6 +58,10 @@ export function ProductPreviewDialog({ product, onClose }: Props) {
       onError: (e) => setProblem(parseServerError(e)),
     });
   };
+
+  const packs = (p.variants ?? []).filter((v) => v.active);
+  const pack = packs.find((v) => v.id === packId) ?? null;
+  const taxLabel = (v: string) => v === "inclusive" ? (ar ? "شامل الضريبة" : "VAT inclusive") : v === "exclusive" ? (ar ? "غير شامل الضريبة" : "VAT exclusive") : (ar ? "غير محدد" : "Unspecified");
 
   const category = p.categoryId == null ? null : ar ? getCategoryDisplay(p.categoryName).nameAr : getCategoryDisplay(p.categoryName).nameEn;
 
@@ -110,11 +116,11 @@ export function ProductPreviewDialog({ product, onClose }: Props) {
             </div>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
               <dt className="text-muted-foreground">{t("product.price")}</dt>
-              <dd className="font-semibold text-primary">{p.price == null ? unknown("price") : formatSAR(p.price)}{p.compareAtPrice != null && <span className="ms-2 text-xs line-through text-muted-foreground">{formatSAR(p.compareAtPrice)}</span>}</dd>
+              <dd className="font-semibold text-primary" data-testid="text-preview-price">{packs.length ? (pack?.price != null ? formatSAR(pack.price) : <span className="text-muted-foreground font-normal">{ar ? "اختر عبوة" : "Select a pack"}</span>) : p.price == null ? unknown("price") : formatSAR(p.price)}{p.compareAtPrice != null && <span className="ms-2 text-xs line-through text-muted-foreground">{formatSAR(p.compareAtPrice)}</span>}</dd>
               <dt className="text-muted-foreground">SKU</dt>
               <dd className="font-mono" dir="ltr">{p.sku || unknown("sku")}</dd>
               <dt className="text-muted-foreground">{ar ? "الباركود" : "Barcode"}</dt>
-              <dd className="font-mono" dir="ltr" data-testid="text-preview-barcode">{p.barcode || <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span>}</dd>
+              <dd className="font-mono" dir="ltr" data-testid="text-preview-barcode">{pack ? pack.barcode : p.barcode || <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span>}</dd>
               <dt className="text-muted-foreground">{ar ? "رقم القطعة" : "Part number"}</dt>
               <dd className="font-mono" dir="ltr">{p.partNumber || <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span>}</dd>
               <dt className="text-muted-foreground">{ar ? "المصنّع" : "Manufacturer"}</dt>
@@ -124,7 +130,15 @@ export function ProductPreviewDialog({ product, onClose }: Props) {
               <dt className="text-muted-foreground">{ar ? "التكلفة" : "Cost"}</dt>
               <dd dir="ltr" className="text-start">{p.cost == null ? <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span> : formatSAR(p.cost)}</dd>
               <dt className="text-muted-foreground">{ar ? "ضريبة القيمة المضافة" : "VAT rate"}</dt>
-              <dd dir="ltr" className="text-start">{p.vatRate == null ? <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span> : p.vatRate}</dd>
+              <dd dir="ltr" className="text-start">{pack ? (pack.vatRate == null ? (ar ? "غير معروف" : "Unknown") : `${pack.vatRate}%`) : p.vatRate == null ? <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span> : p.vatRate}</dd>
+              <dt className="text-muted-foreground">{ar ? "معاملة الضريبة" : "Tax treatment"}</dt>
+              <dd data-testid="text-preview-tax">{taxLabel(pack?.priceTaxInclusion === "inclusive" || pack?.priceTaxInclusion === "exclusive" ? pack.priceTaxInclusion : p.priceTaxInclusion ?? "unspecified")}</dd>
+              {pack && <>
+                <dt className="text-muted-foreground">{ar ? "وحدة البيع" : "Sales unit"}</dt>
+                <dd>{pack.salesUnit ?? "—"} · {pack.packQuantity ?? "—"}</dd>
+                <dt className="text-muted-foreground">{ar ? "قابلة للبيع" : "Saleable"}</dt>
+                <dd>{pack.availableForSale == null ? <span className="text-amber-700 italic">{ar ? "غير معروف" : "Unknown"}</span> : pack.availableForSale ? (ar ? "نعم" : "Yes") : (ar ? "لا" : "No")}</dd>
+              </>}
               <dt className="text-muted-foreground">{ar ? "مراجعة الهوية" : "Identity review"}</dt>
               <dd>{p.identityReview || <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span>}</dd>
               <dt className="text-muted-foreground">{ar ? "الفئة" : "Category"}</dt>
@@ -135,8 +149,9 @@ export function ProductPreviewDialog({ product, onClose }: Props) {
               <dd dir="ltr" className="text-start">{p.stockQty == null ? unknown("stockQty") : p.stockQty}</dd>
             </dl>
             {p.description && <p className="text-sm whitespace-pre-line">{p.description}</p>}
+            {packs.length > 0 && <PackSelector packs={packs.map((v) => ({ id: v.id, packLabel: v.packLabel, price: v.price, available: true }))} value={packId} onChange={setPackId} lang={lang} />}
             <Button disabled className="w-full" data-testid="button-preview-cart-disabled">
-              <ShoppingCart className="w-4 h-4 me-2" /> {ar ? "السلة معطلة في المعاينة" : "Cart disabled in preview"}
+              <ShoppingCart className="w-4 h-4 me-2" /> {packs.length && !pack ? (ar ? "اختر عبوة أولًا — السلة معطلة في المعاينة" : "Select a pack first — cart disabled in preview") : (ar ? "السلة معطلة في المعاينة" : "Cart disabled in preview")}
             </Button>
           </div>
         </div>

@@ -45,6 +45,7 @@ const schema = z.object({
   currency: z.enum(["unknown", "SAR"]),
   cost: optNum(false),
   vatRate: optNum(false),
+  priceTaxInclusion: z.enum(["unspecified", "inclusive", "exclusive"]),
   partNumber: z.string(),
   productManufacturer: z.string(),
   identityReview: z.string(),
@@ -62,7 +63,7 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 const empty: Values = {
-  nameAr: "", nameEn: "", sku: "", barcode: "", currency: "unknown", cost: "", vatRate: "", partNumber: "", productManufacturer: "", identityReview: "", description: "", price: "", compareAtPrice: "",
+  nameAr: "", nameEn: "", sku: "", barcode: "", currency: "unknown", cost: "", vatRate: "", priceTaxInclusion: "unspecified", partNumber: "", productManufacturer: "", identityReview: "", description: "", price: "", compareAtPrice: "",
   categoryId: NONE, imageUrl: "", inStock: "unknown", stockQty: "", featured: false, images: [],
 };
 
@@ -75,6 +76,7 @@ function toValues(p: AdminProduct): Values {
     currency: p.currency === "SAR" ? "SAR" : "unknown",
     cost: p.cost == null ? "" : String(p.cost),
     vatRate: p.vatRate == null ? "" : String(p.vatRate),
+    priceTaxInclusion: p.priceTaxInclusion ?? "unspecified",
     partNumber: p.partNumber ?? "",
     productManufacturer: p.productManufacturer ?? "",
     identityReview: p.identityReview ?? "",
@@ -166,7 +168,8 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
       setProblem(parseServerError(e));
       toast({ title: t("common.error"), variant: "destructive" });
     };
-    if (product) updateM.mutate({ id: product.id, data }, { onSuccess: done, onError: fail });
+    // Tax treatment is an explicit Admin decision on existing products only; new products start as unspecified.
+    if (product) updateM.mutate({ id: product.id, data: { ...data, priceTaxInclusion: v.priceTaxInclusion } }, { onSuccess: done, onError: fail });
     else createM.mutate({ data }, { onSuccess: done, onError: fail });
   };
 
@@ -275,6 +278,19 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
                   <Input dir="ltr" inputMode="decimal" {...form.register("vatRate")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-vat-rate" />
                   <Msg name="vatRate" />
                 </FormItem>
+                <FormField control={form.control} name="priceTaxInclusion" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{ar ? "السعر والضريبة" : "Price vs VAT"}</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange} disabled={!product}>
+                      <FormControl><SelectTrigger dir={dir} data-testid="select-tax-inclusion"><SelectValue /></SelectTrigger></FormControl>
+                      <SelectContent>
+                        <SelectItem value="unspecified">{ar ? "غير محدد" : "Unspecified"}</SelectItem>
+                        <SelectItem value="inclusive">{ar ? "السعر شامل الضريبة" : "Price includes VAT"}</SelectItem>
+                        <SelectItem value="exclusive">{ar ? "السعر غير شامل الضريبة" : "Price excludes VAT"}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )} />
                 <FormItem className="sm:col-span-2">
                   <FormLabel>{ar ? "مراجعة هوية المنتج" : "Identity review"}</FormLabel>
                   <Input {...form.register("identityReview")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-identity-review" />

@@ -1,4 +1,5 @@
 import { pgTable, text, serial, integer, numeric, timestamp, jsonb } from "drizzle-orm/pg-core";
+import { companiesTable, customerUsersTable } from "./commerce";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -22,6 +23,11 @@ export const ordersTable = pgTable("orders", {
   settledAt: timestamp("settled_at", { withTimezone: true }),
   refundedAmount: numeric("refunded_amount", { precision: 10, scale: 2 }),
   invoiceRequestedAt: timestamp("invoice_requested_at", { withTimezone: true }),
+  // VAT computed from per-line snapshots. NULL on legacy orders created before tax snapshots existed.
+  vatTotal: numeric("vat_total", { precision: 10, scale: 2 }),
+  // Set ONLY from a verified server-side customer identity, never from submitted email/phone. Guests stay NULL.
+  companyId: integer("company_id").references(() => companiesTable.id),
+  customerUserId: integer("customer_user_id").references(() => customerUsersTable.id),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });
 
@@ -34,6 +40,16 @@ export const orderItemsTable = pgTable("order_items", {
   price: numeric("price", { precision: 10, scale: 2 }).notNull(),
   quantity: integer("quantity").notNull(),
   subtotal: numeric("subtotal", { precision: 10, scale: 2 }).notNull(),
+  // Immutable commercial snapshot of the purchased pack (NULL variant = parent-level product).
+  variantId: integer("variant_id"),
+  barcode: text("barcode"),
+  packLabel: text("pack_label"),
+  packQuantity: integer("pack_quantity"),
+  currency: text("currency"),
+  vatRate: numeric("vat_rate", { precision: 5, scale: 2 }),
+  salesUnit: text("sales_unit"),
+  priceTaxInclusion: text("price_tax_inclusion"),
+  vatAmount: numeric("vat_amount", { precision: 10, scale: 2 }),
 });
 
 export const insertOrderSchema = createInsertSchema(ordersTable).omit({ id: true, createdAt: true });

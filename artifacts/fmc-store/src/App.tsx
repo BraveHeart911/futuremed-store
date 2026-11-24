@@ -19,7 +19,7 @@ import Categories from "@/pages/Categories";
 import Offers from "@/pages/Offers";
 import Maintenance from "@/pages/Maintenance";
 import InvoiceRequest from "@/pages/InvoiceRequest";
-import { PublicTasks, Account, Referrals } from "@/pages/InfoStates";
+import { PublicTasks, Account, Referrals, Privacy } from "@/pages/InfoStates";
 import NotFound from "@/pages/not-found";
 
 import AdminDashboard from "@/pages/admin/Dashboard";
@@ -29,6 +29,7 @@ import AdminQuotes from "@/pages/admin/Quotes";
 import AdminOffers from "@/pages/admin/Offers";
 import AdminTasks from "@/pages/admin/Tasks";
 import { AdminMaintenance, AdminAudit, AdminErp } from "@/pages/admin/Operations";
+import { AdminCatalogReview, AdminCompatibility, AdminCustomers, AdminPromotions, AdminReferrals, AdminAnalytics } from "@/pages/admin/Commerce";
 
 import { I18nProvider } from "@/lib/i18n";
 
@@ -46,6 +47,12 @@ const admin: [string, () => React.ReactNode][] = [
   ["/admin/maintenance", () => <AdminMaintenance />],
   ["/admin/audit", () => <AdminAudit />],
   ["/admin/erp", () => <AdminErp />],
+  ["/admin/catalog-review", () => <AdminCatalogReview />],
+  ["/admin/compatibility", () => <AdminCompatibility />],
+  ["/admin/customers", () => <AdminCustomers />],
+  ["/admin/promotions", () => <AdminPromotions />],
+  ["/admin/referrals", () => <AdminReferrals />],
+  ["/admin/analytics", () => <AdminAnalytics />],
 ];
 
 const pub: [string, () => React.ReactNode][] = [
@@ -65,6 +72,7 @@ const pub: [string, () => React.ReactNode][] = [
   ["/tasks", () => <PublicTasks />],
   ["/account", () => <Account />],
   ["/referrals", () => <Referrals />],
+  ["/privacy", () => <Privacy />],
 ];
 
 function Router() {

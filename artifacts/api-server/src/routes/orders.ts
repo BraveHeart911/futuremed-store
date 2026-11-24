@@ -1,6 +1,8 @@
 import { Router } from "express";
-import { and, eq } from "drizzle-orm";
-import { db, ordersTable, orderItemsTable, cartItemsTable, productsTable } from "@workspace/db";
+import { and, eq, inArray, sql } from "drizzle-orm";
+import { db, ordersTable, orderItemsTable, cartItemsTable, productsTable, couponsTable, couponRedemptionsTable } from "@workspace/db";
+import { evaluateCoupons } from "../lib/commerce-rules";
+import { sarHtml } from "../lib/riyal";
 import {
   CreateOrderBody,
   DownloadOrderInvoiceParams,
@@ -57,10 +59,17 @@ router.post("/orders", async (req, res): Promise<void> => {
       return;
     }
     const { sessionId, customerName, customerEmail, customerPhone, shippingAddress, notes } = body.data;
+    const rawCodes: unknown = (req.body as { couponCodes?: unknown }).couponCodes ?? [];
+    if (!Array.isArray(rawCodes) || rawCodes.length > 3 || rawCodes.some(c => typeof c !== "string" || !/^[A-Za-z0-9-]{3,32}$/.test(c))) {
+      res.status(400).json({ error: "Invalid coupon codes" });
+      return;
+    }
+    const couponCodes = rawCodes as string[];
     const order = await db.transaction(async (tx) => {
       const rows = await tx
         .select({
           productId: cartItemsTable.productId,
+          categoryId: productsTable.categoryId,
           status: productsTable.status,
           productName: productsTable.name,
           productSku: productsTable.sku,
@@ -75,11 +84,33 @@ router.post("/orders", async (req, res): Promise<void> => {
         .for("share", { of: productsTable });
       if (rows.some(row => row.status !== "published")) throw new Error("Product is unavailable");
       const priced = validateAndPriceLines(rows);
+      // Server-side coupon validation. Guests have no company identity until customer auth exists.
+      const codes = [...new Set(couponCodes.map(c => c.trim().toUpperCase()))];
+      const coupons = codes.length
+        ? await tx.select().from(couponsTable).where(inArray(couponsTable.code, codes)).for("update")
+        : [];
+      if (coupons.length !== codes.length) throw new Error("Coupon unavailable: unknown");
+      const usage = new Map<number, { total: number; byCompany: number }>();
+      for (const c of coupons) {
+        const [u] = await tx.select({ n: sql<number>`count(*)::int` }).from(couponRedemptionsTable).where(eq(couponRedemptionsTable.couponId, c.id));
+        usage.set(c.id, { total: u.n, byCompany: 0 });
+      }
+      const categoryOf = new Map(rows.map(r => [r.productId, r.categoryId]));
+      const discount = evaluateCoupons(coupons.map(c => ({
+        id: c.id, code: c.code, kind: c.kind, value: Number(c.value), productIds: c.productIds, categoryIds: c.categoryIds,
+        minOrderSar: c.minOrderSar == null ? null : Number(c.minOrderSar), startsAt: c.startsAt, endsAt: c.endsAt,
+        usageLimit: c.usageLimit, perCompanyLimit: c.perCompanyLimit, stackable: c.stackable, active: c.active,
+      })), priced.items.map(i => ({ productId: i.productId, categoryId: categoryOf.get(i.productId) ?? null, subtotal: i.subtotal })),
+      new Date(), usage, null);
+      if (!discount.ok) throw new Error(`Coupon unavailable: ${discount.reason}`);
       const [created] = await tx.insert(ordersTable).values({
         orderNumber: generateOrderNumber(),
         status: "pending",
         paymentStatus: "unpaid",
-        total: String(priced.total),
+        subtotal: String(discount.subtotal),
+        discountTotal: String(discount.discountTotal),
+        discountSnapshot: discount.applied,
+        total: String(discount.total),
         customerName,
         customerEmail,
         customerPhone,
@@ -97,13 +128,16 @@ router.post("/orders", async (req, res): Promise<void> => {
         quantity: item.quantity,
         subtotal: String(item.subtotal),
       })));
+      for (const a of discount.applied) {
+        await tx.insert(couponRedemptionsTable).values({ couponId: a.couponId, orderId: created.id, discountSar: String(a.discount), snapshot: a });
+      }
       await tx.delete(cartItemsTable).where(eq(cartItemsTable.sessionId, sessionId));
       return created;
     });
     res.status(201).json(await buildOrderResponse(order.id));
   } catch (err) {
     const message = err instanceof Error ? err.message : "";
-    if (message === "Cart is empty" || message.includes("unavailable") || message.includes("invalid price")) {
+    if (message === "Cart is empty" || message.includes("unavailable") || message.includes("invalid price") || message.startsWith("Coupon unavailable")) {
       res.status(400).json({ error: message });
       return;
     }
@@ -169,8 +203,8 @@ router.get("/orders/:id/invoice", async (req, res): Promise<void> => {
   const ar = query.data.lang === "ar";
   const unpaid = response.paymentStatus !== "paid";
   const title = unpaid ? (ar ? "فاتورة مبدئية غير مدفوعة" : "UNPAID PROFORMA — NOT A TAX INVOICE") : (ar ? "فاتورة" : "Invoice");
-  const rows = response.items.map((item) => `<tr><td>${escapeHtml(item.productName)}</td><td>${escapeHtml(item.productSku)}</td><td>${item.quantity}</td><td>${item.price.toFixed(2)}</td><td>${item.subtotal.toFixed(2)}</td></tr>`).join("");
-  const html = `<!doctype html><html lang="${ar ? "ar" : "en"}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>body{font-family:Arial,sans-serif;margin:40px;color:#17252a}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{border:1px solid #bbb;padding:8px;text-align:start}.notice{padding:12px;background:#fff3cd;font-weight:bold}</style></head><body><h1>${escapeHtml(title)}</h1>${unpaid ? `<p class="notice">${escapeHtml(ar ? "طلب غير مدفوع — ليست فاتورة ضريبية" : "Payment unavailable. This unpaid document is a proforma, not a tax invoice.")}</p>` : ""}<p>${ar ? "رقم الطلب" : "Order"}: ${escapeHtml(response.orderNumber)}<br>${ar ? "التاريخ" : "Date"}: ${escapeHtml(response.createdAt)}<br>${ar ? "العميل" : "Customer"}: ${escapeHtml(response.customerName)}<br>${ar ? "العنوان" : "Address"}: ${escapeHtml(response.shippingAddress)}</p><table><thead><tr><th>${ar ? "المنتج" : "Product"}</th><th>SKU</th><th>${ar ? "الكمية" : "Qty"}</th><th>${ar ? "السعر" : "Price"}</th><th>${ar ? "المجموع" : "Subtotal"}</th></tr></thead><tbody>${rows}</tbody></table><h2>${ar ? "الإجمالي" : "Total"}: ${response.total.toFixed(2)} SAR</h2></body></html>`;
+  const rows = response.items.map((item) => `<tr><td>${escapeHtml(item.productName)}</td><td>${escapeHtml(item.productSku)}</td><td>${item.quantity}</td><td>${sarHtml(item.price)}</td><td>${sarHtml(item.subtotal)}</td></tr>`).join("");
+  const html = `<!doctype html><html lang="${ar ? "ar" : "en"}" dir="${ar ? "rtl" : "ltr"}"><head><meta charset="utf-8"><title>${escapeHtml(title)}</title><style>body{font-family:Arial,sans-serif;margin:40px;color:#17252a}table{width:100%;border-collapse:collapse;margin-top:24px}th,td{border:1px solid #bbb;padding:8px;text-align:start}.notice{padding:12px;background:#fff3cd;font-weight:bold}</style></head><body><h1>${escapeHtml(title)}</h1>${unpaid ? `<p class="notice">${escapeHtml(ar ? "طلب غير مدفوع — ليست فاتورة ضريبية" : "Payment unavailable. This unpaid document is a proforma, not a tax invoice.")}</p>` : ""}<p>${ar ? "رقم الطلب" : "Order"}: ${escapeHtml(response.orderNumber)}<br>${ar ? "التاريخ" : "Date"}: ${escapeHtml(response.createdAt)}<br>${ar ? "العميل" : "Customer"}: ${escapeHtml(response.customerName)}<br>${ar ? "العنوان" : "Address"}: ${escapeHtml(response.shippingAddress)}</p><table><thead><tr><th>${ar ? "المنتج" : "Product"}</th><th>SKU</th><th>${ar ? "الكمية" : "Qty"}</th><th>${ar ? "السعر" : "Price"}</th><th>${ar ? "المجموع" : "Subtotal"}</th></tr></thead><tbody>${rows}</tbody></table><h2>${ar ? "الإجمالي" : "Total"}: ${sarHtml(response.total)}</h2></body></html>`;
   res.setHeader("Content-Type", "text/html; charset=utf-8");
   res.setHeader("Content-Disposition", `attachment; filename="${unpaid ? "proforma" : "invoice"}-${response.orderNumber}.html"`);
   res.send(html);

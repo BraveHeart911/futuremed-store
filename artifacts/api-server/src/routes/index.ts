@@ -12,6 +12,8 @@ import adminMerchandisingRouter from "./admin-merchandising";
 import adminAuthRouter from "./admin-auth";
 import maintenanceRouter from "./maintenance";
 import adminOperationsRouter from "./admin-operations";
+import commerceRouter from "./commerce";
+import adminCommerceRouter from "./admin-commerce";
 import { requireAdmin } from "../lib/admin-security";
 
 const router: IRouter = Router();
@@ -32,5 +34,7 @@ router.use(adminRouter);
 router.use(dashboardRouter);
 router.use(offersRouter);
 router.use(adminMerchandisingRouter);
+router.use(commerceRouter);
+router.use(adminCommerceRouter);
 
 export default router;

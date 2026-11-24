@@ -1,6 +1,6 @@
 import { Router } from "express";
 import { db, productsTable, categoriesTable } from "@workspace/db";
-import { eq, ilike, and, or, type SQL } from "drizzle-orm";
+import { eq, ilike, and, or, sql, type SQL } from "drizzle-orm";
 import { GetProductParams } from "@workspace/api-zod";
 import {
   findProductMedia,
@@ -21,6 +21,17 @@ router.get("/products", async (req, res): Promise<void> => {
     const { categoryId, search, featured, limit = 50, offset = 0 } = query.data;
 
     const filters: SQL[] = [eq(productsTable.status, "published")];
+    // Structured filters. Compatibility filters only ever match VERIFIED relations.
+    const positive = (v: unknown) => (typeof v === "string" && /^[1-9][0-9]{0,8}$/.test(v) ? Number(v) : null);
+    const brand = typeof req.query.brand === "string" ? req.query.brand.trim().slice(0, 100) : "";
+    const deviceManufacturerId = positive(req.query.deviceManufacturerId);
+    const deviceModelId = positive(req.query.deviceModelId);
+    if (brand) filters.push(eq(productsTable.productManufacturer, brand));
+    if (deviceModelId != null) {
+      filters.push(sql`EXISTS (SELECT 1 FROM product_compatibility pc WHERE pc.product_id = ${productsTable.id} AND pc.state = 'verified' AND pc.model_id = ${deviceModelId})`);
+    } else if (deviceManufacturerId != null) {
+      filters.push(sql`EXISTS (SELECT 1 FROM product_compatibility pc JOIN device_models dm ON dm.id = pc.model_id WHERE pc.product_id = ${productsTable.id} AND pc.state = 'verified' AND dm.manufacturer_id = ${deviceManufacturerId})`);
+    }
     if (categoryId != null) filters.push(eq(productsTable.categoryId, categoryId));
     if (featured != null) filters.push(eq(productsTable.featured, featured));
     if (search) {
@@ -30,6 +41,7 @@ router.get("/products", async (req, res): Promise<void> => {
           ilike(productsTable.nameAr, `%${search}%`),
           ilike(productsTable.nameEn, `%${search}%`),
           ilike(productsTable.sku, `%${search}%`),
+          ilike(productsTable.partNumber, `%${search}%`),
         )!,
       );
     }

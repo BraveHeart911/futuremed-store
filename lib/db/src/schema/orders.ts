@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, numeric, timestamp } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, numeric, timestamp, jsonb } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
 
@@ -15,6 +15,12 @@ export const ordersTable = pgTable("orders", {
   notes: text("notes"),
   moyasarPaymentId: text("moyasar_payment_id"),
   sessionId: text("session_id"),
+  // Immutable pricing snapshot at checkout; coupon edits never change history.
+  subtotal: numeric("subtotal", { precision: 10, scale: 2 }),
+  discountTotal: numeric("discount_total", { precision: 10, scale: 2 }),
+  discountSnapshot: jsonb("discount_snapshot"),
+  settledAt: timestamp("settled_at", { withTimezone: true }),
+  refundedAmount: numeric("refunded_amount", { precision: 10, scale: 2 }),
   invoiceRequestedAt: timestamp("invoice_requested_at", { withTimezone: true }),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

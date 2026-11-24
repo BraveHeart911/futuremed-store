@@ -1,138 +1,101 @@
 import { Link } from "wouter";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { ShieldCheck, Wrench, FileText, PackageSearch, ArrowLeft, ArrowRight } from "lucide-react";
 import { useListProducts, useListActiveOffers, useListCategories } from "@workspace/api-client-react";
-import { formatSAR } from "@/lib/format";
-import { useI18n } from "@/lib/i18n";
-import { getPrimaryImageUrl } from "@/pages/Shop";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HeroSection } from "@/components/home/HeroSection";
 import { CategorySection } from "@/components/home/CategorySection";
+import { ProductCard } from "@/components/ProductCard";
+import { OfferCard } from "@/pages/Offers";
+import { useI18n } from "@/lib/i18n";
+import { useL } from "@/lib/l";
 
 export default function Home() {
-  const { t, lang } = useI18n();
-  const { data: offers, isLoading: isLoadingOffers } = useListActiveOffers();
-  const { data: featured, isLoading: isLoadingFeatured } = useListProducts({ featured: true, limit: 4 });
-  const { data: categories } = useListCategories();
+  const { dir } = useI18n();
+  const L = useL();
+  const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
+  const offers = useListActiveOffers();
+  const featured = useListProducts({ featured: true, limit: 8 });
+  const categories = useListCategories();
+
+  const pillars = [
+    { icon: ShieldCheck, t: L("قطع موثّقة المصدر", "Verified sourcing"), d: L("كل قطعة مرتبطة برقم SKU واضح وبيانات توافق.", "Every part listed with a clear SKU and compatibility data.") },
+    { icon: Wrench, t: L("صيانة متخصصة", "Specialist maintenance"), d: L("صيانة أجهزة Candela Gentle و Lutronic Spectra.", "Service for Candela Gentle and Lutronic Spectra systems.") },
+    { icon: FileText, t: L("فواتير للعيادات", "Clinic invoicing"), d: L("اطلب فاتورة مبدئية لطلبك مباشرة.", "Request a proforma for your order directly.") },
+  ];
 
   return (
-    <div className="flex flex-col min-h-screen">
-      {/* Upgraded Hero Section */}
+    <div className="flex flex-col">
       <HeroSection />
 
-      {/* Upgraded Categories Section */}
-      <CategorySection categories={categories} />
-
-      {/* Offers Section */}
-      {offers && offers.length > 0 && (
-        <section className="py-24 bg-secondary/30">
-          <div className="container mx-auto px-4">
-            <div className="flex flex-col md:flex-row justify-between items-center mb-12 gap-4">
-              <div className="text-center md:text-start">
-                <h2 className="text-3xl md:text-4xl font-bold mb-2">{t('admin.offers')}</h2>
-                <div className="h-1 w-20 bg-primary rounded-full md:mx-0 mx-auto"></div>
+      <section className="border-b bg-card">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x rtl:md:divide-x-reverse">
+          {pillars.map((p) => (
+            <div key={p.t} className="flex items-start gap-4 py-6 md:px-6 first:md:ps-0">
+              <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary"><p.icon className="h-5 w-5" /></span>
+              <div>
+                <h3 className="font-display font-semibold">{p.t}</h3>
+                <p className="mt-1 text-sm text-muted-foreground leading-relaxed">{p.d}</p>
               </div>
-              <Link href="/shop">
-                <Button variant="outline">{t('shop.all')}</Button>
-              </Link>
             </div>
+          ))}
+        </div>
+      </section>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-              {isLoadingOffers ? (
-                Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="w-full aspect-[3/4] rounded-xl" />
-                ))
-              ) : (
-                offers.map((offer) => {
-                  return (
-                    <Link key={offer.id} href={`/products/${offer.productId}`}>
-                      <Card className="h-full flex flex-col hover:shadow-xl hover:border-primary/50 transition-all duration-300 group cursor-pointer overflow-hidden relative border-border/50">
-                        <div className="absolute top-4 start-4 z-10 bg-destructive text-destructive-foreground px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider shadow-sm">
-                          Sale
-                        </div>
-                        <CardContent className="p-0 flex-1 flex flex-col">
-                          <div className="aspect-square bg-white relative flex items-center justify-center overflow-hidden border-b border-border/30">
-                            {offer.imageUrl ? (
-                              <img src={offer.imageUrl} alt={lang === 'ar' ? offer.titleAr : offer.titleEn} className="object-contain w-full h-full p-8 group-hover:scale-110 transition-transform duration-500" />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center bg-secondary/50 text-muted-foreground">
-                                No Image
-                              </div>
-                            )}
-                          </div>
-                          <div className="p-6 flex-1 flex flex-col">
-                            <h3 className="font-semibold text-base line-clamp-2 mb-2 flex-1 group-hover:text-primary transition-colors">
-                              {lang === 'ar' ? offer.titleAr : offer.titleEn}
-                            </h3>
-                            <p className="text-sm text-muted-foreground line-clamp-2 mb-4">
-                              {lang === 'ar' ? offer.descriptionAr : offer.descriptionEn}
-                            </p>
-                            <div className="flex items-center gap-3 mt-auto">
-                              <div className="font-bold text-xl text-primary">{formatSAR(offer.productPrice)}</div>
-                            </div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                  );
-                })
-              )}
+      <CategorySection categories={categories.data} isLoading={categories.isLoading} />
+
+      {(offers.isLoading || (offers.data && offers.data.length > 0)) && (
+        <section className="py-14 md:py-20 bg-secondary/40">
+          <div className="mx-auto max-w-7xl px-4 sm:px-6">
+            <div className="mb-8 flex items-end justify-between">
+              <div><div className="fm-rule mb-3" /><h2 className="font-display text-2xl md:text-4xl font-bold">{L("العروض الحالية", "Current offers")}</h2></div>
+              <Link href="/offers" className="text-sm font-medium text-primary hover:underline" data-testid="link-all-offers">{L("كل العروض", "All offers")}</Link>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {offers.isLoading
+                ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-72 rounded-2xl" />)
+                : offers.data!.slice(0, 3).map((o) => <OfferCard key={o.id} offer={o} />)}
             </div>
           </div>
         </section>
       )}
 
-      {/* Featured Products (Fallback if no offers, or just extra section) */}
-      {(!offers || offers.length === 0) && (
-        <section className="py-24 bg-secondary/20">
-          <div className="container mx-auto px-4">
-            <div className="text-center mb-16">
-              <h2 className="text-3xl md:text-4xl font-bold mb-4">{t('shop.title')}</h2>
-              <div className="h-1 w-20 bg-primary mx-auto rounded-full"></div>
-            </div>
+      <section className="py-14 md:py-20">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="mb-8 flex items-end justify-between">
+            <div><div className="fm-rule mb-3" /><h2 className="font-display text-2xl md:text-4xl font-bold">{L("منتجات مميزة", "Featured products")}</h2></div>
+            <Link href="/shop" className="text-sm font-medium text-primary hover:underline" data-testid="link-shop-all">{L("عرض الكل", "View all")}</Link>
+          </div>
+          {featured.isLoading ? (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="aspect-[3/4] rounded-2xl" />)}</div>
+          ) : featured.data && featured.data.length > 0 ? (
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">{featured.data.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+          ) : (
+            <Link href="/shop" className="flex items-center justify-between rounded-2xl border border-dashed p-6 hover:bg-secondary/50" data-testid="link-empty-featured">
+              <span className="flex items-center gap-3 text-muted-foreground"><PackageSearch className="h-5 w-5" />{L("تصفح كامل الكتالوج", "Browse the full catalogue")}</span>
+              <Arrow className="h-4 w-4 text-primary" />
+            </Link>
+          )}
+        </div>
+      </section>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-8">
-              {isLoadingFeatured ? (
-                Array.from({ length: 4 }).map((_, i) => (
-                  <Skeleton key={i} className="w-full aspect-[3/4] rounded-xl" />
-                ))
-              ) : (
-                featured?.map((product) => {
-                  const imageUrl = getPrimaryImageUrl(product);
-                  return (
-                    <Link key={product.id} href={`/products/${product.id}`}>
-                      <Card className="h-full flex flex-col hover:shadow-xl hover:border-primary/50 transition-all duration-300 group cursor-pointer overflow-hidden border-border/50">
-                        <CardContent className="p-0 flex-1 flex flex-col">
-                          <div className="aspect-square bg-white flex items-center justify-center overflow-hidden border-b border-border/30">
-                            {imageUrl ? (
-                              <img src={imageUrl} alt={product.name} className="object-contain w-full h-full p-8 group-hover:scale-110 transition-transform duration-500" />
-                            ) : (
-                              <div className="w-full h-full flex items-center justify-center bg-secondary/50 text-muted-foreground">
-                                No Image
-                              </div>
-                            )}
-                          </div>
-                          <div className="p-6 flex-1 flex flex-col">
-                            <div className="text-xs text-muted-foreground mb-2 font-mono">{product.sku}</div>
-                            <h3 className="font-semibold text-base line-clamp-2 mb-4 flex-1 group-hover:text-primary transition-colors">{(lang === "ar" ? product.nameAr : product.nameEn) || product.name}</h3>
-                            <div className="font-bold text-xl text-primary mt-auto">{formatSAR(product.price)}</div>
-                          </div>
-                        </CardContent>
-                      </Card>
-                    </Link>
-                  );
-                })
-              )}
+      <section className="pb-16 md:pb-24">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <div className="relative overflow-hidden rounded-3xl bg-primary text-primary-foreground p-7 md:p-12 grid md:grid-cols-[1.4fr_1fr] gap-8 items-center">
+            <div className="absolute inset-0 opacity-[0.07] fm-grid-bg" style={{ filter: "invert(1)" }} />
+            <div className="relative">
+              <p className="fm-eyebrow opacity-70 mb-3" dir="ltr">SERVICE DESK</p>
+              <h2 className="font-display text-2xl md:text-4xl font-bold leading-tight">{L("جهازك يحتاج صيانة؟", "Does your system need service?")}</h2>
+              <p className="mt-3 opacity-80 max-w-lg leading-relaxed">{L("نستقبل طلبات صيانة جميع طرازات Candela Gentle وأجهزة Lutronic Spectra.", "We accept service requests for all Candela Gentle models and Lutronic Spectra.")}</p>
             </div>
-
-            <div className="mt-12 text-center">
-              <Link href="/shop">
-                <Button size="lg" variant="outline" className="px-8">{t('shop.all')}</Button>
+            <div className="relative flex flex-wrap gap-3 md:justify-end">
+              <Link href="/maintenance" className="inline-flex h-12 items-center gap-2 rounded-full bg-primary-foreground px-6 font-semibold text-primary" data-testid="link-home-maintenance">
+                <Wrench className="h-4 w-4" />{L("اطلب الصيانة", "Request service")}
               </Link>
+              <Link href="/quote" className="inline-flex h-12 items-center rounded-full border border-primary-foreground/40 px-6 font-medium" data-testid="link-home-quote">{L("طلب تسعيرة", "Request a quote")}</Link>
             </div>
           </div>
-        </section>
-      )}
+        </div>
+      </section>
     </div>
   );
 }

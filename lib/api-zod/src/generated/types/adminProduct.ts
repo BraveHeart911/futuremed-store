@@ -19,6 +19,20 @@ export interface AdminProduct {
   /** @nullable */
   sku?: string | null;
   /** @nullable */
+  barcode?: string | null;
+  /** @nullable */
+  currency?: string | null;
+  /** @nullable */
+  cost?: number | null;
+  /** @nullable */
+  vatRate?: number | null;
+  /** @nullable */
+  partNumber?: string | null;
+  /** @nullable */
+  productManufacturer?: string | null;
+  /** @nullable */
+  identityReview?: string | null;
+  /** @nullable */
   price?: number | null;
   /** @nullable */
   compareAtPrice?: number | null;

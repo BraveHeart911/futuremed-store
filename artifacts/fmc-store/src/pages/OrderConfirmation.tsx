@@ -9,7 +9,8 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useI18n } from "@/lib/i18n";
 import { getSessionId } from "@/lib/session";
 import { useToast } from "@/hooks/use-toast";
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { rememberOrder } from "@/lib/recent-orders";
 
 export default function OrderConfirmation() {
   const { id } = useParams();
@@ -23,6 +24,8 @@ export default function OrderConfirmation() {
   const { data: order, isLoading, isError } = useGetOrder(orderId, { sessionId }, {
     query: { enabled: !!orderId, queryKey: getGetOrderQueryKey(orderId, { sessionId }) }
   });
+
+  useEffect(() => { if (order?.id) rememberOrder(order.id); }, [order?.id]);
 
   const { mutate: requestInvoice, isPending: isRequesting } = useRequestOrderInvoice();
 
@@ -71,7 +74,7 @@ export default function OrderConfirmation() {
     );
   }
 
-  const invoiceDownloadUrl = `/api/orders/${orderId}/invoice?sessionId=${sessionId}&lang=${lang}`;
+  const invoiceDownloadUrl = `${import.meta.env.BASE_URL.replace(/\/$/, "")}/api/orders/${orderId}/invoice?sessionId=${sessionId}&lang=${lang}`;
 
   return (
     <div className="container mx-auto px-4 py-12 max-w-4xl">

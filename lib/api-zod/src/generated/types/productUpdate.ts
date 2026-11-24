@@ -6,8 +6,42 @@
  * OpenAPI spec version: 0.1.0
  */
 import type { ProductMediaInput } from './productMediaInput';
+import type { ProductUpdateCurrency } from './productUpdateCurrency';
 
 export interface ProductUpdate {
+  /**
+     * @maxLength 64
+     * @nullable
+     */
+  barcode?: string | null;
+  /** @nullable */
+  currency?: ProductUpdateCurrency;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  cost?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  vatRate?: number | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  partNumber?: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  productManufacturer?: string | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  identityReview?: string | null;
   name?: string;
   /** @nullable */
   nameAr?: string | null;

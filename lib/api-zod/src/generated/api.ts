@@ -8,6 +8,150 @@
 import * as zod from 'zod';
 
 
+export const adminListMaintenanceResponseOneNameMin = 2;
+export const adminListMaintenanceResponseOneNameMax = 120;
+
+export const adminListMaintenanceResponseOneEmailMax = 254;
+
+export const adminListMaintenanceResponseOnePhoneMin = 8;
+export const adminListMaintenanceResponseOnePhoneMax = 30;
+
+export const adminListMaintenanceResponseOneMessageMin = 10;
+export const adminListMaintenanceResponseOneMessageMax = 2000;
+
+
+
+export const AdminListMaintenanceResponseItem = zod.object({
+  "service": zod.enum(['candela-gentle', 'lutronic-spectra']),
+  "name": zod.string().min(adminListMaintenanceResponseOneNameMin).max(adminListMaintenanceResponseOneNameMax),
+  "email": zod.string().email().max(adminListMaintenanceResponseOneEmailMax),
+  "phone": zod.string().min(adminListMaintenanceResponseOnePhoneMin).max(adminListMaintenanceResponseOnePhoneMax),
+  "message": zod.string().min(adminListMaintenanceResponseOneMessageMin).max(adminListMaintenanceResponseOneMessageMax)
+}).and(zod.object({
+  "id": zod.number(),
+  "status": zod.string(),
+  "createdAt": zod.string()
+}))
+export const AdminListMaintenanceResponse = zod.array(AdminListMaintenanceResponseItem)
+
+
+
+
+
+export const AdminUpdateMaintenanceParams = zod.object({
+  "id": zod.coerce.number().min(1)
+})
+
+export const AdminUpdateMaintenanceBody = zod.object({
+  "status": zod.enum(['new', 'in_progress', 'closed'])
+})
+
+export const adminUpdateMaintenanceResponseOneNameMin = 2;
+export const adminUpdateMaintenanceResponseOneNameMax = 120;
+
+export const adminUpdateMaintenanceResponseOneEmailMax = 254;
+
+export const adminUpdateMaintenanceResponseOnePhoneMin = 8;
+export const adminUpdateMaintenanceResponseOnePhoneMax = 30;
+
+export const adminUpdateMaintenanceResponseOneMessageMin = 10;
+export const adminUpdateMaintenanceResponseOneMessageMax = 2000;
+
+
+
+export const AdminUpdateMaintenanceResponse = zod.object({
+  "service": zod.enum(['candela-gentle', 'lutronic-spectra']),
+  "name": zod.string().min(adminUpdateMaintenanceResponseOneNameMin).max(adminUpdateMaintenanceResponseOneNameMax),
+  "email": zod.string().email().max(adminUpdateMaintenanceResponseOneEmailMax),
+  "phone": zod.string().min(adminUpdateMaintenanceResponseOnePhoneMin).max(adminUpdateMaintenanceResponseOnePhoneMax),
+  "message": zod.string().min(adminUpdateMaintenanceResponseOneMessageMin).max(adminUpdateMaintenanceResponseOneMessageMax)
+}).and(zod.object({
+  "id": zod.number(),
+  "status": zod.string(),
+  "createdAt": zod.string()
+}))
+
+
+export const AdminListAuditResponseItem = zod.object({
+  "id": zod.number(),
+  "adminSlot": zod.number().nullish(),
+  "action": zod.string(),
+  "resource": zod.string(),
+  "outcome": zod.string(),
+  "createdAt": zod.string()
+})
+export const AdminListAuditResponse = zod.array(AdminListAuditResponseItem)
+
+
+export const AdminGetErpStatusResponse = zod.object({
+  "connected": zod.boolean(),
+  "mode": zod.string(),
+  "docsUrl": zod.string(),
+  "version": zod.string(),
+  "ownership": zod.record(zod.string(), zod.string()),
+  "liveWritesEnabled": zod.boolean()
+})
+
+
+export const GetAdminSessionResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "setupRequired": zod.boolean(),
+  "csrfToken": zod.string().optional()
+})
+
+
+export const loginAdminBodyEmailMax = 254;
+
+export const loginAdminBodyPasswordMax = 256;
+
+
+
+export const LoginAdminBody = zod.object({
+  "email": zod.string().email().max(loginAdminBodyEmailMax),
+  "password": zod.string().min(1).max(loginAdminBodyPasswordMax)
+})
+
+export const LoginAdminResponse = zod.object({
+  "authenticated": zod.boolean(),
+  "setupRequired": zod.boolean(),
+  "csrfToken": zod.string().optional()
+})
+
+
+export const LogoutAdminHeader = zod.object({
+  "x-csrf-token": zod.string()
+})
+
+export const LogoutAdminResponse = zod.void()
+
+
+export const requestMaintenanceBodyNameMin = 2;
+export const requestMaintenanceBodyNameMax = 120;
+
+export const requestMaintenanceBodyEmailMax = 254;
+
+export const requestMaintenanceBodyPhoneMin = 8;
+export const requestMaintenanceBodyPhoneMax = 30;
+
+export const requestMaintenanceBodyMessageMin = 10;
+export const requestMaintenanceBodyMessageMax = 2000;
+
+
+
+export const RequestMaintenanceBody = zod.object({
+  "service": zod.enum(['candela-gentle', 'lutronic-spectra']),
+  "name": zod.string().min(requestMaintenanceBodyNameMin).max(requestMaintenanceBodyNameMax),
+  "email": zod.string().email().max(requestMaintenanceBodyEmailMax),
+  "phone": zod.string().min(requestMaintenanceBodyPhoneMin).max(requestMaintenanceBodyPhoneMax),
+  "message": zod.string().min(requestMaintenanceBodyMessageMin).max(requestMaintenanceBodyMessageMax)
+})
+
+export const RequestMaintenanceResponse = zod.object({
+  "id": zod.number(),
+  "status": zod.string()
+})
+
+
 /**
  * @summary Health check
  */
@@ -435,6 +579,13 @@ export const AdminListProductsResponseItem = zod.object({
   "nameEn": zod.string().nullish(),
   "status": zod.enum(['draft', 'published']),
   "sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "currency": zod.string().nullish(),
+  "cost": zod.number().nullish(),
+  "vatRate": zod.number().nullish(),
+  "partNumber": zod.string().nullish(),
+  "productManufacturer": zod.string().nullish(),
+  "identityReview": zod.string().nullish(),
   "price": zod.number().nullish(),
   "compareAtPrice": zod.number().nullish(),
   "categoryId": zod.number().nullish(),
@@ -465,6 +616,19 @@ export const AdminListProductsResponse = zod.array(AdminListProductsResponseItem
 /**
  * @summary Admin - create a product
  */
+export const adminCreateProductBodyBarcodeMax = 64;
+
+export const adminCreateProductBodyCostMin = 0;
+
+export const adminCreateProductBodyVatRateMin = 0;
+export const adminCreateProductBodyVatRateMax = 100;
+
+export const adminCreateProductBodyPartNumberMax = 200;
+
+export const adminCreateProductBodyProductManufacturerMax = 200;
+
+export const adminCreateProductBodyIdentityReviewMax = 2000;
+
 export const adminCreateProductBodyNameArMin = 2;
 
 export const adminCreateProductBodyNameEnMin = 2;
@@ -474,6 +638,13 @@ export const adminCreateProductBodyMediaItemOrderMin = 0;
 
 
 export const AdminCreateProductBody = zod.object({
+  "barcode": zod.string().max(adminCreateProductBodyBarcodeMax).nullish(),
+  "currency": zod.union([zod.literal('SAR'),zod.literal(null)]).nullish(),
+  "cost": zod.number().min(adminCreateProductBodyCostMin).nullish(),
+  "vatRate": zod.number().min(adminCreateProductBodyVatRateMin).max(adminCreateProductBodyVatRateMax).nullish(),
+  "partNumber": zod.string().max(adminCreateProductBodyPartNumberMax).nullish(),
+  "productManufacturer": zod.string().max(adminCreateProductBodyProductManufacturerMax).nullish(),
+  "identityReview": zod.string().max(adminCreateProductBodyIdentityReviewMax).nullish(),
   "name": zod.string().optional(),
   "nameAr": zod.string().min(adminCreateProductBodyNameArMin),
   "nameEn": zod.string().min(adminCreateProductBodyNameEnMin),
@@ -509,6 +680,13 @@ export const AdminCreateProductResponse = zod.object({
   "nameEn": zod.string().nullish(),
   "status": zod.enum(['draft', 'published']),
   "sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "currency": zod.string().nullish(),
+  "cost": zod.number().nullish(),
+  "vatRate": zod.number().nullish(),
+  "partNumber": zod.string().nullish(),
+  "productManufacturer": zod.string().nullish(),
+  "identityReview": zod.string().nullish(),
   "price": zod.number().nullish(),
   "compareAtPrice": zod.number().nullish(),
   "categoryId": zod.number().nullish(),
@@ -542,11 +720,31 @@ export const AdminUpdateProductParams = zod.object({
   "id": zod.coerce.number()
 })
 
+export const adminUpdateProductBodyBarcodeMax = 64;
+
+export const adminUpdateProductBodyCostMin = 0;
+
+export const adminUpdateProductBodyVatRateMin = 0;
+export const adminUpdateProductBodyVatRateMax = 100;
+
+export const adminUpdateProductBodyPartNumberMax = 200;
+
+export const adminUpdateProductBodyProductManufacturerMax = 200;
+
+export const adminUpdateProductBodyIdentityReviewMax = 2000;
+
 export const adminUpdateProductBodyMediaItemOrderMin = 0;
 
 
 
 export const AdminUpdateProductBody = zod.object({
+  "barcode": zod.string().max(adminUpdateProductBodyBarcodeMax).nullish(),
+  "currency": zod.union([zod.literal('SAR'),zod.literal(null)]).nullish(),
+  "cost": zod.number().min(adminUpdateProductBodyCostMin).nullish(),
+  "vatRate": zod.number().min(adminUpdateProductBodyVatRateMin).max(adminUpdateProductBodyVatRateMax).nullish(),
+  "partNumber": zod.string().max(adminUpdateProductBodyPartNumberMax).nullish(),
+  "productManufacturer": zod.string().max(adminUpdateProductBodyProductManufacturerMax).nullish(),
+  "identityReview": zod.string().max(adminUpdateProductBodyIdentityReviewMax).nullish(),
   "name": zod.string().optional(),
   "nameAr": zod.string().nullish(),
   "nameEn": zod.string().nullish(),
@@ -582,6 +780,13 @@ export const AdminUpdateProductResponse = zod.object({
   "nameEn": zod.string().nullish(),
   "status": zod.enum(['draft', 'published']),
   "sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "currency": zod.string().nullish(),
+  "cost": zod.number().nullish(),
+  "vatRate": zod.number().nullish(),
+  "partNumber": zod.string().nullish(),
+  "productManufacturer": zod.string().nullish(),
+  "identityReview": zod.string().nullish(),
   "price": zod.number().nullish(),
   "compareAtPrice": zod.number().nullish(),
   "categoryId": zod.number().nullish(),
@@ -636,6 +841,13 @@ export const AdminPublishProductResponse = zod.object({
   "nameEn": zod.string().nullish(),
   "status": zod.enum(['draft', 'published']),
   "sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "currency": zod.string().nullish(),
+  "cost": zod.number().nullish(),
+  "vatRate": zod.number().nullish(),
+  "partNumber": zod.string().nullish(),
+  "productManufacturer": zod.string().nullish(),
+  "identityReview": zod.string().nullish(),
   "price": zod.number().nullish(),
   "compareAtPrice": zod.number().nullish(),
   "categoryId": zod.number().nullish(),
@@ -680,6 +892,13 @@ export const AdminUnpublishProductResponse = zod.object({
   "nameEn": zod.string().nullish(),
   "status": zod.enum(['draft', 'published']),
   "sku": zod.string().nullish(),
+  "barcode": zod.string().nullish(),
+  "currency": zod.string().nullish(),
+  "cost": zod.number().nullish(),
+  "vatRate": zod.number().nullish(),
+  "partNumber": zod.string().nullish(),
+  "productManufacturer": zod.string().nullish(),
+  "identityReview": zod.string().nullish(),
   "price": zod.number().nullish(),
   "compareAtPrice": zod.number().nullish(),
   "categoryId": zod.number().nullish(),

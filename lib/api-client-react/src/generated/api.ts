@@ -20,7 +20,10 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  AdminCredentials,
+  AdminGetErpStatus200,
   AdminProduct,
+  AdminSession,
   AdminTask,
   AdminTaskInput,
   AdminTaskUpdate,
@@ -35,6 +38,9 @@ import type {
   GetOrderParams,
   HealthStatus,
   ListProductsParams,
+  MaintenanceInput,
+  MaintenanceRecord,
+  MaintenanceUpdate,
   Offer,
   OfferInput,
   OfferUpdate,
@@ -47,7 +53,9 @@ import type {
   ProductInput,
   ProductUpdate,
   Quote,
-  QuoteInput
+  QuoteInput,
+  RequestMaintenance201,
+  SecurityEvent
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -76,6 +84,547 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getAdminListMaintenanceUrl = () => {
+
+
+
+
+  return `/api/admin/maintenance`
+}
+
+export const adminListMaintenance = async ( options?: RequestInit): Promise<MaintenanceRecord[]> => {
+
+  return customFetch<MaintenanceRecord[]>(getAdminListMaintenanceUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListMaintenanceQueryKey = () => {
+    return [
+    `/api/admin/maintenance`
+    ] as const;
+    }
+
+
+export const getAdminListMaintenanceQueryOptions = <TData = Awaited<ReturnType<typeof adminListMaintenance>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListMaintenance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListMaintenanceQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListMaintenance>>> = ({ signal }) => adminListMaintenance({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListMaintenance>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListMaintenanceQueryResult = NonNullable<Awaited<ReturnType<typeof adminListMaintenance>>>
+export type AdminListMaintenanceQueryError = ErrorType<unknown>
+
+
+
+export function useAdminListMaintenance<TData = Awaited<ReturnType<typeof adminListMaintenance>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListMaintenance>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListMaintenanceQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAdminUpdateMaintenanceUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/maintenance/${id}`
+}
+
+export const adminUpdateMaintenance = async (id: number,
+    maintenanceUpdate: MaintenanceUpdate, options?: RequestInit): Promise<MaintenanceRecord> => {
+
+  return customFetch<MaintenanceRecord>(getAdminUpdateMaintenanceUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(maintenanceUpdate)
+  }
+);}
+
+
+
+
+export const getAdminUpdateMaintenanceMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateMaintenance>>, TError,{id: number;data: BodyType<MaintenanceUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminUpdateMaintenance>>, TError,{id: number;data: BodyType<MaintenanceUpdate>}, TContext> => {
+
+const mutationKey = ['adminUpdateMaintenance'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminUpdateMaintenance>>, {id: number;data: BodyType<MaintenanceUpdate>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminUpdateMaintenance(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminUpdateMaintenanceMutationResult = NonNullable<Awaited<ReturnType<typeof adminUpdateMaintenance>>>
+    export type AdminUpdateMaintenanceMutationBody = BodyType<MaintenanceUpdate>
+    export type AdminUpdateMaintenanceMutationError = ErrorType<void>
+
+    export const useAdminUpdateMaintenance = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUpdateMaintenance>>, TError,{id: number;data: BodyType<MaintenanceUpdate>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminUpdateMaintenance>>,
+        TError,
+        {id: number;data: BodyType<MaintenanceUpdate>},
+        TContext
+      > => {
+      return useMutation(getAdminUpdateMaintenanceMutationOptions(options));
+    }
+
+export const getAdminListAuditUrl = () => {
+
+
+
+
+  return `/api/admin/audit`
+}
+
+export const adminListAudit = async ( options?: RequestInit): Promise<SecurityEvent[]> => {
+
+  return customFetch<SecurityEvent[]>(getAdminListAuditUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminListAuditQueryKey = () => {
+    return [
+    `/api/admin/audit`
+    ] as const;
+    }
+
+
+export const getAdminListAuditQueryOptions = <TData = Awaited<ReturnType<typeof adminListAudit>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListAudit>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminListAuditQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminListAudit>>> = ({ signal }) => adminListAudit({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminListAudit>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminListAuditQueryResult = NonNullable<Awaited<ReturnType<typeof adminListAudit>>>
+export type AdminListAuditQueryError = ErrorType<unknown>
+
+
+
+export function useAdminListAudit<TData = Awaited<ReturnType<typeof adminListAudit>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminListAudit>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminListAuditQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAdminGetErpStatusUrl = () => {
+
+
+
+
+  return `/api/admin/erp`
+}
+
+export const adminGetErpStatus = async ( options?: RequestInit): Promise<AdminGetErpStatus200> => {
+
+  return customFetch<AdminGetErpStatus200>(getAdminGetErpStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetErpStatusQueryKey = () => {
+    return [
+    `/api/admin/erp`
+    ] as const;
+    }
+
+
+export const getAdminGetErpStatusQueryOptions = <TData = Awaited<ReturnType<typeof adminGetErpStatus>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetErpStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetErpStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetErpStatus>>> = ({ signal }) => adminGetErpStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetErpStatus>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetErpStatusQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetErpStatus>>>
+export type AdminGetErpStatusQueryError = ErrorType<unknown>
+
+
+
+export function useAdminGetErpStatus<TData = Awaited<ReturnType<typeof adminGetErpStatus>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetErpStatus>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetErpStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetAdminSessionUrl = () => {
+
+
+
+
+  return `/api/admin-auth/session`
+}
+
+export const getAdminSession = async ( options?: RequestInit): Promise<AdminSession> => {
+
+  return customFetch<AdminSession>(getGetAdminSessionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAdminSessionQueryKey = () => {
+    return [
+    `/api/admin-auth/session`
+    ] as const;
+    }
+
+
+export const getGetAdminSessionQueryOptions = <TData = Awaited<ReturnType<typeof getAdminSession>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAdminSessionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAdminSession>>> = ({ signal }) => getAdminSession({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetAdminSessionQueryResult = NonNullable<Awaited<ReturnType<typeof getAdminSession>>>
+export type GetAdminSessionQueryError = ErrorType<unknown>
+
+
+
+export function useGetAdminSession<TData = Awaited<ReturnType<typeof getAdminSession>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getAdminSession>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetAdminSessionQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getLoginAdminUrl = () => {
+
+
+
+
+  return `/api/admin-auth/login`
+}
+
+export const loginAdmin = async (adminCredentials: AdminCredentials, options?: RequestInit): Promise<AdminSession> => {
+
+  return customFetch<AdminSession>(getLoginAdminUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(adminCredentials)
+  }
+);}
+
+
+
+
+export const getLoginAdminMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginAdmin>>, TError,{data: BodyType<AdminCredentials>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof loginAdmin>>, TError,{data: BodyType<AdminCredentials>}, TContext> => {
+
+const mutationKey = ['loginAdmin'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof loginAdmin>>, {data: BodyType<AdminCredentials>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  loginAdmin(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LoginAdminMutationResult = NonNullable<Awaited<ReturnType<typeof loginAdmin>>>
+    export type LoginAdminMutationBody = BodyType<AdminCredentials>
+    export type LoginAdminMutationError = ErrorType<void>
+
+    export const useLoginAdmin = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof loginAdmin>>, TError,{data: BodyType<AdminCredentials>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof loginAdmin>>,
+        TError,
+        {data: BodyType<AdminCredentials>},
+        TContext
+      > => {
+      return useMutation(getLoginAdminMutationOptions(options));
+    }
+
+export const getLogoutAdminUrl = () => {
+
+
+
+
+  return `/api/admin-auth/logout`
+}
+
+export const logoutAdmin = async ( options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getLogoutAdminUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getLogoutAdminMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logoutAdmin>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof logoutAdmin>>, TError,void, TContext> => {
+
+const mutationKey = ['logoutAdmin'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof logoutAdmin>>, void> = () => {
+
+
+          return  logoutAdmin(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type LogoutAdminMutationResult = NonNullable<Awaited<ReturnType<typeof logoutAdmin>>>
+
+    export type LogoutAdminMutationError = ErrorType<void>
+
+    export const useLogoutAdmin = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof logoutAdmin>>, TError,void, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof logoutAdmin>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getLogoutAdminMutationOptions(options));
+    }
+
+export const getRequestMaintenanceUrl = () => {
+
+
+
+
+  return `/api/maintenance-requests`
+}
+
+export const requestMaintenance = async (maintenanceInput: MaintenanceInput, options?: RequestInit): Promise<RequestMaintenance201> => {
+
+  return customFetch<RequestMaintenance201>(getRequestMaintenanceUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(maintenanceInput)
+  }
+);}
+
+
+
+
+export const getRequestMaintenanceMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestMaintenance>>, TError,{data: BodyType<MaintenanceInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof requestMaintenance>>, TError,{data: BodyType<MaintenanceInput>}, TContext> => {
+
+const mutationKey = ['requestMaintenance'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestMaintenance>>, {data: BodyType<MaintenanceInput>}> = (props) => {
+          const {data} = props ?? {};
+
+          return  requestMaintenance(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RequestMaintenanceMutationResult = NonNullable<Awaited<ReturnType<typeof requestMaintenance>>>
+    export type RequestMaintenanceMutationBody = BodyType<MaintenanceInput>
+    export type RequestMaintenanceMutationError = ErrorType<void>
+
+    export const useRequestMaintenance = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestMaintenance>>, TError,{data: BodyType<MaintenanceInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof requestMaintenance>>,
+        TError,
+        {data: BodyType<MaintenanceInput>},
+        TContext
+      > => {
+      return useMutation(getRequestMaintenanceMutationOptions(options));
+    }
 
 export const getHealthCheckUrl = () => {
 

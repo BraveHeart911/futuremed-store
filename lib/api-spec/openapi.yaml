@@ -27,6 +27,126 @@ tags:
     description: Merchandising offers
 
 paths:
+  /admin/maintenance:
+    get:
+      operationId: adminListMaintenance
+      responses:
+        "200":
+          description: Maintenance requests
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/MaintenanceRecord" }
+  /admin/maintenance/{id}:
+    patch:
+      operationId: adminUpdateMaintenance
+      parameters:
+        - in: path
+          name: id
+          required: true
+          schema: { type: integer, minimum: 1 }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MaintenanceUpdate" }
+      responses:
+        "200":
+          description: Updated request
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/MaintenanceRecord" }
+        "404": { description: Not found }
+  /admin/audit:
+    get:
+      operationId: adminListAudit
+      responses:
+        "200":
+          description: Most recent 200 security events
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/SecurityEvent" }
+  /admin/erp:
+    get:
+      operationId: adminGetErpStatus
+      responses:
+        "200":
+          description: Disconnected ERP capability report
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [connected, mode, docsUrl, version, ownership, liveWritesEnabled]
+                properties:
+                  connected: { type: boolean }
+                  mode: { type: string }
+                  docsUrl: { type: string }
+                  version: { type: string }
+                  ownership: { type: object, additionalProperties: { type: string } }
+                  liveWritesEnabled: { type: boolean }
+  /admin-auth/session:
+    get:
+      operationId: getAdminSession
+      responses:
+        "200":
+          description: Session or closed setup state
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSession" }
+  /admin-auth/login:
+    post:
+      operationId: loginAdmin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/AdminCredentials" }
+      responses:
+        "200":
+          description: Authenticated
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/AdminSession" }
+        "401": { description: Invalid credentials }
+        "403": { description: Invalid origin }
+        "429": { description: Too many attempts }
+        "503": { description: Setup required }
+  /admin-auth/logout:
+    post:
+      operationId: logoutAdmin
+      parameters:
+        - in: header
+          name: x-csrf-token
+          required: true
+          schema: { type: string }
+      responses:
+        "204": { description: Session revoked }
+        "401": { description: Not authenticated }
+        "403": { description: CSRF rejected }
+  /maintenance-requests:
+    post:
+      operationId: requestMaintenance
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: "#/components/schemas/MaintenanceInput" }
+      responses:
+        "201":
+          description: Request saved
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [id, status]
+                properties:
+                  id: { type: integer }
+                  status: { type: string }
+        "400": { description: Invalid service or data }
+        "429": { description: Too many requests }
   /healthz:
     get:
       operationId: healthCheck
@@ -653,6 +773,52 @@ paths:
 
 components:
   schemas:
+    MaintenanceRecord:
+      allOf:
+        - $ref: "#/components/schemas/MaintenanceInput"
+        - type: object
+          required: [id, status, createdAt]
+          properties:
+            id: { type: integer }
+            status: { type: string }
+            createdAt: { type: string }
+    MaintenanceUpdate:
+      type: object
+      required: [status]
+      properties:
+        status: { type: string, enum: [new, in_progress, closed] }
+    SecurityEvent:
+      type: object
+      required: [id, action, resource, outcome, createdAt]
+      properties:
+        id: { type: integer }
+        adminSlot: { type: ["integer", "null"] }
+        action: { type: string }
+        resource: { type: string }
+        outcome: { type: string }
+        createdAt: { type: string }
+    AdminSession:
+      type: object
+      required: [authenticated, setupRequired]
+      properties:
+        authenticated: { type: boolean }
+        setupRequired: { type: boolean }
+        csrfToken: { type: string }
+    AdminCredentials:
+      type: object
+      required: [email, password]
+      properties:
+        email: { type: string, format: email, maxLength: 254 }
+        password: { type: string, minLength: 1, maxLength: 256 }
+    MaintenanceInput:
+      type: object
+      required: [service, name, email, phone, message]
+      properties:
+        service: { type: string, enum: [candela-gentle, lutronic-spectra] }
+        name: { type: string, minLength: 2, maxLength: 120 }
+        email: { type: string, format: email, maxLength: 254 }
+        phone: { type: string, minLength: 8, maxLength: 30 }
+        message: { type: string, minLength: 10, maxLength: 2000 }
     HealthStatus:
       type: object
       properties:
@@ -729,6 +895,13 @@ components:
         nameEn: { type: ["string", "null"] }
         status: { type: string, enum: [draft, published] }
         sku: { type: ["string", "null"] }
+        barcode: { type: ["string", "null"] }
+        currency: { type: ["string", "null"] }
+        cost: { type: ["number", "null"] }
+        vatRate: { type: ["number", "null"] }
+        partNumber: { type: ["string", "null"] }
+        productManufacturer: { type: ["string", "null"] }
+        identityReview: { type: ["string", "null"] }
         price: { type: ["number", "null"] }
         compareAtPrice: { type: ["number", "null"] }
         categoryId: { type: ["integer", "null"] }
@@ -753,6 +926,13 @@ components:
       type: object
       required: [nameAr, nameEn]
       properties:
+        barcode: { type: ["string", "null"], maxLength: 64 }
+        currency: { type: ["string", "null"], enum: [SAR, null] }
+        cost: { type: ["number", "null"], minimum: 0 }
+        vatRate: { type: ["number", "null"], minimum: 0, maximum: 100 }
+        partNumber: { type: ["string", "null"], maxLength: 200 }
+        productManufacturer: { type: ["string", "null"], maxLength: 200 }
+        identityReview: { type: ["string", "null"], maxLength: 2000 }
         name:
           type: string
         nameAr:
@@ -789,6 +969,13 @@ components:
     ProductUpdate:
       type: object
       properties:
+        barcode: { type: ["string", "null"], maxLength: 64 }
+        currency: { type: ["string", "null"], enum: [SAR, null] }
+        cost: { type: ["number", "null"], minimum: 0 }
+        vatRate: { type: ["number", "null"], minimum: 0, maximum: 100 }
+        partNumber: { type: ["string", "null"], maxLength: 200 }
+        productManufacturer: { type: ["string", "null"], maxLength: 200 }
+        identityReview: { type: ["string", "null"], maxLength: 2000 }
         name:
           type: string
         nameAr:

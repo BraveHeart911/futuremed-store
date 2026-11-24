@@ -20,7 +20,9 @@ import { getCategoryDisplay } from "@/lib/categories";
 import { invalidateProductData, missingLabel, parseServerError, sortedMedia, type ServerProblem } from "./product-admin-utils";
 
 const NONE = "__none__";
-const bundledImagePath = (value: string) => /^\/product-images\/batch-1\/[a-z0-9-]+\.png$/.test(value);
+const bundledImagePath = (value: string) =>
+  /^\/product-images\/batch-1\/[a-z0-9-]+\.png$/.test(value) ||
+  /^\/product-images\/rebuild\/assets\/[a-z0-9-]+\/\d{2}-(primary|gallery)\.webp$/.test(value);
 
 const imageSchema = z.object({
   url: z.string().trim().refine(v => bundledImagePath(v) || z.string().url().safeParse(v).success, "URL"),
@@ -39,6 +41,13 @@ const schema = z.object({
   nameAr: z.string().trim().min(2, "min2"),
   nameEn: z.string().trim().min(2, "min2"),
   sku: z.string(),
+  barcode: z.string(),
+  currency: z.enum(["unknown", "SAR"]),
+  cost: optNum(false),
+  vatRate: optNum(false),
+  partNumber: z.string(),
+  productManufacturer: z.string(),
+  identityReview: z.string(),
   description: z.string(),
   price: optNum(false),
   compareAtPrice: optNum(false),
@@ -53,7 +62,7 @@ const schema = z.object({
 type Values = z.infer<typeof schema>;
 
 const empty: Values = {
-  nameAr: "", nameEn: "", sku: "", description: "", price: "", compareAtPrice: "",
+  nameAr: "", nameEn: "", sku: "", barcode: "", currency: "unknown", cost: "", vatRate: "", partNumber: "", productManufacturer: "", identityReview: "", description: "", price: "", compareAtPrice: "",
   categoryId: NONE, imageUrl: "", inStock: "unknown", stockQty: "", featured: false, images: [],
 };
 
@@ -62,6 +71,13 @@ function toValues(p: AdminProduct): Values {
     nameAr: p.nameAr ?? "",
     nameEn: p.nameEn ?? "",
     sku: p.sku ?? "",
+    barcode: p.barcode ?? "",
+    currency: p.currency === "SAR" ? "SAR" : "unknown",
+    cost: p.cost == null ? "" : String(p.cost),
+    vatRate: p.vatRate == null ? "" : String(p.vatRate),
+    partNumber: p.partNumber ?? "",
+    productManufacturer: p.productManufacturer ?? "",
+    identityReview: p.identityReview ?? "",
     description: p.description ?? "",
     price: p.price == null ? "" : String(p.price),
     compareAtPrice: p.compareAtPrice == null ? "" : String(p.compareAtPrice),
@@ -123,6 +139,13 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
       nameAr: v.nameAr.trim(),
       nameEn: v.nameEn.trim(),
       sku: v.sku.trim() || null,
+      barcode: v.barcode.trim() || null,
+      currency: v.currency === "SAR" ? ("SAR" as const) : null,
+      cost: n(v.cost),
+      vatRate: n(v.vatRate),
+      partNumber: v.partNumber.trim() || null,
+      productManufacturer: v.productManufacturer.trim() || null,
+      identityReview: v.identityReview.trim() || null,
       description: v.description.trim() || null,
       price: n(v.price),
       compareAtPrice: n(v.compareAtPrice),
@@ -218,6 +241,44 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
                   <FormLabel>SKU</FormLabel>
                   <Input dir="ltr" {...form.register("sku")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-sku" />
                 </FormItem>
+                <FormItem>
+                  <FormLabel>{ar ? "الباركود (مختلف عن SKU)" : "Barcode (distinct from SKU)"}</FormLabel>
+                  <Input dir="ltr" {...form.register("barcode")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-barcode" />
+                </FormItem>
+                <FormItem>
+                  <FormLabel>{ar ? "رقم القطعة" : "Part number"}</FormLabel>
+                  <Input dir="ltr" {...form.register("partNumber")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-part-number" />
+                </FormItem>
+                <FormItem>
+                  <FormLabel>{ar ? "الشركة المصنّعة" : "Manufacturer"}</FormLabel>
+                  <Input dir="ltr" {...form.register("productManufacturer")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-manufacturer" />
+                </FormItem>
+                <FormField control={form.control} name="currency" render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>{ar ? "العملة" : "Currency"}</FormLabel>
+                    <Select value={field.value} onValueChange={field.onChange}>
+                      <FormControl><SelectTrigger dir={dir} data-testid="select-currency"><SelectValue /></SelectTrigger></FormControl>
+                      <SelectContent>
+                        <SelectItem value="unknown">{ar ? "غير معروف" : "Unknown"}</SelectItem>
+                        <SelectItem value="SAR">SAR</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </FormItem>
+                )} />
+                <FormItem>
+                  <FormLabel>{ar ? "التكلفة" : "Cost"}</FormLabel>
+                  <Input dir="ltr" inputMode="decimal" {...form.register("cost")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-cost" />
+                  <Msg name="cost" />
+                </FormItem>
+                <FormItem>
+                  <FormLabel>{ar ? "نسبة ضريبة القيمة المضافة" : "VAT rate"}</FormLabel>
+                  <Input dir="ltr" inputMode="decimal" {...form.register("vatRate")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-vat-rate" />
+                  <Msg name="vatRate" />
+                </FormItem>
+                <FormItem className="sm:col-span-2">
+                  <FormLabel>{ar ? "مراجعة هوية المنتج" : "Identity review"}</FormLabel>
+                  <Input {...form.register("identityReview")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-identity-review" />
+                </FormItem>
                 <FormField control={form.control} name="categoryId" render={({ field }) => (
                   <FormItem>
                     <FormLabel>{ar ? "الفئة" : "Category"}</FormLabel>
@@ -298,7 +359,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
                         <FormField control={form.control} name={`images.${index}.url`} render={({ field }) => (
                           <FormItem>
                             <FormLabel className="text-xs">URL #{index + 1}</FormLabel>
-                            <FormControl><Input placeholder="https://..." dir="ltr" {...field} data-testid={`input-image-url-${index}`} /></FormControl>
+                            <FormControl><Input placeholder="https://... | /product-images/rebuild/assets/..." dir="ltr" {...field} data-testid={`input-image-url-${index}`} /></FormControl>
                             <FormMessage />
                           </FormItem>
                         )} />

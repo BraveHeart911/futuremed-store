@@ -7,16 +7,23 @@ import {
   LogOut,
   Menu,
   Tags,
-  ClipboardList
+  ClipboardList,
+  Lock,
+  Wrench,
+  ScrollText,
+  PlugZap
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet";
 import { useI18n } from "@/lib/i18n";
+import { logoSrc } from "@/lib/l";
+import { useAdminAuth } from "@/components/admin/AdminGate";
 
 export function AdminLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { t } = useI18n();
+  const { t, lang } = useI18n();
+  const auth = useAdminAuth();
 
   const navItems = [
     { href: "/admin", label: t('admin.dashboard'), icon: LayoutDashboard },
@@ -25,13 +32,16 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     { href: "/admin/offers", label: t('admin.offers'), icon: Tags },
     { href: "/admin/tasks", label: t('admin.tasks'), icon: ClipboardList },
     { href: "/admin/quotes", label: t('admin.quotes'), icon: FileText },
+    { href: "/admin/maintenance", label: lang === "ar" ? "طلبات الصيانة" : "Maintenance", icon: Wrench },
+    { href: "/admin/audit", label: lang === "ar" ? "سجل التدقيق" : "Audit log", icon: ScrollText },
+    { href: "/admin/erp", label: lang === "ar" ? "ربط ERP" : "ERP link", icon: PlugZap },
   ];
 
   const SidebarContent = () => (
     <div className="flex h-full flex-col gap-4">
       <div className="flex h-16 items-center border-b px-6">
         <Link href="/" className="flex items-center gap-3">
-          <img src="/fmc-logo.jpg" alt="FMC Logo" className="h-8 w-auto" />
+          <img src={logoSrc} alt="FMC Logo" className="h-8 w-auto" />
           <span className="font-semibold text-lg">FMC Admin</span>
         </Link>
       </div>
@@ -55,7 +65,13 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
           })}
         </nav>
       </div>
-      <div className="mt-auto p-4 border-t">
+      <div className="mt-auto p-4 border-t flex flex-col gap-2">
+        {auth && (
+          <Button variant="secondary" className="w-full justify-start gap-2" size="sm" onClick={() => void auth.logout()} disabled={auth.loggingOut} data-testid="button-admin-logout">
+            <Lock className="h-4 w-4" />
+            {lang === "ar" ? "تسجيل الخروج" : "Sign out"}
+          </Button>
+        )}
         <Link href="/">
           <Button variant="outline" className="w-full justify-start gap-2" size="sm">
             <LogOut className="h-4 w-4" />

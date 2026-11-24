@@ -19,6 +19,8 @@ async function response(product: Product) {
   const missingFields = publicationMissing(product, media, !!category, product.status === "draft");
   return {
     ...product, price: product.price == null ? null : Number(product.price),
+    cost: product.cost == null ? null : Number(product.cost),
+    vatRate: product.vatRate == null ? null : Number(product.vatRate),
     compareAtPrice: product.compareAtPrice == null ? null : Number(product.compareAtPrice),
     createdAt: product.createdAt.toISOString(), categoryName: category?.name ?? "",
     media: productMediaForResponse(media, product.imageUrl, false),
@@ -59,6 +61,11 @@ router.post("/admin/products", async (req, res) => {
       const [created] = await tx.insert(productsTable).values({
         name: input.nameEn.trim(), nameEn: input.nameEn.trim(), nameAr: input.nameAr.trim(), status: "draft",
         sku: cleanText(input.sku), price: input.price == null ? null : String(input.price),
+        barcode: cleanText(input.barcode), currency: input.currency ?? null,
+        cost: input.cost == null ? null : String(input.cost),
+        vatRate: input.vatRate == null ? null : String(input.vatRate),
+        partNumber: cleanText(input.partNumber), productManufacturer: cleanText(input.productManufacturer),
+        identityReview: cleanText(input.identityReview),
         categoryId: input.categoryId ?? null, stockQty: input.stockQty ?? null, inStock: input.inStock ?? null,
         compareAtPrice: input.compareAtPrice == null ? null : String(input.compareAtPrice),
         imageUrl: cleanText(input.imageUrl), description: input.description ?? null,
@@ -84,11 +91,11 @@ router.patch("/admin/products/:id", async (req, res) => {
       const [current] = await tx.select().from(productsTable).where(eq(productsTable.id, id)).for("update");
       if (!current) throw new ProductError("Product not found", 404);
       const changes: Partial<typeof productsTable.$inferInsert> = {};
-      for (const key of ["nameAr", "nameEn", "sku", "imageUrl"] as const)
+      for (const key of ["nameAr", "nameEn", "sku", "imageUrl", "barcode", "currency", "partNumber", "productManufacturer", "identityReview"] as const)
         if (input[key] !== undefined) changes[key] = cleanText(input[key]);
       for (const key of ["description", "categoryId", "stockQty", "inStock", "featured", "tags"] as const)
         if (input[key] !== undefined) Object.assign(changes, { [key]: input[key] });
-      for (const key of ["price", "compareAtPrice"] as const)
+      for (const key of ["price", "compareAtPrice", "cost", "vatRate"] as const)
         if (input[key] !== undefined) changes[key] = input[key] == null ? null : String(input[key]);
       if (input.nameEn?.trim()) changes.name = input.nameEn.trim();
       else if (input.name !== undefined && input.name.trim()) changes.name = input.name.trim();
@@ -145,7 +152,7 @@ router.delete("/admin/products/:id", async (req, res) => {
 function sendError(req: import("express").Request, res: import("express").Response, error: unknown) {
   if (error instanceof ProductError) { res.status(error.status).json({ error: error.message, missingFields: error.missingFields }); return; }
   const code = (error as { code?: string; cause?: { code?: string } })?.cause?.code ?? (error as { code?: string })?.code;
-  if (code === "23505") { res.status(409).json({ error: "SKU already exists", missingFields: ["sku"] }); return; }
+  if (code === "23505") { res.status(409).json({ error: "رمز SKU أو الباركود مستخدم / SKU or barcode already exists" }); return; }
   req.log.error({ error }, "Product change failed");
   res.status(500).json({ error: "Product change failed" });
 }

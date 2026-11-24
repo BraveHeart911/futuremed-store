@@ -5,9 +5,43 @@
  * Future Med Company e-commerce API
  * OpenAPI spec version: 0.1.0
  */
+import type { ProductInputCurrency } from './productInputCurrency';
 import type { ProductMediaInput } from './productMediaInput';
 
 export interface ProductInput {
+  /**
+     * @maxLength 64
+     * @nullable
+     */
+  barcode?: string | null;
+  /** @nullable */
+  currency?: ProductInputCurrency;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  cost?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  vatRate?: number | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  partNumber?: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  productManufacturer?: string | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  identityReview?: string | null;
   name?: string;
   /** @minLength 2 */
   nameAr: string;

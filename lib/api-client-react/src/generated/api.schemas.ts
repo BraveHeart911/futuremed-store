@@ -5,6 +5,80 @@
  * Future Med Company e-commerce API
  * OpenAPI spec version: 0.1.0
  */
+export type MaintenanceInputService = typeof MaintenanceInputService[keyof typeof MaintenanceInputService];
+
+
+export const MaintenanceInputService = {
+  'candela-gentle': 'candela-gentle',
+  'lutronic-spectra': 'lutronic-spectra',
+} as const;
+
+export interface MaintenanceInput {
+  service: MaintenanceInputService;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name: string;
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 8
+     * @maxLength 30
+     */
+  phone: string;
+  /**
+     * @minLength 10
+     * @maxLength 2000
+     */
+  message: string;
+}
+
+export type MaintenanceRecord = MaintenanceInput & {
+  id: number;
+  status: string;
+  createdAt: string;
+};
+
+export type MaintenanceUpdateStatus = typeof MaintenanceUpdateStatus[keyof typeof MaintenanceUpdateStatus];
+
+
+export const MaintenanceUpdateStatus = {
+  new: 'new',
+  in_progress: 'in_progress',
+  closed: 'closed',
+} as const;
+
+export interface MaintenanceUpdate {
+  status: MaintenanceUpdateStatus;
+}
+
+export interface SecurityEvent {
+  id: number;
+  /** @nullable */
+  adminSlot?: number | null;
+  action: string;
+  resource: string;
+  outcome: string;
+  createdAt: string;
+}
+
+export interface AdminSession {
+  authenticated: boolean;
+  setupRequired: boolean;
+  csrfToken?: string;
+}
+
+export interface AdminCredentials {
+  /** @maxLength 254 */
+  email: string;
+  /**
+     * @minLength 1
+     * @maxLength 256
+     */
+  password: string;
+}
+
 export interface HealthStatus {
   status: string;
 }
@@ -95,6 +169,20 @@ export interface AdminProduct {
   /** @nullable */
   sku?: string | null;
   /** @nullable */
+  barcode?: string | null;
+  /** @nullable */
+  currency?: string | null;
+  /** @nullable */
+  cost?: number | null;
+  /** @nullable */
+  vatRate?: number | null;
+  /** @nullable */
+  partNumber?: string | null;
+  /** @nullable */
+  productManufacturer?: string | null;
+  /** @nullable */
+  identityReview?: string | null;
+  /** @nullable */
   price?: number | null;
   /** @nullable */
   compareAtPrice?: number | null;
@@ -117,6 +205,16 @@ export interface AdminProduct {
   missingFields: string[];
   readyToPublish: boolean;
 }
+
+/**
+ * @nullable
+ */
+export type ProductInputCurrency = typeof ProductInputCurrency[keyof typeof ProductInputCurrency] | null;
+
+
+export const ProductInputCurrency = {
+  SAR: 'SAR',
+} as const;
 
 export type ProductMediaInputType = typeof ProductMediaInputType[keyof typeof ProductMediaInputType];
 
@@ -149,6 +247,39 @@ export interface ProductMediaInput {
 }
 
 export interface ProductInput {
+  /**
+     * @maxLength 64
+     * @nullable
+     */
+  barcode?: string | null;
+  /** @nullable */
+  currency?: ProductInputCurrency;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  cost?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  vatRate?: number | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  partNumber?: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  productManufacturer?: string | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  identityReview?: string | null;
   name?: string;
   /** @minLength 2 */
   nameAr: string;
@@ -176,7 +307,50 @@ export interface ProductInput {
   media?: ProductMediaInput[];
 }
 
+/**
+ * @nullable
+ */
+export type ProductUpdateCurrency = typeof ProductUpdateCurrency[keyof typeof ProductUpdateCurrency] | null;
+
+
+export const ProductUpdateCurrency = {
+  SAR: 'SAR',
+} as const;
+
 export interface ProductUpdate {
+  /**
+     * @maxLength 64
+     * @nullable
+     */
+  barcode?: string | null;
+  /** @nullable */
+  currency?: ProductUpdateCurrency;
+  /**
+     * @minimum 0
+     * @nullable
+     */
+  cost?: number | null;
+  /**
+     * @minimum 0
+     * @maximum 100
+     * @nullable
+     */
+  vatRate?: number | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  partNumber?: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  productManufacturer?: string | null;
+  /**
+     * @maxLength 2000
+     * @nullable
+     */
+  identityReview?: string | null;
   name?: string;
   /** @nullable */
   nameAr?: string | null;
@@ -459,6 +633,22 @@ export interface DashboardStats {
   ordersByStatus: StatusCount[];
   quoteRequests: number;
 }
+
+export type AdminGetErpStatus200Ownership = {[key: string]: string};
+
+export type AdminGetErpStatus200 = {
+  connected: boolean;
+  mode: string;
+  docsUrl: string;
+  version: string;
+  ownership: AdminGetErpStatus200Ownership;
+  liveWritesEnabled: boolean;
+};
+
+export type RequestMaintenance201 = {
+  id: number;
+  status: string;
+};
 
 export type ListProductsParams = {
 /**

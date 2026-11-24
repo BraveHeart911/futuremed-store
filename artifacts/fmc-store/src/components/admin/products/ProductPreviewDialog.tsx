@@ -32,7 +32,7 @@ export function ProductPreviewDialog({ product, onClose }: Props) {
   if (!product) return null;
   const p = product;
 
-  const images = sortedMedia(p.media).filter((m) => m.type === "image" && m.publication === "published");
+  const images = sortedMedia(p.media).filter((m) => m.type === "image" && m.publication === "published").sort((a, b) => Number(b.primary) - Number(a.primary));
   const draftImages = sortedMedia(p.media).filter((m) => m.type === "image" && m.publication === "draft").length;
   const urls = images.length ? images.map((m) => ({ url: m.url, alt: m.alt, primary: m.primary })) : p.imageUrl ? [{ url: p.imageUrl, alt: null, primary: true, legacy: true }] : [];
   const anyImageError = urls.some((u) => loads[u.url] === "error");
@@ -113,6 +113,20 @@ export function ProductPreviewDialog({ product, onClose }: Props) {
               <dd className="font-semibold text-primary">{p.price == null ? unknown("price") : formatSAR(p.price)}{p.compareAtPrice != null && <span className="ms-2 text-xs line-through text-muted-foreground">{formatSAR(p.compareAtPrice)}</span>}</dd>
               <dt className="text-muted-foreground">SKU</dt>
               <dd className="font-mono" dir="ltr">{p.sku || unknown("sku")}</dd>
+              <dt className="text-muted-foreground">{ar ? "الباركود" : "Barcode"}</dt>
+              <dd className="font-mono" dir="ltr" data-testid="text-preview-barcode">{p.barcode || <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span>}</dd>
+              <dt className="text-muted-foreground">{ar ? "رقم القطعة" : "Part number"}</dt>
+              <dd className="font-mono" dir="ltr">{p.partNumber || <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span>}</dd>
+              <dt className="text-muted-foreground">{ar ? "المصنّع" : "Manufacturer"}</dt>
+              <dd>{p.productManufacturer || <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span>}</dd>
+              <dt className="text-muted-foreground">{ar ? "العملة" : "Currency"}</dt>
+              <dd dir="ltr" className="text-start">{p.currency || <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span>}</dd>
+              <dt className="text-muted-foreground">{ar ? "التكلفة" : "Cost"}</dt>
+              <dd dir="ltr" className="text-start">{p.cost == null ? <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span> : formatSAR(p.cost)}</dd>
+              <dt className="text-muted-foreground">{ar ? "ضريبة القيمة المضافة" : "VAT rate"}</dt>
+              <dd dir="ltr" className="text-start">{p.vatRate == null ? <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span> : p.vatRate}</dd>
+              <dt className="text-muted-foreground">{ar ? "مراجعة الهوية" : "Identity review"}</dt>
+              <dd>{p.identityReview || <span className="text-muted-foreground italic">{ar ? "غير معروف" : "Unknown"}</span>}</dd>
               <dt className="text-muted-foreground">{ar ? "الفئة" : "Category"}</dt>
               <dd>{category ?? unknown("categoryId")}</dd>
               <dt className="text-muted-foreground">{ar ? "التوفر" : "Availability"}</dt>

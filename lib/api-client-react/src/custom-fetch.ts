@@ -359,6 +359,13 @@ export async function customFetch<T = unknown>(
   }
 
   const requestInfo = { method, url: resolveUrl(input) };
+  if (typeof window !== "undefined" && !["GET", "HEAD", "OPTIONS"].includes(method.toUpperCase())) {
+    const target = new URL(requestInfo.url, window.location.href);
+    if (target.origin === window.location.origin && /\/api\/(?:admin(?:\/|$)|admin-auth\/logout)/.test(target.pathname)) {
+      const csrf = sessionStorage.getItem("fmc_admin_csrf");
+      if (csrf) headers.set("x-csrf-token", csrf);
+    }
+  }
 
   const response = await fetch(input, { ...init, method, headers });
 

@@ -3,11 +3,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-// Layouts
 import { PublicLayout } from "@/components/layout/PublicLayout";
-import { AdminLayout } from "@/components/layout/AdminLayout";
+import { AdminGate } from "@/components/admin/AdminGate";
 
-// Public Pages
 import Home from "@/pages/Home";
 import About from "@/pages/About";
 import Contact from "@/pages/Contact";
@@ -17,94 +15,70 @@ import Cart from "@/pages/Cart";
 import Checkout from "@/pages/Checkout";
 import OrderConfirmation from "@/pages/OrderConfirmation";
 import Quote from "@/pages/Quote";
+import Categories from "@/pages/Categories";
+import Offers from "@/pages/Offers";
+import Maintenance from "@/pages/Maintenance";
+import InvoiceRequest from "@/pages/InvoiceRequest";
+import { PublicTasks, Account, Referrals } from "@/pages/InfoStates";
 import NotFound from "@/pages/not-found";
 
-// Admin Pages
 import AdminDashboard from "@/pages/admin/Dashboard";
 import AdminProducts from "@/pages/admin/Products";
 import AdminOrders from "@/pages/admin/Orders";
 import AdminQuotes from "@/pages/admin/Quotes";
 import AdminOffers from "@/pages/admin/Offers";
 import AdminTasks from "@/pages/admin/Tasks";
+import { AdminMaintenance, AdminAudit, AdminErp } from "@/pages/admin/Operations";
 
 import { I18nProvider } from "@/lib/i18n";
 
 const queryClient = new QueryClient({
-  defaultOptions: {
-    queries: {
-      refetchOnWindowFocus: false,
-      retry: false,
-    },
-  },
+  defaultOptions: { queries: { refetchOnWindowFocus: false, retry: false } },
 });
+
+const admin: [string, () => React.ReactNode][] = [
+  ["/admin", () => <AdminDashboard />],
+  ["/admin/products", () => <AdminProducts />],
+  ["/admin/orders", () => <AdminOrders />],
+  ["/admin/quotes", () => <AdminQuotes />],
+  ["/admin/offers", () => <AdminOffers />],
+  ["/admin/tasks", () => <AdminTasks />],
+  ["/admin/maintenance", () => <AdminMaintenance />],
+  ["/admin/audit", () => <AdminAudit />],
+  ["/admin/erp", () => <AdminErp />],
+];
+
+const pub: [string, () => React.ReactNode][] = [
+  ["/", () => <Home />],
+  ["/shop", () => <Shop />],
+  ["/categories", () => <Categories />],
+  ["/offers", () => <Offers />],
+  ["/products/:id", () => <ProductDetail />],
+  ["/about", () => <About />],
+  ["/contact", () => <Contact />],
+  ["/cart", () => <Cart />],
+  ["/checkout", () => <Checkout />],
+  ["/orders/:id", () => <OrderConfirmation />],
+  ["/quote", () => <Quote />],
+  ["/maintenance", () => <Maintenance />],
+  ["/invoice-request", () => <InvoiceRequest />],
+  ["/tasks", () => <PublicTasks />],
+  ["/account", () => <Account />],
+  ["/referrals", () => <Referrals />],
+];
 
 function Router() {
   return (
     <Switch>
-      {/* Admin Routes */}
-      <Route path="/admin">
-        <AdminLayout>
-          <AdminDashboard />
-        </AdminLayout>
-      </Route>
-      <Route path="/admin/products">
-        <AdminLayout>
-          <AdminProducts />
-        </AdminLayout>
-      </Route>
-      <Route path="/admin/orders">
-        <AdminLayout>
-          <AdminOrders />
-        </AdminLayout>
-      </Route>
-      <Route path="/admin/quotes">
-        <AdminLayout>
-          <AdminQuotes />
-        </AdminLayout>
-      </Route>
-      <Route path="/admin/offers">
-        <AdminLayout>
-          <AdminOffers />
-        </AdminLayout>
-      </Route>
-      <Route path="/admin/tasks">
-        <AdminLayout>
-          <AdminTasks />
-        </AdminLayout>
-      </Route>
-
-      {/* Public Routes */}
-      <Route path="/">
-        <PublicLayout><Home /></PublicLayout>
-      </Route>
-      <Route path="/shop">
-        <PublicLayout><Shop /></PublicLayout>
-      </Route>
-      <Route path="/products/:id">
-        <PublicLayout><ProductDetail /></PublicLayout>
-      </Route>
-      <Route path="/about">
-        <PublicLayout><About /></PublicLayout>
-      </Route>
-      <Route path="/contact">
-        <PublicLayout><Contact /></PublicLayout>
-      </Route>
-      <Route path="/cart">
-        <PublicLayout><Cart /></PublicLayout>
-      </Route>
-      <Route path="/checkout">
-        <PublicLayout><Checkout /></PublicLayout>
-      </Route>
-      <Route path="/orders/:id">
-        <PublicLayout><OrderConfirmation /></PublicLayout>
-      </Route>
-      <Route path="/quote">
-        <PublicLayout><Quote /></PublicLayout>
-      </Route>
-
-      <Route>
-        <PublicLayout><NotFound /></PublicLayout>
-      </Route>
+      {admin.map(([path, el]) => (
+        <Route key={path} path={path}><AdminGate>{el()}</AdminGate></Route>
+      ))}
+      {/* Any other /admin/* path stays behind the gate too */}
+      <Route path="/admin/*"><AdminGate><NotFound /></AdminGate></Route>
+      {pub.map(([path, el]) => (
+        <Route key={path} path={path}><PublicLayout>{el()}</PublicLayout></Route>
+      ))}
+      <Route><PublicLayout><NotFound /></PublicLayout></Route>
     </Switch>
   );
 }

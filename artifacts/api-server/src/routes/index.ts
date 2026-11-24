@@ -9,8 +9,18 @@ import adminRouter from "./admin";
 import dashboardRouter from "./dashboard";
 import offersRouter from "./offers";
 import adminMerchandisingRouter from "./admin-merchandising";
+import adminAuthRouter from "./admin-auth";
+import maintenanceRouter from "./maintenance";
+import adminOperationsRouter from "./admin-operations";
+import { requireAdmin } from "../lib/admin-security";
 
 const router: IRouter = Router();
+router.use("/admin-auth", adminAuthRouter);
+// Gate entire namespaces, including endpoints introduced in future modules.
+router.use("/admin", requireAdmin);
+router.use("/dashboard", requireAdmin);
+router.use(adminOperationsRouter);
+router.use(maintenanceRouter);
 
 router.use(healthRouter);
 router.use(categoriesRouter);

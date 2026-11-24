@@ -1,0 +1,175 @@
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { ExternalLink, RefreshCw } from "lucide-react";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { useToast } from "@/hooks/use-toast";
+import { useI18n } from "@/lib/i18n";
+import { useL } from "@/lib/l";
+import { adminFetch } from "@/lib/admin-auth";
+
+type MaintenanceStatus = "new" | "in_progress" | "closed";
+type MaintenanceRow = { id: number; service: string; name: string; email: string; phone: string; message: string; status: MaintenanceStatus; createdAt: string };
+type AuditRow = { id: number; adminSlot: string; action: string; resource: string; outcome: string; createdAt: string };
+type ErpInfo = { connected: boolean; mode: string; docsUrl: string; version: string; ownership: Record<string, unknown>; liveWritesEnabled: boolean };
+
+const MKEY = ["/api/admin/maintenance"] as const;
+const AKEY = ["/api/admin/audit"] as const;
+const EKEY = ["/api/admin/erp"] as const;
+
+function Head({ title, lead, onRefresh }: { title: string; lead: string; onRefresh?: () => void }) {
+  const L = useL();
+  return (
+    <div className="flex flex-wrap items-end justify-between gap-3">
+      <div>
+        <h1 className="font-display text-2xl font-bold">{title}</h1>
+        <p className="text-sm text-muted-foreground mt-1 max-w-2xl">{lead}</p>
+      </div>
+      {onRefresh && <Button variant="outline" size="sm" onClick={onRefresh} data-testid="button-refresh"><RefreshCw className="h-4 w-4 me-2" />{L("تحديث", "Refresh")}</Button>}
+    </div>
+  );
+}
+
+function Failed({ onRetry }: { onRetry: () => void }) {
+  const L = useL();
+  return (
+    <div className="rounded-xl border border-destructive/30 bg-destructive/5 p-5 text-sm" role="alert" data-testid="status-error">
+      {L("تعذر تحميل البيانات.", "Could not load data.")}{" "}
+      <button className="underline font-medium" onClick={onRetry}>{L("إعادة المحاولة", "Retry")}</button>
+    </div>
+  );
+}
+
+const fmtDate = (s: string, lang: string) => {
+  const d = new Date(s);
+  return isNaN(d.getTime()) ? s : d.toLocaleString(lang === "ar" ? "ar-SA" : "en-GB");
+};
+
+export function AdminMaintenance() {
+  const L = useL();
+  const { lang } = useI18n();
+  const qc = useQueryClient();
+  const { toast } = useToast();
+  const q = useQuery({ queryKey: MKEY, queryFn: () => adminFetch<MaintenanceRow[]>("/api/admin/maintenance") });
+  const m = useMutation({
+    mutationFn: ({ id, status }: { id: number; status: MaintenanceStatus }) =>
+      adminFetch<MaintenanceRow>(`/api/admin/maintenance/${id}`, { method: "PATCH", body: JSON.stringify({ status }) }),
+    onSuccess: (row, vars) => {
+      qc.setQueryData<MaintenanceRow[]>(MKEY, (old) => old?.map((r) => (r.id === vars.id ? { ...r, ...(row && typeof row === "object" ? row : {}), status: vars.status } : r)));
+      toast({ title: L("تم تحديث الحالة", "Status updated") });
+    },
+    onError: () => toast({ title: L("تعذر تحديث الحالة", "Could not update status"), variant: "destructive" }),
+  });
+  const statusLabel = (s: MaintenanceStatus) => ({ new: L("جديد", "New"), in_progress: L("قيد التنفيذ", "In progress"), closed: L("مغلق", "Closed") })[s];
+  const serviceLabel = (s: string) => (s === "candela-gentle" ? "Candela Gentle" : s === "lutronic-spectra" ? "Lutronic Spectra" : s);
+
+  return (
+    <div className="space-y-6">
+      <Head title={L("طلبات الصيانة", "Maintenance requests")} lead={L("الطلبات الواردة من صفحة الصيانة العامة.", "Requests submitted from the public maintenance page.")} onRefresh={() => q.refetch()} />
+      {q.isLoading ? <Skeleton className="h-64 rounded-xl" /> : q.isError ? <Failed onRetry={() => q.refetch()} /> : !q.data?.length ? (
+        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground" data-testid="status-maintenance-empty">{L("لا توجد طلبات صيانة بعد.", "No maintenance requests yet.")}</p>
+      ) : (
+        <div className="grid gap-3">
+          {q.data.map((r) => (
+            <div key={r.id} className="rounded-xl border bg-card p-4 grid gap-3 md:grid-cols-[1fr_auto]" data-testid={`row-maintenance-${r.id}`}>
+              <div className="min-w-0">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <span className="font-mono" dir="ltr">#{r.id}</span>
+                  <span className="rounded-full bg-secondary px-2 py-0.5 font-medium text-primary">{serviceLabel(r.service)}</span>
+                  <span>{fmtDate(r.createdAt, lang)}</span>
+                </div>
+                <p className="mt-2 font-semibold">{r.name}</p>
+                <p className="text-sm text-muted-foreground break-all" dir="ltr">{r.email} · {r.phone}</p>
+                <p className="mt-2 text-sm whitespace-pre-line">{r.message}</p>
+              </div>
+              <Select value={r.status} onValueChange={(v) => m.mutate({ id: r.id, status: v as MaintenanceStatus })} disabled={m.isPending}>
+                <SelectTrigger className="w-full md:w-40" data-testid={`select-maintenance-status-${r.id}`}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {(["new", "in_progress", "closed"] as const).map((s) => <SelectItem key={s} value={s}>{statusLabel(s)}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AdminAudit() {
+  const L = useL();
+  const { lang } = useI18n();
+  const q = useQuery({ queryKey: AKEY, queryFn: () => adminFetch<AuditRow[]>("/api/admin/audit") });
+  return (
+    <div className="space-y-6">
+      <Head title={L("سجل التدقيق", "Audit log")} lead={L("آخر 200 إجراء إداري مسجل على الخادم. للقراءة فقط.", "The latest 200 admin actions recorded by the server. Read-only.")} onRefresh={() => q.refetch()} />
+      {q.isLoading ? <Skeleton className="h-64 rounded-xl" /> : q.isError ? <Failed onRetry={() => q.refetch()} /> : !q.data?.length ? (
+        <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground" data-testid="status-audit-empty">{L("لا توجد إدخالات بعد.", "No entries yet.")}</p>
+      ) : (
+        <div className="overflow-x-auto rounded-xl border bg-card">
+          <table className="w-full text-sm">
+            <thead className="bg-muted/50 text-muted-foreground">
+              <tr>{[L("الوقت", "Time"), L("المشرف", "Admin"), L("الإجراء", "Action"), L("المورد", "Resource"), L("النتيجة", "Outcome")].map((h) => <th key={h} className="px-3 py-2 text-start font-medium whitespace-nowrap">{h}</th>)}</tr>
+            </thead>
+            <tbody>
+              {q.data.map((r) => (
+                <tr key={r.id} className="border-t" data-testid={`row-audit-${r.id}`}>
+                  <td className="px-3 py-2 whitespace-nowrap">{fmtDate(r.createdAt, lang)}</td>
+                  <td className="px-3 py-2 font-mono" dir="ltr">{r.adminSlot}</td>
+                  <td className="px-3 py-2 font-mono" dir="ltr">{r.action}</td>
+                  <td className="px-3 py-2 font-mono break-all" dir="ltr">{r.resource}</td>
+                  <td className="px-3 py-2"><span className={`rounded-full px-2 py-0.5 text-xs font-medium ${/success|ok/i.test(r.outcome) ? "bg-secondary text-primary" : "bg-destructive/10 text-destructive"}`}>{r.outcome}</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </div>
+  );
+}
+
+export function AdminErp() {
+  const L = useL();
+  const q = useQuery({ queryKey: EKEY, queryFn: () => adminFetch<ErpInfo>("/api/admin/erp") });
+  const d = q.data;
+  return (
+    <div className="space-y-6">
+      <Head title={L("ربط SmartERP", "SmartERP link")} lead={L("حالة الربط كما يبلّغ عنها الخادم. لا توجد إعدادات قابلة للحفظ من هذه الصفحة.", "Integration state as reported by the server. Nothing on this page saves configuration.")} onRefresh={() => q.refetch()} />
+      {q.isLoading ? <Skeleton className="h-48 rounded-xl" /> : q.isError || !d ? <Failed onRetry={() => q.refetch()} /> : (
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-xl border bg-card p-5 space-y-3" data-testid="panel-erp-status">
+            <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+              <dt className="text-muted-foreground">{L("الحالة", "Status")}</dt>
+              <dd className={d.connected ? "text-primary font-semibold" : "text-amber-700 font-semibold"}>{d.connected ? L("متصل", "Connected") : L("غير متصل", "Not connected")}</dd>
+              <dt className="text-muted-foreground">{L("الوضع", "Mode")}</dt>
+              <dd className="font-mono" dir="ltr">{d.mode}</dd>
+              <dt className="text-muted-foreground">{L("الإصدار", "Version")}</dt>
+              <dd className="font-mono" dir="ltr">{d.version}</dd>
+              <dt className="text-muted-foreground">{L("الكتابة المباشرة", "Live writes")}</dt>
+              <dd>{d.liveWritesEnabled ? L("مفعلة", "Enabled") : L("معطلة", "Disabled")}</dd>
+            </dl>
+            {/^https:\/\//.test(d.docsUrl) && (
+              <a href={d.docsUrl} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline" data-testid="link-erp-docs">{L("وثائق API", "API docs")}<ExternalLink className="h-3.5 w-3.5" /></a>
+            )}
+          </div>
+          <div className="rounded-xl border bg-card p-5" data-testid="panel-erp-ownership">
+            <p className="text-sm font-semibold mb-3">{L("ملكية البيانات", "Data ownership")}</p>
+            {Object.keys(d.ownership ?? {}).length === 0 ? (
+              <p className="text-sm text-muted-foreground">{L("غير محدد", "Not specified")}</p>
+            ) : (
+              <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+                {Object.entries(d.ownership).map(([k, v]) => (
+                  <div key={k} className="contents">
+                    <dt className="font-mono text-muted-foreground" dir="ltr">{k}</dt>
+                    <dd className="break-words">{typeof v === "string" || typeof v === "number" || typeof v === "boolean" ? String(v) : JSON.stringify(v)}</dd>
+                  </div>
+                ))}
+              </dl>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}

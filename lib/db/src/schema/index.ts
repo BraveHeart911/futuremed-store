@@ -6,3 +6,6 @@ export * from "./orders";
 export * from "./quotes";
 export * from "./offers";
 export * from "./admin-tasks";
+export * from "./admin-security";
+export * from "./maintenance";
+export * from "./compatibility";

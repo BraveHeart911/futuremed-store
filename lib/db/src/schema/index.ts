@@ -1,6 +1,7 @@
 export * from "./categories";
 export * from "./products";
 export * from "./product-media";
+export * from "./product-variants";
 export * from "./carts";
 export * from "./orders";
 export * from "./quotes";

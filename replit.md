@@ -62,6 +62,7 @@ An official B2B e-commerce platform for Future Med Company (FMC), a Saudi Arabia
 ## Gotchas
 
 - After schema changes: run `pnpm --filter @workspace/db run push` then restart the API server
+- Supplier (Smart Life) data: pack sizes live in `product_variants` (parent price/barcode stay NULL); every source row decision (applied, needs owner confirmation, no match, excluded) is recorded in the Admin-only `catalog_source_mappings` table. Re-runnable import: `scripts/smart-life-variants-development.sql` then `scripts/smart-life-import-development.sql` (Development only). Price VAT inclusion stays `unspecified` until the owner confirms.
 - After OpenAPI spec changes: run `pnpm --filter @workspace/api-spec run codegen` before editing routes or frontend
 - Moyasar requires `VITE_MOYASAR_PUBLISHABLE_KEY` env var — set a real key for live payments
 - The `@workspace/db` lib must be rebuilt (`pnpm run typecheck:libs`) when schema files change before the API server can see new exports

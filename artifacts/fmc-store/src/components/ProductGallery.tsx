@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useState } from "react";
-import { ChevronLeft, ChevronRight, Expand, Package, X } from "lucide-react";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { ChevronLeft, ChevronRight, Expand, Package, X, ZoomIn, ZoomOut } from "lucide-react";
 import type { Product } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
@@ -21,8 +21,25 @@ export function ProductGallery({ product, name }: { product: Product; name: stri
   const images = useMemo(() => galleryImages(product, name), [product, name]);
   const [idx, setIdx] = useState(0);
   const [open, setOpen] = useState(false);
+  const [zoom, setZoom] = useState(false);
+  const [origin, setOrigin] = useState("50% 50%");
+  const touch = useRef<{ x: number; y: number } | null>(null);
 
   useEffect(() => setIdx(0), [product.id]);
+  useEffect(() => setZoom(false), [idx, open]);
+
+  /** Horizontal swipe: in RTL a swipe toward the start edge (right) still means "next". */
+  const swipe = {
+    onTouchStart: (e: React.TouchEvent) => { touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY }; },
+    onTouchEnd: (e: React.TouchEvent) => {
+      const s0 = touch.current; touch.current = null;
+      if (!s0 || images.length < 2 || zoom) return;
+      const dx = e.changedTouches[0].clientX - s0.x, dy = e.changedTouches[0].clientY - s0.y;
+      if (Math.abs(dx) < 40 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      const towardLeft = dx < 0;
+      go(towardLeft === (dir !== "rtl") ? 1 : -1);
+    },
+  };
 
   const go = (d: number) => setIdx((i) => (i + d + images.length) % images.length);
   const Prev = dir === "rtl" ? ChevronRight : ChevronLeft;
@@ -49,15 +66,15 @@ export function ProductGallery({ product, name }: { product: Product; name: stri
   const cur = images[idx];
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative aspect-square overflow-hidden rounded-3xl border bg-[hsl(140_20%_97%)]">
+      <div className="relative aspect-square overflow-hidden rounded-3xl border bg-[hsl(140_20%_97%)] touch-pan-y" {...swipe} data-testid="gallery-main">
         <button type="button" onClick={() => setOpen(true)} className="h-full w-full cursor-zoom-in" aria-label={L("تكبير الصورة", "Enlarge image")} data-testid="button-open-lightbox">
           <img src={cur.url} alt={cur.alt} loading="lazy" className="h-full w-full object-contain p-6 sm:p-10" />
         </button>
         <span className="pointer-events-none absolute top-3 end-3 grid h-9 w-9 place-items-center rounded-full bg-background/90 border text-primary"><Expand className="h-4 w-4" /></span>
         {images.length > 1 && (
           <>
-            <button type="button" onClick={() => go(-1)} aria-label={L("السابق", "Previous")} className="absolute top-1/2 start-3 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full border bg-background/90 hover:bg-background" data-testid="button-gallery-prev"><Prev className="h-5 w-5" /></button>
-            <button type="button" onClick={() => go(1)} aria-label={L("التالي", "Next")} className="absolute top-1/2 end-3 -translate-y-1/2 grid h-10 w-10 place-items-center rounded-full border bg-background/90 hover:bg-background" data-testid="button-gallery-next"><Next className="h-5 w-5" /></button>
+            <button type="button" onClick={() => go(-1)} aria-label={L("السابق", "Previous")} className="absolute top-1/2 start-3 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full border bg-background/90 hover:bg-background" data-testid="button-gallery-prev"><Prev className="h-5 w-5" /></button>
+            <button type="button" onClick={() => go(1)} aria-label={L("التالي", "Next")} className="absolute top-1/2 end-3 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full border bg-background/90 hover:bg-background" data-testid="button-gallery-next"><Next className="h-5 w-5" /></button>
             <span className="absolute bottom-3 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 rounded-full bg-background/90 border px-2.5 py-0.5 font-mono text-xs" dir="ltr">{idx + 1} / {images.length}</span>
           </>
         )}
@@ -77,9 +94,13 @@ export function ProductGallery({ product, name }: { product: Product; name: stri
         <DialogContent className="max-w-[min(96vw,1100px)] w-full p-0 bg-background border-0 overflow-hidden [&>button]:hidden">
           <DialogTitle className="sr-only">{name}</DialogTitle>
           <DialogDescription className="sr-only">{L(`صورة ${idx + 1} من ${images.length}`, `Image ${idx + 1} of ${images.length}`)}</DialogDescription>
-          <div className="relative h-[80dvh] bg-[hsl(140_20%_97%)]">
-            <img src={cur.url} alt={cur.alt} className="h-full w-full object-contain p-4" />
-            <button type="button" onClick={() => setOpen(false)} aria-label={L("إغلاق", "Close")} className="absolute top-3 end-3 grid h-10 w-10 place-items-center rounded-full border bg-background" data-testid="button-close-lightbox"><X className="h-5 w-5" /></button>
+          <div className="relative h-[80dvh] overflow-hidden bg-[hsl(140_20%_97%)] touch-pan-y" {...swipe}>
+            <img src={cur.url} alt={cur.alt} data-testid="img-lightbox"
+              onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setOrigin(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`); setZoom((z) => !z); }}
+              style={{ transformOrigin: origin }}
+              className={`h-full w-full object-contain p-4 transition-transform duration-300 ${zoom ? "scale-[2.2] cursor-zoom-out" : "cursor-zoom-in"}`} />
+            <button type="button" onClick={() => setZoom((z) => !z)} aria-pressed={zoom} aria-label={zoom ? L("تصغير", "Zoom out") : L("تكبير", "Zoom in")} className="absolute bottom-3 end-3 grid h-11 w-11 place-items-center rounded-full border bg-background" data-testid="button-lightbox-zoom">{zoom ? <ZoomOut className="h-5 w-5" /> : <ZoomIn className="h-5 w-5" />}</button>
+            <button type="button" onClick={() => setOpen(false)} aria-label={L("إغلاق", "Close")} className="absolute top-3 end-3 z-10 grid h-11 w-11 place-items-center rounded-full border bg-background" data-testid="button-close-lightbox"><X className="h-5 w-5" /></button>
             {images.length > 1 && (
               <>
                 <button type="button" onClick={() => go(-1)} aria-label={L("السابق", "Previous")} className="absolute top-1/2 start-3 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full border bg-background"><Prev className="h-5 w-5" /></button>

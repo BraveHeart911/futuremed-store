@@ -93,6 +93,22 @@ export interface Category {
   productCount?: number;
 }
 
+export type ProductPriceTaxInclusion = typeof ProductPriceTaxInclusion[keyof typeof ProductPriceTaxInclusion];
+
+
+export const ProductPriceTaxInclusion = {
+  unspecified: 'unspecified',
+  inclusive: 'inclusive',
+  exclusive: 'exclusive',
+} as const;
+
+export type ProductCompatibleDevicesItem = {
+  manufacturerEn: string;
+  manufacturerAr: string;
+  modelEn: string;
+  modelAr: string;
+};
+
 export type ProductMediaType = typeof ProductMediaType[keyof typeof ProductMediaType];
 
 
@@ -136,6 +152,10 @@ export interface ProductVariant {
   /** @nullable */
   salesUnit?: string | null;
   available: boolean;
+  /** @nullable */
+  vatRate?: number | null;
+  /** @nullable */
+  priceWithVat?: number | null;
 }
 
 export interface Product {
@@ -164,6 +184,29 @@ export interface Product {
   media: ProductMedia[];
   /** Purchasable packs. When non-empty a pack must be selected; price is the lowest pack price. Barcodes are never public. */
   variants?: ProductVariant[];
+  /**
+     * VAT rate in percent for a non-pack product; null when not set (checkout then requires setup).
+     * @nullable
+     */
+  vatRate?: number | null;
+  priceTaxInclusion?: ProductPriceTaxInclusion;
+  /**
+     * Server-computed price the customer pays per unit including VAT (same rules as checkout). Null when VAT is unknown or treatment unspecified.
+     * @nullable
+     */
+  priceWithVat?: number | null;
+  /**
+     * Only present when the product identity has no open review.
+     * @nullable
+     */
+  productManufacturer?: string | null;
+  /**
+     * Only present when the product identity has no open review.
+     * @nullable
+     */
+  partNumber?: string | null;
+  /** Verified compatibility only (detail endpoint). Unverified rows are never public. */
+  compatibleDevices?: ProductCompatibleDevicesItem[];
 }
 
 export type AdminProductVariantPriceTaxInclusion = typeof AdminProductVariantPriceTaxInclusion[keyof typeof AdminProductVariantPriceTaxInclusion];

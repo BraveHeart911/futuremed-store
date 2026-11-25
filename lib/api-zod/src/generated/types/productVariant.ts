@@ -18,4 +18,8 @@ export interface ProductVariant {
   /** @nullable */
   salesUnit?: string | null;
   available: boolean;
+  /** @nullable */
+  vatRate?: number | null;
+  /** @nullable */
+  priceWithVat?: number | null;
 }

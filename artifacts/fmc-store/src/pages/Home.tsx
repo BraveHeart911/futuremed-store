@@ -3,7 +3,7 @@ import { ShieldCheck, Wrench, FileText, PackageSearch, ArrowLeft, ArrowRight } f
 import { useListProducts, useListActiveOffers, useListCategories } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HeroSection } from "@/components/home/HeroSection";
-import { CategorySection } from "@/components/home/CategorySection";
+import { CategorySection, SectionHeading } from "@/components/home/CategorySection";
 import { ProductCard } from "@/components/ProductCard";
 import { OfferCard } from "@/pages/Offers";
 import { useI18n } from "@/lib/i18n";
@@ -27,10 +27,10 @@ export default function Home() {
     <div className="flex flex-col">
       <HeroSection />
 
-      <section className="border-b bg-card">
+      <section className="border-b bg-white">
         <div className="mx-auto max-w-7xl px-4 sm:px-6 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x rtl:md:divide-x-reverse">
           {pillars.map((p) => (
-            <div key={p.t} className="flex items-start gap-4 py-6 md:px-6 first:md:ps-0">
+            <div key={p.t} className="flex items-start gap-4 py-5 md:py-7 md:px-6 first:md:ps-0">
               <span className="grid h-11 w-11 shrink-0 place-items-center rounded-xl bg-secondary text-primary"><p.icon className="h-5 w-5" /></span>
               <div>
                 <h3 className="font-display font-semibold">{p.t}</h3>
@@ -44,12 +44,9 @@ export default function Home() {
       <CategorySection categories={categories.data} isLoading={categories.isLoading} />
 
       {(offers.isLoading || (offers.data && offers.data.length > 0)) && (
-        <section className="py-14 md:py-20 bg-secondary/40">
+        <section className="py-10 md:py-16 bg-secondary/40">
           <div className="mx-auto max-w-7xl px-4 sm:px-6">
-            <div className="mb-8 flex items-end justify-between">
-              <div><div className="fm-rule mb-3" /><h2 className="font-display text-2xl md:text-4xl font-bold">{L("العروض الحالية", "Current offers")}</h2></div>
-              <Link href="/offers" className="text-sm font-medium text-primary hover:underline" data-testid="link-all-offers">{L("كل العروض", "All offers")}</Link>
-            </div>
+            <SectionHeading title={L("العروض الحالية", "Current offers")} action={<Link href="/offers" className="text-sm font-medium text-primary hover:underline" data-testid="link-all-offers">{L("كل العروض", "All offers")}</Link>} />
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               {offers.isLoading
                 ? Array.from({ length: 3 }).map((_, i) => <Skeleton key={i} className="h-72 rounded-2xl" />)
@@ -59,16 +56,13 @@ export default function Home() {
         </section>
       )}
 
-      <section className="py-14 md:py-20">
+      <section className="pb-10 md:pb-16">
         <div className="mx-auto max-w-7xl px-4 sm:px-6">
-          <div className="mb-8 flex items-end justify-between">
-            <div><div className="fm-rule mb-3" /><h2 className="font-display text-2xl md:text-4xl font-bold">{L("منتجات مميزة", "Featured products")}</h2></div>
-            <Link href="/shop" className="text-sm font-medium text-primary hover:underline" data-testid="link-shop-all">{L("عرض الكل", "View all")}</Link>
-          </div>
+          <SectionHeading title={L("منتجات مميزة", "Featured products")} action={<Link href="/shop" className="text-sm font-medium text-primary hover:underline" data-testid="link-shop-all">{L("عرض الكل", "View all")}</Link>} />
           {featured.isLoading ? (
             <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="aspect-[3/4] rounded-2xl" />)}</div>
           ) : featured.data && featured.data.length > 0 ? (
-            <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">{featured.data.map((p) => <ProductCard key={p.id} product={p} />)}</div>
+            <div className="grid grid-cols-1 min-[340px]:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-3 sm:gap-4">{featured.data.map((p) => <ProductCard key={p.id} product={p} />)}</div>
           ) : (
             <Link href="/shop" className="flex items-center justify-between rounded-2xl border border-dashed p-6 hover:bg-secondary/50" data-testid="link-empty-featured">
               <span className="flex items-center gap-3 text-muted-foreground"><PackageSearch className="h-5 w-5" />{L("تصفح كامل الكتالوج", "Browse the full catalogue")}</span>

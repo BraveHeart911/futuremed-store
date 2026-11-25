@@ -1,8 +1,6 @@
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import { useGetCart, getGetCartQueryKey, useUpdateCartItem, useRemoveCartItem } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatSAR } from "@/lib/format";
 import { getSessionId } from "@/lib/session";
@@ -12,7 +10,7 @@ import { useI18n } from "@/lib/i18n";
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, ArrowLeft } from "lucide-react";
 
 export default function Cart() {
-  const [, setLocation] = useLocation();
+  
   const sessionId = getSessionId();
   const queryClient = useQueryClient();
   const { lang, dir, t } = useI18n();
@@ -44,16 +42,11 @@ export default function Cart() {
 
   if (isLoading) {
     return (
-      <div className="container mx-auto px-4 py-16 max-w-5xl">
-        <h1 className="text-3xl font-bold mb-8">{t('cart.title')}</h1>
-        <div className="grid md:grid-cols-3 gap-8">
-          <div className="md:col-span-2 space-y-4">
-            <Skeleton className="h-32 w-full" />
-            <Skeleton className="h-32 w-full" />
-          </div>
-          <div className="md:col-span-1">
-            <Skeleton className="h-64 w-full" />
-          </div>
+      <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
+        <h1 className="mb-6 font-display text-2xl font-bold md:text-4xl">{t('cart.title')}</h1>
+        <div className="grid gap-6 lg:grid-cols-[1fr_360px]">
+          <div className="space-y-3"><Skeleton className="h-28 w-full rounded-2xl" /><Skeleton className="h-28 w-full rounded-2xl" /></div>
+          <Skeleton className="h-64 w-full rounded-2xl" />
         </div>
       </div>
     );
@@ -63,104 +56,84 @@ export default function Cart() {
 
   if (isEmpty) {
     return (
-      <div className="container mx-auto px-4 py-24 text-center max-w-md">
-        <div className="bg-secondary/50 w-24 h-24 rounded-full flex items-center justify-center mx-auto mb-6">
-          <ShoppingBag className="w-10 h-10 text-muted-foreground" />
+      <div className="mx-auto max-w-md px-4 py-16 text-center md:py-24" data-testid="status-cart-empty">
+        <div className="mx-auto mb-6 grid h-20 w-20 place-items-center rounded-full bg-secondary text-primary">
+          <ShoppingBag className="h-9 w-9" />
         </div>
-        <h1 className="text-2xl font-bold mb-3">{t('cart.empty')}</h1>
-        <p className="text-muted-foreground mb-8">
+        <h1 className="mb-2 font-display text-2xl font-bold">{t('cart.empty')}</h1>
+        <p className="mb-8 text-muted-foreground">
           {lang === 'ar' ? 'لم تقم بإضافة أي منتجات إلى سلتك بعد.' : "Looks like you haven't added any products to your cart yet."}
         </p>
-        <Link href="/shop">
-          <Button size="lg" className="w-full sm:w-auto">{lang === 'ar' ? 'تصفح المنتجات' : 'Browse Products'}</Button>
+        <Link href="/shop" className="inline-flex h-12 w-full items-center justify-center rounded-xl bg-primary px-8 font-semibold text-primary-foreground hover:bg-primary/90 sm:w-auto">
+          {lang === 'ar' ? 'تصفح المنتجات' : 'Browse Products'}
         </Link>
       </div>
     );
   }
 
   const ArrowIcon = dir === 'rtl' ? ArrowLeft : ArrowRight;
+  const qtyBtn = "grid h-11 w-11 place-items-center text-muted-foreground hover:text-foreground disabled:opacity-40";
 
   return (
-    <div className="container mx-auto px-4 py-12 max-w-6xl">
-      <h1 className="text-3xl font-bold mb-8 text-foreground">{t('cart.title')}</h1>
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
+      <h1 className="mb-6 font-display text-2xl font-bold md:text-4xl">{t('cart.title')} <span className="text-base font-medium text-muted-foreground">({cart.itemCount})</span></h1>
 
-      <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
-        <div className="md:col-span-2">
-          <div className="space-y-4">
-            {cart.items.map((item) => (
-              <Card key={item.id} className="overflow-hidden shadow-sm hover:shadow transition-shadow">
-                <CardContent className="p-0">
-                  <div className="flex flex-col sm:flex-row items-center p-4 gap-4">
-                    <div className="w-24 h-24 bg-white rounded-md border flex items-center justify-center shrink-0">
-                      {item.productImageUrl ? (
-                        <img src={item.productImageUrl} alt={item.productName} className="w-full h-full object-contain p-2" />
-                      ) : (
-                        <PackagePlaceholder />
-                      )}
-                    </div>
-                    
-                    <div className="flex-1 flex flex-col justify-between h-full py-1 text-center sm:text-start w-full">
-                      <div>
-                        <div className="text-xs text-muted-foreground font-mono mb-1" dir="ltr">{item.productSku}</div>
-                        <Link href={`/products/${item.productId}`} className="font-medium text-base hover:text-primary transition-colors line-clamp-2">
-                          {item.productName}
-                        </Link>
-                      </div>
-                      <div className="font-bold text-primary mt-2">{formatSAR(item.price)}</div>
-                    </div>
-
-                    <div className="flex sm:flex-col items-center gap-4 sm:gap-2 shrink-0">
-                      <div className="flex items-center border rounded-md">
-                        <button 
-                          className="p-2 text-muted-foreground hover:text-foreground disabled:opacity-50"
-                          onClick={() => handleUpdateQuantity(item.id, item.quantity - 1)}
-                          disabled={item.quantity <= 1 || isBusy}
-                        >
-                          <Minus className="w-4 h-4" />
-                        </button>
-                        <span className="w-8 text-center font-medium text-sm">{item.quantity}</span>
-                        <button 
-                          className="p-2 text-muted-foreground hover:text-foreground disabled:opacity-50"
-                          onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)}
-                          disabled={isBusy}
-                        >
-                          <Plus className="w-4 h-4" />
-                        </button>
-                      </div>
-                      <button 
-                        className="text-sm text-destructive hover:underline flex items-center gap-1 disabled:opacity-50"
-                        onClick={() => handleRemove(item.id)}
-                        disabled={isBusy}
-                      >
-                        <Trash2 className="w-4 h-4" /> <span className="hidden sm:inline">{t('common.delete')}</span>
-                      </button>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </div>
-
-        <div className="md:col-span-1">
-          <Card className="sticky top-24 bg-card shadow-sm border">
-            <CardContent className="p-6">
-              <h2 className="text-xl font-bold mb-4">{lang === 'ar' ? 'ملخص الطلب' : 'Order Summary'}</h2>
-              
-              <div className="mb-6">
-                {quote.data ? <TotalsSummary quote={quote.data} itemCount={cart.itemCount} /> : quote.isError
-                  ? <p role="alert" className="text-sm text-destructive">{lang === 'ar' ? 'تعذر حساب الإجمالي.' : 'Could not calculate totals.'}</p>
-                  : <Skeleton className="h-32" />}
-              </div>
-
-              <Link href="/checkout">
-                <Button size="lg" className="w-full text-base h-12">
-                  {t('cart.checkout')} <ArrowIcon className="w-5 h-5 ms-2" />
-                </Button>
+      <div className="grid gap-6 lg:grid-cols-[1fr_360px] lg:gap-10">
+        <ul className="space-y-3">
+          {cart.items.map((item) => (
+            <li key={item.id} className="flex gap-3 rounded-2xl border bg-white p-3 sm:gap-4 sm:p-4" data-testid={`row-cart-${item.id}`}>
+              <Link href={`/products/${item.productId}`} className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-[hsl(140_22%_96%)] sm:h-24 sm:w-24" tabIndex={-1} aria-hidden="true">
+                {item.productImageUrl ? (
+                  <img src={item.productImageUrl} alt="" className="h-full w-full object-contain p-2 mix-blend-multiply" />
+                ) : (
+                  <PackagePlaceholder />
+                )}
               </Link>
-            </CardContent>
-          </Card>
-        </div>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <div className="flex items-start justify-between gap-2">
+                  <Link href={`/products/${item.productId}`} className="line-clamp-2 text-sm font-semibold hover:text-primary sm:text-base">{item.productName}</Link>
+                  <button
+                    className="-me-2 -mt-2 grid h-11 w-11 shrink-0 place-items-center rounded-full text-muted-foreground hover:bg-destructive/10 hover:text-destructive disabled:opacity-50"
+                    onClick={() => handleRemove(item.id)}
+                    disabled={isBusy}
+                    aria-label={`${t('common.delete')}: ${item.productName}`}
+                    data-testid={`button-remove-${item.id}`}
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </button>
+                </div>
+                <div className="font-mono text-[11px] text-muted-foreground" dir="ltr" style={{ textAlign: "start" }}>{item.productSku}</div>
+                <div className="mt-auto flex flex-wrap items-end justify-between gap-2 pt-2">
+                  <div className="font-display font-bold text-primary"><bdi dir="ltr">{formatSAR(item.price)}</bdi></div>
+                  <div className="flex items-center rounded-xl border" role="group" aria-label={lang === 'ar' ? 'الكمية' : 'Quantity'}>
+                    <button className={qtyBtn} onClick={() => handleUpdateQuantity(item.id, item.quantity - 1)} disabled={item.quantity <= 1 || isBusy} aria-label={lang === 'ar' ? 'إنقاص الكمية' : 'Decrease quantity'}>
+                      <Minus className="h-4 w-4" />
+                    </button>
+                    <span className="w-8 text-center text-sm font-semibold tabular-nums">{item.quantity}</span>
+                    <button className={qtyBtn} onClick={() => handleUpdateQuantity(item.id, item.quantity + 1)} disabled={isBusy} aria-label={lang === 'ar' ? 'زيادة الكمية' : 'Increase quantity'}>
+                      <Plus className="h-4 w-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+
+        <aside className="h-fit rounded-2xl border bg-white p-5 lg:sticky lg:top-28">
+          <h2 className="mb-4 font-display text-lg font-bold">{lang === 'ar' ? 'ملخص الطلب' : 'Order Summary'}</h2>
+          <div className="mb-5">
+            {quote.data ? <TotalsSummary quote={quote.data} itemCount={cart.itemCount} /> : quote.isError
+              ? <p role="alert" className="text-sm text-destructive">{lang === 'ar' ? 'تعذر حساب الإجمالي.' : 'Could not calculate totals.'}</p>
+              : <Skeleton className="h-32" />}
+          </div>
+          <Link href="/checkout" className="flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/90" data-testid="link-checkout">
+            {t('cart.checkout')} <ArrowIcon className="h-5 w-5" />
+          </Link>
+          <Link href="/shop" className="mt-2 flex h-11 w-full items-center justify-center rounded-xl text-sm font-medium text-primary hover:bg-secondary">
+            {lang === 'ar' ? 'متابعة التسوق' : 'Continue shopping'}
+          </Link>
+        </aside>
       </div>
     </div>
   );

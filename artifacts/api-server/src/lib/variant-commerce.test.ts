@@ -75,3 +75,13 @@ test("ERP preview: field-level errors, exact barcode strings, deterministic idem
   assert.deepEqual(bad.errors.map(e => e.field).sort(), ["mapping", "priceTaxInclusion", "salesUnit"]);
   assert.equal(bad.payload.lines[0].itemBarcode, "04843665");
 });
+
+test("display price incl. VAT uses checkout rules and never guesses", async () => {
+  const { unitPriceWithVat } = await import("./variant-data");
+  assert.equal(unitPriceWithVat("800.00", "15.00", "exclusive"), 920);
+  assert.equal(unitPriceWithVat("750.00", "0.00", "exclusive"), 750);
+  assert.equal(unitPriceWithVat("920.00", "15.00", "inclusive"), 920, "inclusive price already contains VAT");
+  assert.equal(unitPriceWithVat("800.00", null, "exclusive"), null, "unknown rate stays unknown");
+  assert.equal(unitPriceWithVat("800.00", "15.00", "unspecified"), null, "taxable without treatment is not guessed");
+  assert.equal(unitPriceWithVat(null, "15.00", "exclusive"), null);
+});

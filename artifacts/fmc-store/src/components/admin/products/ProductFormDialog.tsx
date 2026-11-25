@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useForm, useFieldArray } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import * as z from "zod";
 import { useQueryClient } from "@tanstack/react-query";
-import { useAdminCreateProduct, useAdminUpdateProduct } from "@workspace/api-client-react";
+import { useAdminCreateProduct, useAdminUpdateProduct, adminUploadProductMedia } from "@workspace/api-client-react";
 import type { AdminProduct, Category, ProductMediaInput, ProductMedia } from "@workspace/api-client-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,16 +13,22 @@ import { Form, FormControl, FormField, FormItem, FormMessage } from "@/component
 import { Label as FormLabel } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
-import { Plus, Trash2, ArrowUp, ArrowDown, Image as ImageIcon, AlertTriangle, Info } from "lucide-react";
+import { Plus, Trash2, ArrowUp, ArrowDown, Image as ImageIcon, AlertTriangle, Info, Upload, RefreshCw, Box } from "lucide-react";
+import { RiyalSymbol } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
 import { getCategoryDisplay } from "@/lib/categories";
 import { invalidateProductData, missingLabel, parseServerError, sortedMedia, type ServerProblem } from "./product-admin-utils";
 
+const ModelViewer = lazy(() => import("@/components/ModelViewer").then((m) => ({ default: m.ModelViewer })));
+const IMAGE_ACCEPT = "image/jpeg,image/png,image/webp";
+const MODEL_ACCEPT = ".glb,model/gltf-binary";
+
 const NONE = "__none__";
 const bundledImagePath = (value: string) =>
   /^\/product-images\/batch-1\/[a-z0-9-]+\.png$/.test(value) ||
-  /^\/product-images\/rebuild\/assets\/[a-z0-9-]+\/\d{2}-(primary|gallery)\.webp$/.test(value);
+  /^\/product-images\/rebuild\/assets\/[a-z0-9-]+\/\d{2}-(primary|gallery)\.webp$/.test(value) ||
+  /^\/api\/media-files\/\d+$/.test(value);
 
 const imageSchema = z.object({
   url: z.string().trim().refine(v => bundledImagePath(v) || z.string().url().safeParse(v).success, "URL"),
@@ -112,7 +118,15 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
   const [problem, setProblem] = useState<ServerProblem | null>(null);
   const createM = useAdminCreateProduct();
   const updateM = useAdminUpdateProduct();
-  const busy = createM.isPending || updateM.isPending;
+  const [latest, setLatest] = useState<AdminProduct | null>(null);
+  const [modelRemoved, setModelRemoved] = useState(false);
+  const [modelPublication, setModelPublication] = useState<"draft" | "published" | null>(null);
+  const [uploading, setUploading] = useState<string | null>(null);
+  const imageInput = useRef<HTMLInputElement>(null);
+  const modelInput = useRef<HTMLInputElement>(null);
+  const replaceInput = useRef<HTMLInputElement>(null);
+  const replaceIndex = useRef<number | null>(null);
+  const busy = createM.isPending || updateM.isPending || uploading != null;
 
   const form = useForm<Values>({ resolver: zodResolver(schema), defaultValues: empty });
   const { fields, append, remove, move } = useFieldArray({ control: form.control, name: "images" });
@@ -121,11 +135,77 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
     if (open) {
       form.reset(product ? toValues(product) : empty);
       setProblem(null);
+      setLatest(null);
+      setModelRemoved(false);
+      setModelPublication(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open, product?.id]);
 
-  const nonImageMedia: ProductMedia[] = sortedMedia(product?.media).filter((m) => m.type !== "image");
+  const nonImageMedia: ProductMedia[] = sortedMedia((latest ?? product)?.media)
+    .filter((m) => m.type !== "image" && !(modelRemoved && m.type === "model"));
+  const model = nonImageMedia.find((m) => m.type === "model") ?? null;
+
+  /** Upload one file (stored as Draft media, admin-only until published). Returns the server copy of the product. */
+  const upload = async (file: File, kind: "image" | "model"): Promise<AdminProduct | null> => {
+    if (!product) return null;
+    setUploading(kind);
+    try {
+      const saved = await adminUploadProductMedia(product.id, file, { filename: file.name });
+      invalidateProductData(qc);
+      return saved;
+    } catch (e) {
+      toast({ title: ar ? "تعذر رفع الملف" : "Upload failed", description: parseServerError(e).message, variant: "destructive" });
+      return null;
+    } finally {
+      setUploading(null);
+    }
+  };
+
+  const newImageUrls = (saved: AdminProduct) => {
+    const known = new Set(form.getValues("images").map((i) => i.url));
+    return sortedMedia(saved.media).filter((m) => m.type === "image" && !known.has(m.url));
+  };
+
+  const onPickImages = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files ?? []);
+    e.target.value = "";
+    for (const f of files) {
+      if (form.getValues("images").length >= 8) break;
+      const saved = await upload(f, "image");
+      if (!saved) break;
+      setLatest(saved);
+      newImageUrls(saved).forEach((m) => {
+        const rows = form.getValues("images");
+        // the legacy single image may have been copied into the gallery first; keep it as primary
+        append({ url: m.url, primary: rows.length === 0 && m.primary, alt: m.alt ?? "", publication: m.publication === "draft" ? "draft" : "published" });
+      });
+    }
+  };
+
+  const onPickReplace = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    const index = replaceIndex.current;
+    if (!f || index == null) return;
+    const saved = await upload(f, "image");
+    if (!saved) return;
+    setLatest(saved);
+    const fresh = newImageUrls(saved).find((m) => m.url.startsWith("/api/media-files/"));
+    if (fresh) {
+      form.setValue(`images.${index}.url`, fresh.url, { shouldDirty: true });
+      form.setValue(`images.${index}.publication`, "draft", { shouldDirty: true });
+      toast({ title: ar ? "استُبدلت الصورة — احفظ لتثبيت التغيير" : "Image replaced — save to keep the change" });
+    }
+  };
+
+  const onPickModel = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const f = e.target.files?.[0];
+    e.target.value = "";
+    if (!f) return;
+    const saved = await upload(f, "model");
+    if (saved) { setLatest(saved); setModelRemoved(false); toast({ title: ar ? "تم رفع النموذج (مسودة)" : "Model uploaded (draft)" }); }
+  };
   const legacyNoBilingual = !!product && (!product.nameAr || !product.nameEn);
 
   const submit = (preview: boolean) => (v: Values) => {
@@ -135,7 +215,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
     }));
     if (imgs.length && !imgs.some((m) => m.primary)) imgs[0].primary = true;
     const others: ProductMediaInput[] = nonImageMedia.map((m, i) => ({
-      type: m.type, url: m.url, primary: false, alt: m.alt ?? null, poster: m.poster ?? null, publication: m.publication, order: imgs.length + i,
+      type: m.type, url: m.url, primary: false, alt: m.alt ?? null, poster: m.poster ?? null, publication: m.type === "model" && modelPublication ? modelPublication : m.publication, order: imgs.length + i,
     }));
     const data = {
       nameAr: v.nameAr.trim(),
@@ -186,7 +266,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[680px] max-h-[90vh] overflow-y-auto">
+      <DialogContent className="w-[calc(100vw-1rem)] max-w-[calc(100vw-1rem)] sm:max-w-[680px] max-h-[90vh] overflow-y-auto overflow-x-hidden">
         <DialogHeader>
           <DialogTitle>
             {product ? t("common.edit") : ar ? "منتج جديد (مسودة)" : "New product (draft)"}
@@ -312,7 +392,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
                   </FormItem>
                 )} />
                 <FormItem>
-                  <FormLabel>{ar ? "السعر (ريال)" : "Price (SAR)"}</FormLabel>
+                  <FormLabel className="inline-flex items-center gap-1">{ar ? "السعر قبل الضريبة" : "Price excl. VAT"} (<RiyalSymbol />)</FormLabel>
                   <Input dir="ltr" inputMode="decimal" {...form.register("price")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-price" />
                   <Msg name="price" />
                 </FormItem>
@@ -352,26 +432,41 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
               )} />
             </section>
 
-            <section className="border rounded-md p-4 bg-secondary/10 space-y-4">
-              <div className="flex items-center justify-between gap-2">
+            <section className="min-w-0 border rounded-md p-3 sm:p-4 bg-secondary/10 space-y-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
                 <h3 className="font-semibold flex items-center gap-2"><ImageIcon className="w-4 h-4" /> {ar ? "معرض الصور" : "Image gallery"} <span className="text-xs text-muted-foreground font-normal">{fields.length}/8</span></h3>
-                <Button type="button" variant="outline" size="sm" disabled={fields.length >= 8}
-                  onClick={() => append({ url: "", primary: fields.length === 0, alt: "", publication: "published" })} data-testid="button-add-image">
-                  <Plus className="w-4 h-4 me-2" /> {ar ? "إضافة رابط صورة" : "Add image URL"}
-                </Button>
+                <div className="flex flex-wrap gap-2">
+                  <Button type="button" size="sm" disabled={!product || fields.length >= 8 || uploading != null}
+                    onClick={() => imageInput.current?.click()} data-testid="button-upload-image">
+                    <Upload className="w-4 h-4 me-2" /> {uploading === "image" ? (ar ? "جارٍ الرفع…" : "Uploading…") : ar ? "رفع صور" : "Upload images"}
+                  </Button>
+                  <Button type="button" variant="outline" size="sm" disabled={fields.length >= 8}
+                    onClick={() => append({ url: "", primary: fields.length === 0, alt: "", publication: "published" })} data-testid="button-add-image">
+                    <Plus className="w-4 h-4 me-2" /> {ar ? "رابط صورة" : "Image URL"}
+                  </Button>
+                </div>
+                <input ref={imageInput} type="file" accept={IMAGE_ACCEPT} multiple hidden onChange={onPickImages} data-testid="input-upload-image" />
+                <input ref={replaceInput} type="file" accept={IMAGE_ACCEPT} hidden onChange={onPickReplace} data-testid="input-replace-image" />
               </div>
               <p className="text-xs text-muted-foreground">
-                {ar
-                  ? "الصور عبر روابط فقط. لا يوجد تخزين ملفات دائم مهيأ؛ رفع الملفات يتطلب قراراً منفصلاً بشأن التخزين."
-                  : "Images are URL-only. No persistent file storage is configured; uploads require a separate storage decision."}
+                {!product
+                  ? (ar ? "احفظ المسودة أولًا ثم افتحها لرفع الصور والنموذج ثلاثي الأبعاد." : "Save the draft first, then reopen it to upload images and a 3D model.")
+                  : ar
+                    ? "JPEG/PNG/WebP حتى 8MB. الملفات المرفوعة تبقى مسودة ولا تظهر للعامة حتى تنشرها مع المنتج. الترتيب والصورة الرئيسية والحذف تُحفظ عند الضغط على حفظ."
+                    : "JPEG/PNG/WebP up to 8 MB. Uploaded files stay draft and are never public until published with the product. Order, primary and removals apply when you save."}
               </p>
               {fields.length === 0 ? (
                 <p className="text-sm text-muted-foreground text-center py-3" data-testid="text-no-images">{ar ? "لا توجد صور في المعرض" : "No gallery images"}</p>
               ) : (
                 <div className="space-y-3">
                   {fields.map((f, index) => (
-                    <div key={f.id} className="flex flex-col sm:flex-row gap-3 p-3 border bg-card rounded-md">
-                      <div className="flex-1 space-y-2">
+                    <div key={f.id} className="flex min-w-0 flex-col sm:flex-row gap-3 p-3 border bg-card rounded-md" data-testid={`row-image-${index}`}>
+                      <div className="h-20 w-20 shrink-0 overflow-hidden rounded border bg-white">
+                        {form.watch(`images.${index}.url`) ? (
+                          <img src={form.watch(`images.${index}.url`)} alt="" className="h-full w-full object-contain" loading="lazy" data-testid={`img-preview-${index}`} />
+                        ) : <span className="grid h-full place-items-center text-[10px] text-muted-foreground">{ar ? "لا معاينة" : "No preview"}</span>}
+                      </div>
+                      <div className="min-w-0 flex-1 space-y-2">
                         <FormField control={form.control} name={`images.${index}.url`} render={({ field }) => (
                           <FormItem>
                             <FormLabel className="text-xs">URL #{index + 1}</FormLabel>
@@ -386,7 +481,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
                           </FormItem>
                         )} />
                       </div>
-                      <div className="flex sm:flex-col gap-2 items-center sm:items-stretch shrink-0">
+                      <div className="flex flex-wrap sm:flex-col gap-2 items-center sm:items-stretch shrink-0">
                         <FormField control={form.control} name={`images.${index}.primary`} render={({ field }) => (
                           <FormItem className="flex items-center gap-2 space-y-0">
                             <FormControl>
@@ -410,6 +505,8 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
                         <div className="flex gap-1">
                           <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={index === 0} onClick={() => move(index, index - 1)}><ArrowUp className="w-4 h-4" /></Button>
                           <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={index === fields.length - 1} onClick={() => move(index, index + 1)}><ArrowDown className="w-4 h-4" /></Button>
+                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={!product || uploading != null} title={ar ? "استبدال" : "Replace"} aria-label={ar ? "استبدال الصورة" : "Replace image"}
+                            onClick={() => { replaceIndex.current = index; replaceInput.current?.click(); }} data-testid={`button-replace-image-${index}`}><RefreshCw className="w-4 h-4" /></Button>
                           <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => remove(index)} data-testid={`button-remove-image-${index}`}><Trash2 className="w-4 h-4" /></Button>
                         </div>
                       </div>
@@ -417,11 +514,41 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
                   ))}
                 </div>
               )}
-              {nonImageMedia.length > 0 && (
-                <div className="rounded border border-dashed p-2 text-xs text-muted-foreground" data-testid="text-non-image-media">
-                  {ar ? `${nonImageMedia.length} وسائط غير صورية (360/نموذج) محفوظة كما هي وتُرسل بعد الصور.` : `${nonImageMedia.length} non-image media item(s) (360/model) are preserved unchanged and kept after images.`}
+              <div className="rounded-md border bg-card p-3 space-y-2" data-testid="section-model">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="flex items-center gap-2 text-sm font-medium"><Box className="w-4 h-4" />{ar ? "نموذج ثلاثي الأبعاد (اختياري)" : "3D model (optional)"}</p>
+                  <div className="flex gap-2">
+                    <Button type="button" variant="outline" size="sm" disabled={!product || uploading != null} onClick={() => modelInput.current?.click()} data-testid="button-upload-model">
+                      <Upload className="w-4 h-4 me-2" />{uploading === "model" ? (ar ? "جارٍ الرفع…" : "Uploading…") : model ? (ar ? "استبدال GLB" : "Replace GLB") : (ar ? "رفع GLB" : "Upload GLB")}
+                    </Button>
+                    {model && (
+                      <Button type="button" variant="ghost" size="sm" className="text-destructive" onClick={() => setModelRemoved(true)} data-testid="button-remove-model">
+                        <Trash2 className="w-4 h-4 me-1" />{ar ? "إزالة" : "Remove"}
+                      </Button>
+                    )}
+                  </div>
+                  <input ref={modelInput} type="file" accept={MODEL_ACCEPT} hidden onChange={onPickModel} data-testid="input-upload-model" />
                 </div>
-              )}
+                <p className="text-xs text-muted-foreground">{ar ? "ملف GLB مستقل (glTF 2.0) حتى 20MB، بلا روابط خارجية أو ضغط Draco. يظهر للعميل فقط بعد نشره، مع صورة بديلة ثنائية الأبعاد." : "Self-contained GLB (glTF 2.0) up to 20 MB, no external links or Draco compression. Customers see it only once published, with a 2D fallback."}</p>
+                {model && (
+                  <Suspense fallback={<div className="h-56 rounded-xl bg-muted animate-pulse" />}>
+                    <ModelViewer src={model.url} alt={model.alt ?? "3D"} fallback={form.watch("images.0.url") || null} className="h-56 border" />
+                  </Suspense>
+                )}
+                {model && !modelRemoved && (
+                  <label className="flex items-center gap-2 text-xs">
+                    <span>{ar ? "ظهور النموذج" : "Model visibility"}</span>
+                    <Select value={modelPublication ?? (model.publication === "published" ? "published" : "draft")} onValueChange={(v) => setModelPublication(v as "draft" | "published")}>
+                      <SelectTrigger className="h-8 w-40 text-xs" data-testid="select-model-publication"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="draft">{ar ? "مسودة (للمشرفين)" : "Draft (admins)"}</SelectItem>
+                        <SelectItem value="published">{ar ? "منشور مع المنتج" : "Published with product"}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </label>
+                )}
+                {modelRemoved && <p className="text-[11px] text-amber-700" data-testid="text-model-removed">{ar ? "ستُزال عند الحفظ." : "Will be removed when you save."}</p>}
+              </div>
               <FormItem>
                 <FormLabel className="text-xs">{ar ? "رابط الصورة القديم (imageUrl) - منفصل عن المعرض" : "Legacy image URL (imageUrl) - separate from gallery"}</FormLabel>
                 <Input dir="ltr" placeholder="https://..." {...form.register("imageUrl")} data-testid="input-legacy-image-url" />

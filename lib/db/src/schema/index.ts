@@ -11,3 +11,4 @@ export * from "./admin-security";
 export * from "./maintenance";
 export * from "./compatibility";
 export * from "./commerce";
+export * from "./admin-catalog";

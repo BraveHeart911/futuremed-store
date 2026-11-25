@@ -1,4 +1,5 @@
 import type { Product, ProductMedia } from "@workspace/db";
+import { mediaFileIdFromUrl } from "./media-files";
 import { bundledProductImages } from "./bundled-product-images";
 import { effectiveTaxInclusion, variantPublicationMissing, type VariantCommerce } from "./variant-commerce";
 
@@ -49,7 +50,7 @@ export function publicationMissing(
 }
 
 export function isImageUrl(raw: string): boolean {
-  if (bundledProductImages.has(raw)) return true;
+  if (bundledProductImages.has(raw) || mediaFileIdFromUrl(raw) != null) return true;
   try {
     const url = new URL(raw);
     return url.protocol === "https:" && !url.username && !url.password && (!url.port || url.port === "443");

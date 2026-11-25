@@ -27,6 +27,7 @@ import type {
   AdminTask,
   AdminTaskInput,
   AdminTaskUpdate,
+  AdminUploadProductMediaParams,
   Cart,
   CartItemInput,
   CartItemUpdate,
@@ -49,6 +50,8 @@ import type {
   OrderSessionRef,
   OrderStatusUpdate,
   PaymentAvailability,
+  PriceChangeInput,
+  PriceHistoryEntry,
   Product,
   ProductInput,
   ProductUpdate,
@@ -2206,6 +2209,445 @@ export const useAdminUnpublishProduct = <TError = ErrorType<unknown>,
         TContext
       > => {
       return useMutation(getAdminUnpublishProductMutationOptions(options));
+    }
+
+export const getAdminArchiveProductUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/products/${id}/archive`
+}
+
+/**
+ * @summary Archive a product (hidden everywhere publicly; data and history kept)
+ */
+export const adminArchiveProduct = async (id: number, options?: RequestInit): Promise<AdminProduct> => {
+
+  return customFetch<AdminProduct>(getAdminArchiveProductUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAdminArchiveProductMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminArchiveProduct>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminArchiveProduct>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['adminArchiveProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminArchiveProduct>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminArchiveProduct(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminArchiveProductMutationResult = NonNullable<Awaited<ReturnType<typeof adminArchiveProduct>>>
+
+    export type AdminArchiveProductMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Archive a product (hidden everywhere publicly; data and history kept)
+ */
+export const useAdminArchiveProduct = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminArchiveProduct>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminArchiveProduct>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getAdminArchiveProductMutationOptions(options));
+    }
+
+export const getAdminRestoreProductUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/products/${id}/restore`
+}
+
+/**
+ * @summary Restore an archived product as a draft
+ */
+export const adminRestoreProduct = async (id: number, options?: RequestInit): Promise<AdminProduct> => {
+
+  return customFetch<AdminProduct>(getAdminRestoreProductUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+export const getAdminRestoreProductMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRestoreProduct>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminRestoreProduct>>, TError,{id: number}, TContext> => {
+
+const mutationKey = ['adminRestoreProduct'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminRestoreProduct>>, {id: number}> = (props) => {
+          const {id} = props ?? {};
+
+          return  adminRestoreProduct(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminRestoreProductMutationResult = NonNullable<Awaited<ReturnType<typeof adminRestoreProduct>>>
+
+    export type AdminRestoreProductMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Restore an archived product as a draft
+ */
+export const useAdminRestoreProduct = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminRestoreProduct>>, TError,{id: number}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminRestoreProduct>>,
+        TError,
+        {id: number},
+        TContext
+      > => {
+      return useMutation(getAdminRestoreProductMutationOptions(options));
+    }
+
+export const getAdminSetProductPriceUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/products/${id}/price`
+}
+
+/**
+ * @summary Manually set a single-unit product price (VAT-exclusive) with an audit record
+ */
+export const adminSetProductPrice = async (id: number,
+    priceChangeInput: PriceChangeInput, options?: RequestInit): Promise<AdminProduct> => {
+
+  return customFetch<AdminProduct>(getAdminSetProductPriceUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(priceChangeInput)
+  }
+);}
+
+
+
+
+export const getAdminSetProductPriceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSetProductPrice>>, TError,{id: number;data: BodyType<PriceChangeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminSetProductPrice>>, TError,{id: number;data: BodyType<PriceChangeInput>}, TContext> => {
+
+const mutationKey = ['adminSetProductPrice'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminSetProductPrice>>, {id: number;data: BodyType<PriceChangeInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminSetProductPrice(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminSetProductPriceMutationResult = NonNullable<Awaited<ReturnType<typeof adminSetProductPrice>>>
+    export type AdminSetProductPriceMutationBody = BodyType<PriceChangeInput>
+    export type AdminSetProductPriceMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Manually set a single-unit product price (VAT-exclusive) with an audit record
+ */
+export const useAdminSetProductPrice = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSetProductPrice>>, TError,{id: number;data: BodyType<PriceChangeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminSetProductPrice>>,
+        TError,
+        {id: number;data: BodyType<PriceChangeInput>},
+        TContext
+      > => {
+      return useMutation(getAdminSetProductPriceMutationOptions(options));
+    }
+
+export const getAdminSetVariantPriceUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/variants/${id}/price`
+}
+
+/**
+ * @summary Manually set a pack variant price (VAT-exclusive) with an audit record
+ */
+export const adminSetVariantPrice = async (id: number,
+    priceChangeInput: PriceChangeInput, options?: RequestInit): Promise<AdminProduct> => {
+
+  return customFetch<AdminProduct>(getAdminSetVariantPriceUrl(id),
+  {
+    ...options,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', ...options?.headers },
+    body: JSON.stringify(priceChangeInput)
+  }
+);}
+
+
+
+
+export const getAdminSetVariantPriceMutationOptions = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSetVariantPrice>>, TError,{id: number;data: BodyType<PriceChangeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminSetVariantPrice>>, TError,{id: number;data: BodyType<PriceChangeInput>}, TContext> => {
+
+const mutationKey = ['adminSetVariantPrice'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminSetVariantPrice>>, {id: number;data: BodyType<PriceChangeInput>}> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  adminSetVariantPrice(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminSetVariantPriceMutationResult = NonNullable<Awaited<ReturnType<typeof adminSetVariantPrice>>>
+    export type AdminSetVariantPriceMutationBody = BodyType<PriceChangeInput>
+    export type AdminSetVariantPriceMutationError = ErrorType<unknown>
+
+    /**
+ * @summary Manually set a pack variant price (VAT-exclusive) with an audit record
+ */
+export const useAdminSetVariantPrice = <TError = ErrorType<unknown>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminSetVariantPrice>>, TError,{id: number;data: BodyType<PriceChangeInput>}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminSetVariantPrice>>,
+        TError,
+        {id: number;data: BodyType<PriceChangeInput>},
+        TContext
+      > => {
+      return useMutation(getAdminSetVariantPriceMutationOptions(options));
+    }
+
+export const getAdminGetPriceHistoryUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/products/${id}/price-history`
+}
+
+/**
+ * @summary Manual price changes for a product and its variants, newest first
+ */
+export const adminGetPriceHistory = async (id: number, options?: RequestInit): Promise<PriceHistoryEntry[]> => {
+
+  return customFetch<PriceHistoryEntry[]>(getAdminGetPriceHistoryUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetPriceHistoryQueryKey = (id: number,) => {
+    return [
+    `/api/admin/products/${id}/price-history`
+    ] as const;
+    }
+
+
+export const getAdminGetPriceHistoryQueryOptions = <TData = Awaited<ReturnType<typeof adminGetPriceHistory>>, TError = ErrorType<unknown>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetPriceHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetPriceHistoryQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetPriceHistory>>> = ({ signal }) => adminGetPriceHistory(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetPriceHistory>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetPriceHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetPriceHistory>>>
+export type AdminGetPriceHistoryQueryError = ErrorType<unknown>
+
+
+/**
+ * @summary Manual price changes for a product and its variants, newest first
+ */
+
+export function useAdminGetPriceHistory<TData = Awaited<ReturnType<typeof adminGetPriceHistory>>, TError = ErrorType<unknown>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetPriceHistory>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetPriceHistoryQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAdminUploadProductMediaUrl = (id: number,
+    params?: AdminUploadProductMediaParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/products/${id}/media-files?${stringifiedParams}` : `/api/admin/products/${id}/media-files`
+}
+
+/**
+ * @summary Upload one JPG/PNG/WebP image or self-contained GLB model; added as draft media
+ */
+export const adminUploadProductMedia = async (id: number,
+    adminUploadProductMediaBody: Blob,
+    params?: AdminUploadProductMediaParams, options?: RequestInit): Promise<AdminProduct> => {
+
+  return customFetch<AdminProduct>(getAdminUploadProductMediaUrl(id,params),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/octet-stream', ...options?.headers },
+    body: adminUploadProductMediaBody
+  }
+);}
+
+
+
+
+export const getAdminUploadProductMediaMutationOptions = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUploadProductMedia>>, TError,{id: number;data: BodyType<Blob>;params?: AdminUploadProductMediaParams}, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof adminUploadProductMedia>>, TError,{id: number;data: BodyType<Blob>;params?: AdminUploadProductMediaParams}, TContext> => {
+
+const mutationKey = ['adminUploadProductMedia'];
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof adminUploadProductMedia>>, {id: number;data: BodyType<Blob>;params?: AdminUploadProductMediaParams}> = (props) => {
+          const {id,data,params} = props ?? {};
+
+          return  adminUploadProductMedia(id,data,params,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AdminUploadProductMediaMutationResult = NonNullable<Awaited<ReturnType<typeof adminUploadProductMedia>>>
+    export type AdminUploadProductMediaMutationBody = BodyType<Blob>
+    export type AdminUploadProductMediaMutationError = ErrorType<void>
+
+    /**
+ * @summary Upload one JPG/PNG/WebP image or self-contained GLB model; added as draft media
+ */
+export const useAdminUploadProductMedia = <TError = ErrorType<void>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof adminUploadProductMedia>>, TError,{id: number;data: BodyType<Blob>;params?: AdminUploadProductMediaParams}, TContext>, request?: SecondParameter<typeof customFetch>}
+ ): UseMutationResult<
+        Awaited<ReturnType<typeof adminUploadProductMedia>>,
+        TError,
+        {id: number;data: BodyType<Blob>;params?: AdminUploadProductMediaParams},
+        TContext
+      > => {
+      return useMutation(getAdminUploadProductMediaMutationOptions(options));
     }
 
 export const getAdminListOrdersUrl = () => {

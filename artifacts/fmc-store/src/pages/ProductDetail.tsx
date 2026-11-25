@@ -1,6 +1,9 @@
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, lazy, Suspense, useEffect, useState } from "react";
 import { track } from "@/lib/analytics";
-import { ProductGallery } from "@/components/ProductGallery";
+import { ProductGallery, galleryImages } from "@/components/ProductGallery";
+
+// Lazy: the 3D viewer bundle is only downloaded when a product actually has a published GLB model.
+const ModelViewer = lazy(() => import("@/components/ModelViewer").then((m) => ({ default: m.ModelViewer })));
 import { useParams, Link, useLocation } from "wouter";
 import { PackSelector } from "@/components/PackSelector";
 import { useGetProduct, getGetProductQueryKey, useAddToCart, getGetCartQueryKey } from "@workspace/api-client-react";
@@ -98,6 +101,18 @@ export default function ProductDetail() {
       <div className="grid gap-6 md:grid-cols-2 md:gap-10 lg:gap-14">
         <div className="min-w-0">
           {isLoading ? <Skeleton className="aspect-square w-full rounded-3xl" /> : product ? <ProductGallery product={product} name={name} /> : null}
+          {product && (() => {
+            const model = (product.media ?? []).find((m) => m.type === "model" && m.publication === "published");
+            if (!model) return null;
+            return (
+              <section className="mt-4" aria-label={L("عرض ثلاثي الأبعاد", "3D view")} data-testid="section-product-3d">
+                <h2 className="mb-2 text-sm font-semibold">{L("عرض ثلاثي الأبعاد", "3D view")}</h2>
+                <Suspense fallback={<Skeleton className="aspect-square w-full rounded-2xl" />}>
+                  <ModelViewer src={model.url} alt={model.alt || name} fallback={galleryImages(product, name)[0]?.url ?? null} className="aspect-square w-full border" />
+                </Suspense>
+              </section>
+            );
+          })()}
         </div>
 
         <div className="flex min-w-0 flex-col gap-5">

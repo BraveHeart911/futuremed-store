@@ -15,6 +15,7 @@ import adminOperationsRouter from "./admin-operations";
 import commerceRouter from "./commerce";
 import adminCommerceRouter from "./admin-commerce";
 import adminRecordsRouter from "./admin-records";
+import mediaFilesRouter from "./media-files";
 import { requireAdmin } from "../lib/admin-security";
 
 const router: IRouter = Router();
@@ -26,6 +27,7 @@ router.use(adminOperationsRouter);
 router.use(maintenanceRouter);
 
 router.use(healthRouter);
+router.use(mediaFilesRouter);
 router.use(categoriesRouter);
 router.use(productsRouter);
 router.use(cartRouter);

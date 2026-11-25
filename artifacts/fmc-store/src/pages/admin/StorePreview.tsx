@@ -6,7 +6,8 @@ import { useI18n } from "@/lib/i18n";
 import { useL } from "@/lib/l";
 import { getCategoryDisplay } from "@/lib/categories";
 import { HeroSection } from "@/components/home/HeroSection";
-import { CategoryGrid, SectionHeading } from "@/components/home/CategorySection";
+import { CategoryGrid, CategorySection, SectionHeading } from "@/components/home/CategorySection";
+import { QuickServices } from "@/components/home/QuickServices";
 import { ProductGrid, SortSelect, CategoryChips, sortProducts, type SortKey } from "@/pages/Shop";
 import { Price, getPrimaryImageUrl, purchaseState } from "@/components/ProductCard";
 import { ProductGallery } from "@/components/ProductGallery";
@@ -72,12 +73,6 @@ export default function AdminStorePreview() {
     products.forEach((p) => { c[p.categoryId] = (c[p.categoryId] ?? 0) + 1; });
     return c;
   }, [products]);
-  // Admin-only illustration: the primary photo of the first Draft product in each category.
-  const catImages = useMemo(() => {
-    const m: Record<number, string | null> = {};
-    products.forEach((p) => { if (m[p.categoryId] == null) m[p.categoryId] = getPrimaryImageUrl(p) ?? null; });
-    return m;
-  }, [products]);
   const catsWithCount = (categories ?? []).map((c) => ({ ...c, productCount: counts[c.id] ?? 0 }));
   const imageCount = drafts.reduce((n, p) => n + p.media.filter((m) => m.type === "image").length, 0);
   const packCount = drafts.reduce((n, p) => n + (p.variants ?? []).filter((v) => v.active).length, 0);
@@ -130,13 +125,11 @@ export default function AdminStorePreview() {
           {tab === "home" && (
             <div>
               <HeroSection />
-              <section className="py-8 px-4 sm:px-6">
-                <SectionHeading title={L("تصفح الفئات", "Browse categories")} />
-                <CategoryGrid categories={catsWithCount} images={catImages} linkless />
-                <PendingNote />
-              </section>
-              <section className="pb-8 px-4 sm:px-6">
-                <SectionHeading title={L("منتجات مميزة", "Featured products")} />
+              <QuickServices linkless />
+              <CategorySection categories={catsWithCount} linkless />
+              <div className="px-4 sm:px-6"><PendingNote /></div>
+              <section className="py-6 px-4 sm:px-6">
+                <SectionHeading title={L("المنتجات", "Products")} />
                 <ProductGrid products={products.slice(0, 8)} mode={mode} />
               </section>
             </div>
@@ -153,7 +146,7 @@ export default function AdminStorePreview() {
 
           {tab === "categories" && (
             <div className="p-4 sm:p-6">
-              <CategoryGrid categories={catsWithCount} images={catImages} linkless />
+              <CategoryGrid categories={catsWithCount} linkless />
               <PendingNote />
             </div>
           )}
@@ -252,7 +245,7 @@ function PreviewCart({ products }: { products: Product[] }) {
           const img = getPrimaryImageUrl(p);
           return (
             <li key={p.id} className="flex gap-3 rounded-2xl border bg-white p-3">
-              <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-[hsl(140_22%_96%)]">
+              <span className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-[hsl(100_18%_95%)]">
                 {img ? <img src={img} alt="" className="h-full w-full object-contain p-1.5 mix-blend-multiply" /> : <Package className="h-6 w-6 text-muted-foreground/40" />}
               </span>
               <div className="min-w-0 flex-1">

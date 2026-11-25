@@ -7,7 +7,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { useL } from "@/lib/l";
 import { adminFetch } from "@/lib/admin-auth";
-import { formatSAR } from "@/lib/format";
+import { formatSAR, RiyalSymbol } from "@/lib/format";
 
 function Head({ title, lead, onRefresh }: { title: string; lead: string; onRefresh?: () => void }) {
   const L = useL();
@@ -209,7 +209,7 @@ function CouponFields({ form, setForm, codeLocked, products, categories }: { for
       <label className={lbl}>{L("القيمة", "Value")}<Input type="number" min="0.01" step="0.01" {...f("value")} required data-testid="input-coupon-value" /></label>
       <label className={lbl}>{L("البداية", "Starts")}<Input type="datetime-local" {...f("startsAt")} data-testid="input-coupon-starts" /></label>
       <label className={lbl}>{L("النهاية", "Ends")}<Input type="datetime-local" {...f("endsAt")} data-testid="input-coupon-ends" /></label>
-      <label className={lbl}>{L("حد أدنى للطلب (ريال)", "Minimum order (SAR)")}<Input type="number" min="0.01" step="0.01" {...f("minOrderSar")} data-testid="input-coupon-min" /></label>
+      <label className={lbl}><span className="inline-flex items-center gap-1">{L("حد أدنى للطلب", "Minimum order")} (<RiyalSymbol />)</span><Input type="number" min="0.01" step="0.01" {...f("minOrderSar")} data-testid="input-coupon-min" /></label>
       <label className={lbl}>{L("حد الاستخدام الكلي", "Total usage limit")}<Input type="number" min="1" {...f("usageLimit")} data-testid="input-coupon-usage" /></label>
       <label className={lbl}>{L("حد لكل عميل (شركة)", "Per-customer limit (company)")}<Input type="number" min="1" {...f("perCompanyLimit")} data-testid="input-coupon-per-customer" /></label>
       <label className={lbl}>{L("نص الشريط (عربي)", "Banner text (Arabic)")}<Input {...f("bannerAr")} maxLength={200} dir="rtl" data-testid="input-coupon-banner-ar" /></label>
@@ -344,8 +344,8 @@ export function AdminReferrals() {
         const v = draft ?? { rewardSar: String(d.settings.rewardSar), thresholdSar: String(d.settings.thresholdSar) };
         return (<div className="space-y-6">
           <form className="grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-4" onSubmit={e => { e.preventDefault(); save.mutate({ rewardSar: Number(v.rewardSar), thresholdSar: Number(v.thresholdSar), enabled: d.settings.enabled }); }}>
-            <label className="text-sm">{L("المكافأة (ريال)", "Reward (SAR)")}<Input type="number" min="1" value={v.rewardSar} onChange={e => setDraft({ ...v, rewardSar: e.target.value })} /></label>
-            <label className="text-sm">{L("حد الإنفاق (ريال)", "Qualifying spend (SAR)")}<Input type="number" min="1" value={v.thresholdSar} onChange={e => setDraft({ ...v, thresholdSar: e.target.value })} /></label>
+            <label className="text-sm"><span className="inline-flex items-center gap-1">{L("المكافأة", "Reward")} (<RiyalSymbol />)</span><Input type="number" min="1" value={v.rewardSar} onChange={e => setDraft({ ...v, rewardSar: e.target.value })} /></label>
+            <label className="text-sm"><span className="inline-flex items-center gap-1">{L("حد الإنفاق", "Qualifying spend")} (<RiyalSymbol />)</span><Input type="number" min="1" value={v.thresholdSar} onChange={e => setDraft({ ...v, thresholdSar: e.target.value })} /></label>
             <p className="text-sm text-muted-foreground self-end">{L("البرنامج متوقف حتى تفعيل تحقق العملاء.", "Programme is off until customer verification is configured.")}</p>
             <Button type="submit" className="self-end" disabled={save.isPending}>{L("حفظ", "Save")}</Button>
           </form>

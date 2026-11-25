@@ -27,6 +27,10 @@ for (const lang of (process.env.SHOTS_LANGS ?? "ar,en").split(",")) for (const w
     for (const path of PAGES) {
       try { await page.goto(WEB + path, { waitUntil: "load", timeout: 30000 }); await page.waitForLoadState("networkidle", { timeout: 8000 }).catch(() => {}); }
       catch (e) { problems.push(`load failed ${lang} ${width} ${path}: ${(e as Error).message.split("\n")[0]}`); continue; }
+      await page.evaluate(async () => {
+        document.querySelectorAll("img[loading=lazy]").forEach(i => i.setAttribute("loading", "eager"));
+        await Promise.all([...document.images].map(i => i.complete ? null : new Promise(r => { i.onload = i.onerror = r; setTimeout(r, 4000); })));
+      });
       await page.waitForTimeout(500);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
       if (overflow > 1) problems.push(`overflow ${overflow}px ${lang} ${width} ${path}`);

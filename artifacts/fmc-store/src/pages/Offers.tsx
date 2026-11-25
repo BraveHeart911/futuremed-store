@@ -14,7 +14,7 @@ export function OfferCard({ offer }: { offer: Offer }) {
   const ends = offer.endsAt ? new Date(offer.endsAt) : null;
   return (
     <Link href={`/products/${offer.productId}`} data-testid={`card-offer-${offer.id}`} className="group flex h-full flex-col overflow-hidden rounded-2xl border bg-card hover:border-primary/40 hover:shadow-md transition-all">
-      <div className="relative aspect-[4/3] bg-[hsl(140_20%_97%)]">
+      <div className="relative aspect-[4/3] bg-[hsl(100_16%_96.5%)]">
         {offer.imageUrl ? (
           <img src={offer.imageUrl} alt={title} loading="lazy" className="h-full w-full object-contain p-6 transition-transform duration-500 group-hover:scale-[1.04]" />
         ) : (

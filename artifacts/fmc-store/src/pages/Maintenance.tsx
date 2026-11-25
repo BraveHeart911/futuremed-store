@@ -82,7 +82,13 @@ export default function Maintenance() {
                 className={`w-full rounded-2xl border p-4 text-start transition-all ${selected ? "border-primary bg-secondary ring-1 ring-primary" : s.available ? "bg-card hover:border-primary/40" : "bg-muted/50 cursor-not-allowed opacity-80"}`}
               >
                 <div className="flex items-start justify-between gap-3">
-                  <div>
+                  {!s.available && (
+                    // No authorized Clarity II photo has been supplied; a labelled neutral placeholder stands in.
+                    <span className="grid h-14 w-14 shrink-0 place-items-center rounded-xl border border-dashed bg-white text-center text-[9px] leading-tight text-muted-foreground" data-testid="placeholder-clarity-ii-image" role="img" aria-label={L("صورة جهاز Clarity II غير متوفرة بعد", "Clarity II image not yet available")}>
+                      {L("الصورة قريبًا", "Image pending")}
+                    </span>
+                  )}
+                  <div className="min-w-0 flex-1">
                     <p className="font-mono text-xs text-muted-foreground" dir="ltr">{s.brand}</p>
                     <p className="font-display font-semibold mt-0.5">{s.name}</p>
                     <p className="text-xs text-muted-foreground mt-1">{s.detail}</p>

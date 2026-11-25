@@ -113,27 +113,30 @@
   --sidebar: 160 20% 98%;
   --sidebar-foreground: 160 20% 20%;
   --sidebar-border: 160 15% 90%;
-  --sidebar-primary: 155 35% 40%;
+  --sidebar-primary: 110 24% 30%;
   --sidebar-primary-foreground: 0 0% 100%;
-  --sidebar-accent: 155 20% 90%;
-  --sidebar-accent-foreground: 155 35% 30%;
-  --sidebar-ring: 155 35% 40%;
+  --sidebar-accent: 105 20% 91%;
+  --sidebar-accent-foreground: 110 26% 24%;
+  --sidebar-ring: 110 24% 30%;
   --popover: 0 0% 100%;
   --popover-foreground: 160 20% 15%;
   --popover-border: 160 10% 90%;
-  --primary: 155 40% 35%;
+  --primary: 110 24% 30%;
+  /* FMC logo green (#45633E) is the brand primary; deep/mint are its dark band and light accent. */
+  --brand-deep: 120 28% 11%;
+  --brand-mint: 100 30% 78%;
   --primary-foreground: 0 0% 100%;
-  --secondary: 160 20% 96%;
-  --secondary-foreground: 160 20% 25%;
-  --muted: 160 20% 96%;
+  --secondary: 100 18% 95%;
+  --secondary-foreground: 110 22% 22%;
+  --muted: 100 14% 96%;
   --muted-foreground: 160 10% 45%;
-  --accent: 160 20% 96%;
+  --accent: 100 18% 95%;
   --accent-foreground: 160 30% 25%;
   --destructive: 0 84% 60%;
   --destructive-foreground: 0 0% 100%;
   --input: 160 10% 85%;
-  --ring: 155 40% 35%;
-  --chart-1: 155 40% 35%;
+  --ring: 110 24% 30%;
+  --chart-1: 110 24% 30%;
   --chart-2: 155 30% 25%;
   --chart-3: 155 20% 60%;
   --chart-4: 155 15% 70%;
@@ -370,42 +373,44 @@
   }
 }
 
-/* Futuremed clinical green system */
+/* Futuremed clinical green system — primary is the FMC logo green (#45633E, hsl 108 23% 31%). */
 :root {
-  --background: 140 22% 98%;
-  --foreground: 156 42% 11%;
-  --border: 146 18% 88%;
-  --card: 120 20% 99.5%;
-  --card-foreground: 156 42% 11%;
-  --card-border: 146 18% 88%;
-  --popover: 120 20% 99.5%;
-  --popover-foreground: 156 42% 11%;
-  --popover-border: 146 18% 88%;
-  --primary: 153 58% 22%;
-  --primary-foreground: 120 30% 98%;
-  --secondary: 142 30% 94%;
-  --secondary-foreground: 154 45% 18%;
-  --muted: 140 20% 95%;
-  --muted-foreground: 154 10% 40%;
-  --accent: 140 38% 90%;
-  --accent-foreground: 153 58% 20%;
+  --background: 100 14% 98%;
+  --foreground: 115 30% 11%;
+  --border: 100 12% 88%;
+  --card: 90 14% 99.5%;
+  --card-foreground: 115 30% 11%;
+  --card-border: 100 12% 88%;
+  --popover: 90 14% 99.5%;
+  --popover-foreground: 115 30% 11%;
+  --popover-border: 100 12% 88%;
+  --primary: 108 23% 31%;
+  --primary-foreground: 90 30% 98%;
+  --secondary: 100 20% 94%;
+  --secondary-foreground: 110 28% 20%;
+  --muted: 100 14% 95%;
+  --muted-foreground: 110 8% 38%;
+  --accent: 100 24% 90%;
+  --accent-foreground: 108 30% 22%;
   --destructive: 4 70% 46%;
-  --input: 146 16% 84%;
-  --ring: 153 58% 28%;
-  --sidebar: 150 28% 96%;
-  --sidebar-foreground: 156 42% 14%;
-  --sidebar-border: 146 18% 88%;
-  --sidebar-primary: 153 58% 22%;
-  --sidebar-accent: 140 38% 90%;
-  --sidebar-accent-foreground: 153 58% 20%;
-  --sidebar-ring: 153 58% 28%;
+  --input: 100 10% 84%;
+  --ring: 108 23% 36%;
+  --sidebar: 100 16% 96%;
+  --sidebar-foreground: 115 30% 14%;
+  --sidebar-border: 100 12% 88%;
+  --sidebar-primary: 108 23% 31%;
+  --sidebar-accent: 100 24% 90%;
+  --sidebar-accent-foreground: 108 30% 22%;
+  --sidebar-ring: 108 23% 36%;
+  --brand-deep: 115 30% 11%;
+  --brand-mint: 95 32% 78%;
   --app-font-sans: 'IBM Plex Sans Arabic', 'Alexandria', system-ui, sans-serif;
   --app-font-mono: 'IBM Plex Mono', ui-monospace, monospace;
   --font-display: 'Alexandria', 'IBM Plex Sans Arabic', sans-serif;
   --radius: 0.875rem;
-  --shadow-sm: 0 1px 2px hsl(153 40% 15% / 0.06);
-  --shadow-md: 0 6px 20px -8px hsl(153 40% 15% / 0.18);
-  --shadow-lg: 0 14px 36px -14px hsl(153 40% 15% / 0.24);
+  --shadow-sm: 0 1px 2px hsl(110 30% 12% / 0.06);
+  --shadow-md: 0 6px 20px -8px hsl(110 30% 12% / 0.18);
+  --shadow-lg: 0 14px 36px -14px hsl(110 30% 12% / 0.24);
 }
 .font-display { font-family: var(--font-display); letter-spacing: -0.01em; }
 .fm-eyebrow { font-family: var(--app-font-mono); font-size: 0.7rem; letter-spacing: 0.16em; text-transform: uppercase; }

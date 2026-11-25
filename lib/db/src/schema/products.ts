@@ -8,7 +8,7 @@ export const productsTable = pgTable("products", {
   name: text("name").notNull(),
   nameAr: text("name_ar"),
   nameEn: text("name_en"),
-  status: text("status").$type<"draft" | "published">().notNull().default("draft"),
+  status: text("status").$type<"draft" | "published" | "archived">().notNull().default("draft"),
   sku: text("sku").unique(),
   barcode: text("barcode").unique(),
   currency: text("currency"),

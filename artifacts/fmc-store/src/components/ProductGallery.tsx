@@ -57,7 +57,7 @@ export function ProductGallery({ product, name }: { product: Product; name: stri
 
   if (!images.length) {
     return (
-      <div className="grid aspect-square place-items-center rounded-3xl border bg-[hsl(140_20%_97%)] text-muted-foreground" data-testid="status-no-image">
+      <div className="grid aspect-square place-items-center rounded-3xl border bg-[hsl(100_16%_96.5%)] text-muted-foreground" data-testid="status-no-image">
         <div className="flex flex-col items-center gap-3"><Package className="h-14 w-14 opacity-25" /><span className="text-sm">{L("لا توجد صورة منشورة", "No published image")}</span></div>
       </div>
     );
@@ -66,7 +66,7 @@ export function ProductGallery({ product, name }: { product: Product; name: stri
   const cur = images[idx];
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative aspect-square overflow-hidden rounded-3xl border bg-[hsl(140_20%_97%)] touch-pan-y" {...swipe} data-testid="gallery-main">
+      <div className="relative aspect-square overflow-hidden rounded-3xl border bg-[hsl(100_16%_96.5%)] touch-pan-y" {...swipe} data-testid="gallery-main">
         <button type="button" onClick={() => setOpen(true)} className="h-full w-full cursor-zoom-in" aria-label={L("تكبير الصورة", "Enlarge image")} data-testid="button-open-lightbox">
           <img src={cur.url} alt={cur.alt} loading="lazy" className="h-full w-full object-contain p-6 sm:p-10" />
         </button>
@@ -83,7 +83,7 @@ export function ProductGallery({ product, name }: { product: Product; name: stri
         <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1" role="tablist" aria-label={L("صور المنتج", "Product images")}>
           {images.map((im, i) => (
             <button key={im.url + i} type="button" role="tab" aria-selected={i === idx} onClick={() => setIdx(i)} data-testid={`button-thumb-${i}`}
-              className={`h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-[hsl(140_20%_97%)] transition-opacity ${i === idx ? "border-primary" : "border-transparent opacity-60 hover:opacity-100"}`}>
+              className={`h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-[hsl(100_16%_96.5%)] transition-opacity ${i === idx ? "border-primary" : "border-transparent opacity-60 hover:opacity-100"}`}>
               <img src={im.url} alt={im.alt} loading="lazy" className="h-full w-full object-contain p-1.5" />
             </button>
           ))}
@@ -94,7 +94,7 @@ export function ProductGallery({ product, name }: { product: Product; name: stri
         <DialogContent className="max-w-[min(96vw,1100px)] w-full p-0 bg-background border-0 overflow-hidden [&>button]:hidden">
           <DialogTitle className="sr-only">{name}</DialogTitle>
           <DialogDescription className="sr-only">{L(`صورة ${idx + 1} من ${images.length}`, `Image ${idx + 1} of ${images.length}`)}</DialogDescription>
-          <div className="relative h-[80dvh] overflow-hidden bg-[hsl(140_20%_97%)] touch-pan-y" {...swipe}>
+          <div className="relative h-[80dvh] overflow-hidden bg-[hsl(100_16%_96.5%)] touch-pan-y" {...swipe}>
             <img src={cur.url} alt={cur.alt} data-testid="img-lightbox"
               onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setOrigin(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`); setZoom((z) => !z); }}
               style={{ transformOrigin: origin }}

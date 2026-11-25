@@ -3,6 +3,8 @@ import {
   useAdminListProducts,
   useAdminDeleteProduct,
   useAdminUnpublishProduct,
+  useAdminArchiveProduct,
+  useAdminRestoreProduct,
   useListCategories,
 } from "@workspace/api-client-react";
 import type { AdminProduct } from "@workspace/api-client-react";
@@ -11,18 +13,19 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
-import { Plus, Edit, Trash2, Search, Eye, EyeOff } from "lucide-react";
+import { Plus, Edit, Trash2, Search, Eye, EyeOff, Archive, ArchiveRestore, Tag } from "lucide-react";
 import { formatSAR } from "@/lib/format";
 import { useToast } from "@/hooks/use-toast";
 import { useI18n } from "@/lib/i18n";
 import { getCategoryDisplay } from "@/lib/categories";
 import { ProductFormDialog } from "@/components/admin/products/ProductFormDialog";
 import { ProductPreviewDialog } from "@/components/admin/products/ProductPreviewDialog";
+import { PriceDialog } from "@/components/admin/products/PriceDialog";
 import {
   adminPrimaryImage, completeness, displayName, invalidateProductData, missingLabel, parseServerError,
 } from "@/components/admin/products/product-admin-utils";
 
-type Filter = "all" | "draft" | "published";
+type Filter = "all" | "draft" | "published" | "archived";
 
 export default function AdminProducts() {
   const { lang, t, dir } = useI18n();
@@ -37,15 +40,20 @@ export default function AdminProducts() {
   const [previewing, setPreviewing] = useState<AdminProduct | null>(null);
   const [toDelete, setToDelete] = useState<AdminProduct | null>(null);
   const [toUnpublish, setToUnpublish] = useState<AdminProduct | null>(null);
+  const [toArchive, setToArchive] = useState<AdminProduct | null>(null);
+  const [pricing, setPricing] = useState<AdminProduct | null>(null);
   const [brokenThumbs, setBrokenThumbs] = useState<Record<number, boolean>>({});
 
   const { data: products, isLoading, isError, refetch } = useAdminListProducts();
   const { data: categories } = useListCategories();
   const deleteM = useAdminDeleteProduct();
   const unpublishM = useAdminUnpublishProduct();
+  const archiveM = useAdminArchiveProduct();
+  const restoreM = useAdminRestoreProduct();
 
   const counts = useMemo(() => ({
-    all: products?.length ?? 0,
+    all: products?.filter((p) => p.status !== "archived").length ?? 0,
+    archived: products?.filter((p) => p.status === "archived").length ?? 0,
     draft: products?.filter((p) => p.status === "draft").length ?? 0,
     published: products?.filter((p) => p.status === "published").length ?? 0,
   }), [products]);
@@ -53,7 +61,7 @@ export default function AdminProducts() {
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
     return (products ?? []).filter((p) =>
-      (filter === "all" || p.status === filter) &&
+      (filter === "all" ? p.status !== "archived" : p.status === filter) &&
       [p.name, p.nameAr, p.nameEn, p.sku].some((v) => (v ?? "").toLowerCase().includes(q)));
   }, [products, search, filter]);
 
@@ -73,10 +81,26 @@ export default function AdminProducts() {
     });
   };
 
+  const confirmArchive = () => {
+    if (!toArchive) return;
+    archiveM.mutate({ id: toArchive.id }, {
+      onSuccess: () => { invalidateProductData(qc); setToArchive(null); toast({ title: ar ? "تمت الأرشفة" : "Archived" }); },
+      onError: (e) => toast({ title: t("common.error"), description: parseServerError(e).message, variant: "destructive" }),
+    });
+  };
+
+  const restore = (p: AdminProduct) => {
+    restoreM.mutate({ id: p.id }, {
+      onSuccess: () => { invalidateProductData(qc); toast({ title: ar ? "أُعيد كمسودة" : "Restored as draft" }); },
+      onError: (e) => toast({ title: t("common.error"), description: parseServerError(e).message, variant: "destructive" }),
+    });
+  };
+
   const tabs: { key: Filter; label: string }[] = [
     { key: "all", label: ar ? "الكل" : "All" },
     { key: "draft", label: ar ? "مسودات" : "Drafts" },
     { key: "published", label: ar ? "منشورة" : "Published" },
+    { key: "archived", label: ar ? "مؤرشفة" : "Archived" },
   ];
 
   const missingText = <span className="text-amber-700 text-xs italic">{ar ? "غير معروف" : "Unknown"}</span>;
@@ -96,7 +120,7 @@ export default function AdminProducts() {
       </div>
 
       <div className="flex flex-col md:flex-row md:items-center gap-3">
-        <div role="tablist" className="inline-flex rounded-md border bg-card p-1">
+        <div role="tablist" className="inline-flex max-w-full overflow-x-auto rounded-md border bg-card p-1">
           {tabs.map((tb) => (
             <button key={tb.key} role="tab" aria-selected={filter === tb.key} onClick={() => setFilter(tb.key)}
               className={`px-3 py-1.5 text-sm rounded transition-colors ${filter === tb.key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
@@ -137,7 +161,7 @@ export default function AdminProducts() {
               </TableCell></TableRow>
             ) : filtered.length === 0 ? (
               <TableRow><TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
-                {filter === "draft" ? (ar ? "لا توجد مسودات" : "No drafts.") : filter === "published" ? (ar ? "لا توجد منتجات منشورة" : "No published products.") : (ar ? "لا يوجد منتجات" : "No products found.")}
+                {filter === "draft" ? (ar ? "لا توجد مسودات" : "No drafts.") : filter === "published" ? (ar ? "لا توجد منتجات منشورة" : "No published products.") : filter === "archived" ? (ar ? "لا توجد منتجات مؤرشفة" : "No archived products.") : (ar ? "لا يوجد منتجات" : "No products found.")}
               </TableCell></TableRow>
             ) : filtered.map((p) => {
               const img = adminPrimaryImage(p);
@@ -163,6 +187,8 @@ export default function AdminProducts() {
                   <TableCell>
                     {p.status === "published" ? (
                       <span className="rounded-full bg-emerald-100 text-emerald-900 px-2 py-0.5 text-xs font-medium" data-testid={`status-product-${p.id}`}>{ar ? "منشور" : "Published"}</span>
+                    ) : p.status === "archived" ? (
+                      <span className="rounded-full bg-slate-200 text-slate-800 px-2 py-0.5 text-xs font-medium" data-testid={`status-product-${p.id}`}>{ar ? "مؤرشف" : "Archived"}</span>
                     ) : (
                       <span className="rounded-full bg-amber-100 text-amber-900 px-2 py-0.5 text-xs font-medium" data-testid={`status-product-${p.id}`}>{ar ? "مسودة" : "Draft"}</span>
                     )}
@@ -189,7 +215,11 @@ export default function AdminProducts() {
                       : <span className="rounded-full px-2 py-0.5 bg-red-100 text-red-800">{ar ? "غير متوفر" : "No"}</span>}
                   </TableCell>
                   <TableCell className="text-end whitespace-nowrap">
-                    {p.status === "draft" ? (
+                    {p.status === "archived" ? (
+                      <Button variant="ghost" size="sm" disabled={restoreM.isPending} onClick={() => restore(p)} data-testid={`button-restore-${p.id}`}>
+                        <ArchiveRestore className="w-4 h-4 me-1" />{ar ? "استعادة" : "Restore"}
+                      </Button>
+                    ) : p.status === "draft" ? (
                       <Button variant="ghost" size="sm" onClick={() => setPreviewing(p)} data-testid={`button-preview-${p.id}`}>
                         <Eye className="w-4 h-4 me-1" />{ar ? "معاينة ونشر" : "Preview"}
                       </Button>
@@ -199,6 +229,10 @@ export default function AdminProducts() {
                       </Button>
                     )}
                     <Button variant="ghost" size="icon" onClick={() => { setEditing(p); setFormOpen(true); }} data-testid={`button-edit-${p.id}`}><Edit className="w-4 h-4" /></Button>
+                    <Button variant="ghost" size="icon" title={ar ? "السعر" : "Price"} aria-label={ar ? "تعديل السعر" : "Edit price"} onClick={() => setPricing(p)} data-testid={`button-price-${p.id}`}><Tag className="w-4 h-4" /></Button>
+                    {p.status !== "archived" && (
+                      <Button variant="ghost" size="icon" title={ar ? "أرشفة" : "Archive"} aria-label={ar ? "أرشفة" : "Archive"} onClick={() => setToArchive(p)} data-testid={`button-archive-${p.id}`}><Archive className="w-4 h-4" /></Button>
+                    )}
                     <Button variant="ghost" size="icon" className="text-destructive" onClick={() => setToDelete(p)} data-testid={`button-delete-${p.id}`}><Trash2 className="w-4 h-4" /></Button>
                   </TableCell>
                 </TableRow>
@@ -210,6 +244,20 @@ export default function AdminProducts() {
 
       <ProductFormDialog open={formOpen} onOpenChange={setFormOpen} product={editing} categories={categories} onSavedPreview={setPreviewing} />
       <ProductPreviewDialog product={previewing} onClose={() => setPreviewing(null)} />
+      <PriceDialog product={pricing ? (products?.find((x) => x.id === pricing.id) ?? pricing) : null} onClose={() => setPricing(null)} />
+
+      <AlertDialog open={!!toArchive} onOpenChange={(o) => !o && setToArchive(null)}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{ar ? "أرشفة المنتج؟" : "Archive this product?"}</AlertDialogTitle>
+            <AlertDialogDescription>{ar ? "يختفي من المتجر والمعاينة دون حذف بياناته، ويمكن استعادته كمسودة لاحقًا." : "It is hidden from the store and preview without deleting data, and can be restored as a draft later."}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>{t("common.cancel")}</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmArchive} data-testid="button-confirm-archive">{archiveM.isPending ? t("common.loading") : ar ? "أرشفة" : "Archive"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!toDelete} onOpenChange={(o) => !o && setToDelete(null)}>
         <AlertDialogContent>

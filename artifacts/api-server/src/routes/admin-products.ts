@@ -1,7 +1,8 @@
-import { Router } from "express";
-import { and, eq, ne } from "drizzle-orm";
-import { db, productsTable, productMediaTable, categoriesTable } from "@workspace/db";
-import { AdminCreateProductBody, AdminUpdateProductBody } from "@workspace/api-zod";
+import express, { Router } from "express";
+import { and, desc, eq, ne, sql } from "drizzle-orm";
+import { db, productsTable, productMediaTable, categoriesTable, productVariantsTable, priceHistoryTable, mediaFilesTable, superAdminsTable } from "@workspace/db";
+import { AdminCreateProductBody, AdminUpdateProductBody, AdminSetProductPriceBody, AdminSetVariantPriceBody } from "@workspace/api-zod";
+import { MAX_MODEL_BYTES, MEDIA_FILE_PREFIX, MediaFileError, mediaFileUrl, validateUpload } from "../lib/media-files";
 import { findProductMedia, normalizeProductMedia, productMediaForResponse } from "../lib/product-media";
 import { imageCandidate, publicationMissing } from "../lib/product-publication";
 import { verifyProductImage } from "../lib/verify-product-image";
@@ -111,10 +112,13 @@ router.patch("/admin/products/:id", async (req, res) => {
       else if (input.name !== undefined && input.name.trim()) changes.name = input.name.trim();
       let updated = current;
       if (Object.keys(changes).length) [updated] = await tx.update(productsTable).set(changes).where(eq(productsTable.id, id)).returning();
+      if (changes.price !== undefined && (current.price ?? null) !== (updated.price ?? null))
+        await tx.insert(priceHistoryTable).values({ productId: id, oldPrice: current.price, newPrice: updated.price, currency: updated.currency, adminSlot: slotOf(res), note: "product form" });
       if (input.media !== undefined) {
         await tx.delete(productMediaTable).where(eq(productMediaTable.productId, id));
         const media = normalizeProductMedia(input.media);
         if (media.length) await tx.insert(productMediaTable).values(media.map(m => ({ ...m, productId: id })));
+        await deleteOrphanFiles(tx);
       }
       // Editing a published product cannot silently make it incomplete.
       if (current.status === "published") await validate(tx, updated, input.media !== undefined || input.imageUrl !== undefined);
@@ -133,6 +137,7 @@ router.post("/admin/products/:id/publish", async (req, res) => {
       const [current] = await tx.select().from(productsTable).where(eq(productsTable.id, id)).for("update");
       if (!current) throw new ProductError("Product not found", 404);
       if (current.status === "published") return current;
+      if (current.status === "archived") throw new ProductError("Restore the archived product to draft before publishing", 409);
       await validate(tx, current, true);
       const [published] = await tx.update(productsTable).set({ status: "published" }).where(eq(productsTable.id, id)).returning();
       return published;
@@ -155,9 +160,149 @@ router.delete("/admin/products/:id", async (req, res) => {
   try {
     const id = Number(req.params.id);
     if (!Number.isInteger(id)) throw new ProductError("Invalid id", 400);
-    await db.delete(productsTable).where(eq(productsTable.id, id));
+    await db.transaction(async tx => { await tx.delete(productsTable).where(eq(productsTable.id, id)); await deleteOrphanFiles(tx); });
     res.status(204).send();
   } catch (error) { sendError(req, res, error); }
+});
+
+const slotOf = (res: import("express").Response) => (res.locals.adminSession?.slot as number | undefined) ?? null;
+const idParam = (v: unknown) => { const id = Number(v); if (!Number.isInteger(id) || id < 1) throw new ProductError("Invalid id", 400); return id; };
+
+/** Uploaded files no longer referenced by any product media row are removed with the reference. */
+async function deleteOrphanFiles(tx: Tx) {
+  await tx.execute(sql`DELETE FROM media_files f WHERE NOT EXISTS (
+    SELECT 1 FROM product_media m WHERE m.url = ${MEDIA_FILE_PREFIX} || f.id::text OR m.poster = ${MEDIA_FILE_PREFIX} || f.id::text)`);
+}
+
+// Archive keeps the product, its media, variants and history; it simply leaves every public and preview surface.
+router.post("/admin/products/:id/archive", async (req, res) => {
+  try {
+    const id = idParam(req.params.id);
+    const [product] = await db.update(productsTable).set({ status: "archived" }).where(eq(productsTable.id, id)).returning();
+    if (!product) throw new ProductError("Product not found", 404);
+    await audit("product-archive", `product:${id}`, "archived", slotOf(res));
+    res.json(await response(product));
+  } catch (error) { sendError(req, res, error); }
+});
+
+router.post("/admin/products/:id/restore", async (req, res) => {
+  try {
+    const id = idParam(req.params.id);
+    const [product] = await db.update(productsTable).set({ status: "draft" })
+      .where(and(eq(productsTable.id, id), eq(productsTable.status, "archived"))).returning();
+    if (!product) throw new ProductError("Archived product not found", 404);
+    await audit("product-restore", `product:${id}`, "draft", slotOf(res));
+    res.json(await response(product));
+  } catch (error) { sendError(req, res, error); }
+});
+
+const money = (n: number | null) => (n == null ? null : n.toFixed(2));
+
+/** Manual price override. Prices entered by admins are VAT-exclusive; the VAT rate itself is never touched. */
+router.patch("/admin/products/:id/price", async (req, res) => {
+  const parsed = AdminSetProductPriceBody.safeParse(req.body);
+  try {
+    const id = idParam(req.params.id);
+    if (!parsed.success) throw new ProductError("Enter a valid price (0 or more) or clear it", 400, ["price"]);
+    const product = await db.transaction(async tx => {
+      const [current] = await tx.select().from(productsTable).where(eq(productsTable.id, id)).for("update");
+      if (!current) throw new ProductError("Product not found", 404);
+      if (((await loadVariants([id], tx)).get(id) ?? []).some(v => v.active))
+        throw new ProductError("This product is sold in packs; edit the pack price instead", 422, ["parentPriceWithVariants"]);
+      const newPrice = money(parsed.data.price);
+      if ((current.price ?? null) === newPrice) return current;
+      const [updated] = await tx.update(productsTable).set({
+        price: newPrice,
+        currency: newPrice == null ? current.currency : current.currency ?? "SAR",
+        priceTaxInclusion: newPrice != null && current.priceTaxInclusion === "unspecified" ? "exclusive" : current.priceTaxInclusion,
+      }).where(eq(productsTable.id, id)).returning();
+      await tx.insert(priceHistoryTable).values({ productId: id, oldPrice: current.price, newPrice, currency: updated.currency, adminSlot: slotOf(res), note: parsed.data.note?.trim() || null });
+      if (current.status === "published") await validate(tx, updated, false);
+      return updated;
+    });
+    await audit("price-change", `product:${id}`, "changed", slotOf(res));
+    res.json(await response(product));
+  } catch (error) { sendError(req, res, error); }
+});
+
+router.patch("/admin/variants/:id/price", async (req, res) => {
+  const parsed = AdminSetVariantPriceBody.safeParse(req.body);
+  try {
+    const id = idParam(req.params.id);
+    if (!parsed.success) throw new ProductError("Enter a valid price (0 or more) or clear it", 400, ["price"]);
+    const product = await db.transaction(async tx => {
+      const [variant] = await tx.select().from(productVariantsTable).where(eq(productVariantsTable.id, id)).for("update");
+      if (!variant) throw new ProductError("Pack not found", 404);
+      const [parent] = await tx.select().from(productsTable).where(eq(productsTable.id, variant.productId)).for("update");
+      const newPrice = money(parsed.data.price);
+      if ((variant.price ?? null) !== newPrice) {
+        const [updated] = await tx.update(productVariantsTable).set({
+          price: newPrice,
+          currency: newPrice == null ? variant.currency : variant.currency ?? "SAR",
+          priceTaxInclusion: newPrice != null && variant.priceTaxInclusion === "unspecified" ? "exclusive" : variant.priceTaxInclusion,
+        }).where(eq(productVariantsTable.id, id)).returning();
+        await tx.insert(priceHistoryTable).values({ productId: parent.id, variantId: id, oldPrice: variant.price, newPrice, currency: updated.currency, adminSlot: slotOf(res), note: parsed.data.note?.trim() || null });
+        if (parent.status === "published") await validate(tx, parent, false);
+      }
+      return parent;
+    });
+    await audit("price-change", `variant:${id}`, "changed", slotOf(res));
+    res.json(await response(product));
+  } catch (error) { sendError(req, res, error); }
+});
+
+router.get("/admin/products/:id/price-history", async (req, res) => {
+  try {
+    const id = idParam(req.params.id);
+    const rows = await db.select({ h: priceHistoryTable, packLabel: productVariantsTable.packLabel, adminEmail: superAdminsTable.email })
+      .from(priceHistoryTable)
+      .leftJoin(productVariantsTable, eq(productVariantsTable.id, priceHistoryTable.variantId))
+      .leftJoin(superAdminsTable, eq(superAdminsTable.slot, priceHistoryTable.adminSlot))
+      .where(eq(priceHistoryTable.productId, id)).orderBy(desc(priceHistoryTable.createdAt), desc(priceHistoryTable.id));
+    res.json(rows.map(({ h, packLabel, adminEmail }) => ({
+      ...h, packLabel: packLabel ?? null, adminEmail: adminEmail?.trim().toLowerCase() ?? null,
+      oldPrice: h.oldPrice == null ? null : Number(h.oldPrice), newPrice: h.newPrice == null ? null : Number(h.newPrice),
+      createdAt: h.createdAt.toISOString(),
+    })));
+  } catch (error) { sendError(req, res, error); }
+});
+
+/**
+ * One file per request (raw bytes). Images are appended to the gallery; a GLB replaces the product's previous model.
+ * New uploads are always draft media: only admins can load them until the product and media are published.
+ */
+router.post("/admin/products/:id/media-files", express.raw({ type: "application/octet-stream", limit: MAX_MODEL_BYTES }), async (req, res) => {
+  try {
+    const id = idParam(req.params.id);
+    if (!Buffer.isBuffer(req.body)) throw new MediaFileError("Send the file as application/octet-stream", 415);
+    const file = validateUpload(req.body);
+    const name = typeof req.query.filename === "string" ? req.query.filename.replace(/[^\p{L}\p{N} ._()-]/gu, "").slice(0, 120) || null : null;
+    const product = await db.transaction(async tx => {
+      const [current] = await tx.select().from(productsTable).where(eq(productsTable.id, id)).for("update");
+      if (!current) throw new ProductError("Product not found", 404);
+      const [stored] = await tx.insert(mediaFilesTable).values({ ...file, originalName: name, data: req.body as Buffer, adminSlot: slotOf(res) }).returning({ id: mediaFilesTable.id });
+      const media = await tx.select().from(productMediaTable).where(eq(productMediaTable.productId, id));
+      if (media.length === 0 && current.imageUrl) // keep the legacy single image as the first gallery entry
+        await tx.insert(productMediaTable).values({ productId: id, type: "image", url: current.imageUrl, order: 0, primary: true, publication: "published" });
+      if (file.kind === "model")
+        await tx.delete(productMediaTable).where(and(eq(productMediaTable.productId, id), eq(productMediaTable.type, "model")));
+      const order = media.reduce((m, x) => Math.max(m, x.order + 1), media.length === 0 && current.imageUrl ? 1 : 0);
+      const hasImage = media.some(m => m.type === "image") || (media.length === 0 && !!current.imageUrl);
+      await tx.insert(productMediaTable).values({
+        productId: id, type: file.kind, url: mediaFileUrl(stored.id), order,
+        primary: file.kind === "image" && !hasImage, alt: name, publication: "draft",
+      });
+      // only after the new row exists, so the file just stored is never treated as an orphan
+      if (file.kind === "model") await deleteOrphanFiles(tx);
+      return current;
+    });
+    await audit("media-upload", `product:${id}`, file.kind, slotOf(res));
+    res.status(201).json(await response(product));
+  } catch (error) {
+    if (error instanceof MediaFileError) { res.status(error.status).json({ error: error.message }); return; }
+    if ((error as { type?: string })?.type === "entity.too.large") { res.status(413).json({ error: "File exceeds 20 MB" }); return; }
+    sendError(req, res, error);
+  }
 });
 
 function sendError(req: import("express").Request, res: import("express").Response, error: unknown) {

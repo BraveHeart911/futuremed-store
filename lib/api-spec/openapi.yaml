@@ -579,6 +579,143 @@ paths:
               schema:
                 $ref: "#/components/schemas/AdminProduct"
 
+  /admin/products/{id}/archive:
+    post:
+      operationId: adminArchiveProduct
+      tags: [admin]
+      summary: Archive a product (hidden everywhere publicly; data and history kept)
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Archived product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+
+  /admin/products/{id}/restore:
+    post:
+      operationId: adminRestoreProduct
+      tags: [admin]
+      summary: Restore an archived product as a draft
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Draft product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+
+  /admin/products/{id}/price:
+    patch:
+      operationId: adminSetProductPrice
+      tags: [admin]
+      summary: Manually set a single-unit product price (VAT-exclusive) with an audit record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PriceChangeInput"
+      responses:
+        "200":
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+
+  /admin/variants/{id}/price:
+    patch:
+      operationId: adminSetVariantPrice
+      tags: [admin]
+      summary: Manually set a pack variant price (VAT-exclusive) with an audit record
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/PriceChangeInput"
+      responses:
+        "200":
+          description: Updated parent product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+
+  /admin/products/{id}/price-history:
+    get:
+      operationId: adminGetPriceHistory
+      tags: [admin]
+      summary: Manual price changes for a product and its variants, newest first
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+      responses:
+        "200":
+          description: Price history
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/PriceHistoryEntry"
+
+  /admin/products/{id}/media-files:
+    post:
+      operationId: adminUploadProductMedia
+      tags: [admin]
+      summary: Upload one JPG/PNG/WebP image or self-contained GLB model; added as draft media
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema: { type: integer }
+        - name: filename
+          in: query
+          required: false
+          schema: { type: string }
+      requestBody:
+        required: true
+        content:
+          application/octet-stream:
+            schema:
+              type: string
+              format: binary
+      responses:
+        "201":
+          description: Updated product
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AdminProduct"
+        "413":
+          description: File too large
+        "415":
+          description: Unsupported or invalid file
+
   /admin/orders:
     get:
       operationId: adminListOrders
@@ -954,7 +1091,7 @@ components:
         name: { type: string }
         nameAr: { type: ["string", "null"] }
         nameEn: { type: ["string", "null"] }
-        status: { type: string, enum: [draft, published] }
+        status: { type: string, enum: [draft, published, archived] }
         sku: { type: ["string", "null"] }
         barcode: { type: ["string", "null"] }
         currency: { type: ["string", "null"] }
@@ -1100,6 +1237,30 @@ components:
         publication:
           type: string
           enum: [draft, published]
+
+    PriceChangeInput:
+      type: object
+      required: [price]
+      properties:
+        price: { type: ["number", "null"], minimum: 0, maximum: 9999999 }
+        note: { type: ["string", "null"], maxLength: 500 }
+
+    PriceHistoryEntry:
+      type: object
+      required: [id, productId, variantId, oldPrice, newPrice, currency, adminSlot, provenance, note, createdAt]
+      properties:
+        id: { type: integer }
+        productId: { type: integer }
+        variantId: { type: ["integer", "null"] }
+        packLabel: { type: ["string", "null"] }
+        oldPrice: { type: ["number", "null"] }
+        newPrice: { type: ["number", "null"] }
+        currency: { type: ["string", "null"] }
+        adminSlot: { type: ["integer", "null"] }
+        adminEmail: { type: ["string", "null"] }
+        provenance: { type: string }
+        note: { type: ["string", "null"] }
+        createdAt: { type: string }
 
     ProductMediaInput:
       type: object

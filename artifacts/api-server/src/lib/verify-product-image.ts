@@ -2,6 +2,9 @@ import { resolve4 } from "node:dns/promises";
 import { request } from "node:https";
 import { isIP } from "node:net";
 import { isImageUrl } from "./product-publication";
+import { eq } from "drizzle-orm";
+import { db, mediaFilesTable } from "@workspace/db";
+import { mediaFileIdFromUrl } from "./media-files";
 import { bundledProductImages } from "./bundled-product-images";
 
 function publicIPv4(address: string) {
@@ -15,6 +18,13 @@ function publicIPv4(address: string) {
 // Pin the resolved public address to prevent SSRF and DNS rebinding.
 export async function verifyProductImage(raw: string, redirects = 0): Promise<void> {
   if (redirects === 0 && bundledProductImages.has(raw)) return;
+  const uploadedId = redirects === 0 ? mediaFileIdFromUrl(raw) : null;
+  if (uploadedId != null) {
+    // Admin-uploaded file: already content-validated at upload; it only has to exist and be an image.
+    const [row] = await db.select({ kind: mediaFilesTable.kind }).from(mediaFilesTable).where(eq(mediaFilesTable.id, uploadedId));
+    if (row?.kind !== "image") throw new Error("Uploaded image not found");
+    return;
+  }
   if (!isImageUrl(raw) || redirects > 3) throw new Error("A valid public HTTPS product image is required");
   const url = new URL(raw);
   const addresses = isIP(url.hostname) ? [url.hostname] : await resolve4(url.hostname);

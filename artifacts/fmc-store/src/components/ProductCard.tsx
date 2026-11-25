@@ -59,7 +59,7 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
     <h3 className="line-clamp-2 min-h-[2.6em] text-[13px] font-semibold leading-[1.3] sm:text-sm">{name}</h3>
   );
   const Media = (
-    <div className="relative aspect-square overflow-hidden rounded-xl bg-[hsl(140_22%_96%)]">
+    <div className="relative aspect-square overflow-hidden rounded-xl bg-[hsl(100_18%_95%)]">
       {img ? (
         <img src={img} alt={name} loading="lazy" className="h-full w-full object-contain p-3 mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.04] sm:p-4" />
       ) : (
@@ -90,7 +90,7 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
   })();
 
   return (
-    <article className="group relative flex h-full flex-col rounded-2xl border border-border/80 bg-white p-2 shadow-[0_1px_2px_hsl(153_40%_15%/0.05)] transition-shadow hover:shadow-md" data-testid={`card-product-${product.id}`}>
+    <article className="group relative flex h-full flex-col rounded-2xl border border-border/80 bg-white p-2 shadow-[0_1px_2px_hsl(110_30%_12%/0.05)] transition-shadow hover:shadow-md" data-testid={`card-product-${product.id}`}>
       {preview ? (
         <button type="button" onClick={() => mode.onOpen(product.id)} className="flex flex-1 flex-col text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl" aria-label={L(`معاينة: ${name}`, `Preview: ${name}`)}>
           {Media}

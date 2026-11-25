@@ -53,7 +53,7 @@ An official B2B e-commerce platform for Future Med Company (FMC), a Saudi Arabia
 
 ## User preferences
 
-- Brand colors: Primary FMC Green #5A7759, Dark Green #3F5A3F, Light Green BG #EEF5EE
+- Brand colors: primary is the dark logo green #45633E (owner, 2026-11-25); deep hero green hsl(120 28% 11%)
 - No emojis in the UI
 - All prices in SAR (Saudi Riyal)
 - RTL-ready layout for future Arabic support
@@ -65,6 +65,7 @@ An official B2B e-commerce platform for Future Med Company (FMC), a Saudi Arabia
 - Supplier (Smart Life) data: pack sizes live in `product_variants` (parent price/barcode stay NULL); every source row decision (applied, needs owner confirmation, no match, excluded) is recorded in the Admin-only `catalog_source_mappings` table. Re-runnable import: `scripts/smart-life-variants-development.sql` then `scripts/smart-life-import-development.sql` (Development only). Price VAT inclusion stays `unspecified` until the owner confirms.
 - After OpenAPI spec changes: run `pnpm --filter @workspace/api-spec run codegen` before editing routes or frontend
 - Moyasar requires `VITE_MOYASAR_PUBLISHABLE_KEY` env var — set a real key for live payments
+- Admin uploads (images/GLB) are stored as bytea in `media_files` (no paid storage without owner approval) and served by `/api/media-files/:id`; draft media is admin-only
 - The `@workspace/db` lib must be rebuilt (`pnpm run typecheck:libs`) when schema files change before the API server can see new exports
 
 ## Pointers

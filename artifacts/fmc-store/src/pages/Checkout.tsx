@@ -230,7 +230,7 @@ export default function Checkout() {
                 {cart.items.map((item) => (
                   <div key={item.id} className="flex justify-between gap-4 text-sm">
                     <div className="flex gap-3">
-                      <div className="w-12 h-12 bg-[hsl(140_22%_96%)] rounded-lg flex items-center justify-center shrink-0 p-1">
+                      <div className="w-12 h-12 bg-[hsl(100_18%_95%)] rounded-lg flex items-center justify-center shrink-0 p-1">
                         {item.productImageUrl ? (
                           <img src={item.productImageUrl} alt={item.productName} className="w-full h-full object-contain" />
                         ) : (

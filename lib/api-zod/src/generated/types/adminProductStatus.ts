@@ -12,4 +12,5 @@ export type AdminProductStatus = typeof AdminProductStatus[keyof typeof AdminPro
 export const AdminProductStatus = {
   draft: 'draft',
   published: 'published',
+  archived: 'archived',
 } as const;

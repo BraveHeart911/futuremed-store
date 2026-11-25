@@ -623,8 +623,124 @@ test("referral pipeline: disabled issues nothing; enabled credits once; self/dup
   await (await import("@workspace/db")).pool.end();
 });
 
+// ---------------------------------------------------------------- Super Admin catalogue: create, archive, prices, uploads
+const PNG_1PX = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==", "base64");
+function glb(json: object): Buffer {
+  let text = JSON.stringify(json);
+  while (text.length % 4) text += " ";
+  const chunk = Buffer.from(text, "utf8");
+  const out = Buffer.alloc(20 + chunk.length);
+  out.write("glTF", 0, "latin1"); out.writeUInt32LE(2, 4); out.writeUInt32LE(out.length, 8);
+  out.writeUInt32LE(chunk.length, 12); out.write("JSON", 16, "latin1"); chunk.copy(out, 20);
+  return out;
+}
+async function upload(id: number, body: Buffer, s: { cookie: string; csrf: string }, name = "fixture.png") {
+  const res = await fetch(`${BASE}/api/admin/products/${id}/media-files?filename=${encodeURIComponent(name)}`, { method: "POST",
+    headers: { "Content-Type": "application/octet-stream", Cookie: s.cookie, "x-csrf-token": s.csrf, Origin: ORIGIN, "X-Forwarded-For": "10.0.2.1" }, body });
+  const text = await res.text();
+  let json: any = null; try { json = JSON.parse(text); } catch { /* not json */ }
+  return { status: res.status, json, text };
+}
+
+let catalogSession: { cookie: string; csrf: string } | null = null; // one shared login (login rate limit)
+test("super admin: create draft, manual price with history, archive/restore, publish blocked while archived", async () => {
+  const s = catalogSession = await login(A1, "10.0.2.1");
+  const created = await call("/api/admin/products", { method: "POST", cookie: s.cookie, csrf: s.csrf, body: { nameAr: "منتج تجريبي", nameEn: "IT Admin Fixture", categoryId } });
+  assert.equal(created.status, 201, created.text);
+  const id = created.json.id;
+  assert.equal(created.json.status, "draft");
+  assert.equal(created.json.priceTaxInclusion, "unspecified");
+  const priced = await call(`/api/admin/products/${id}/price`, { method: "PATCH", cookie: s.cookie, csrf: s.csrf, body: { price: 123.456, note: "fixture" } });
+  assert.equal(priced.status, 200, priced.text);
+  assert.equal(priced.json.price, 123.46);
+  assert.equal(priced.json.priceTaxInclusion, "exclusive", "admin prices are VAT-exclusive");
+  assert.equal(priced.json.vatRate ?? null, null, "VAT rate is never guessed");
+  assert.equal((await call(`/api/admin/products/${id}/price`, { method: "PATCH", cookie: s.cookie, csrf: s.csrf, body: { price: -1 } })).status, 400);
+  await call(`/api/admin/products/${id}/price`, { method: "PATCH", cookie: s.cookie, csrf: s.csrf, body: { price: 150 } });
+  const hist = await call(`/api/admin/products/${id}/price-history`, { cookie: s.cookie });
+  assert.equal(hist.status, 200);
+  assert.deepEqual(hist.json.map((h: any) => [h.oldPrice, h.newPrice]), [[123.46, 150], [null, 123.46]]);
+  assert.equal(hist.json[1].note, "fixture");
+  assert.equal(hist.json[0].adminEmail, A1.email.trim().toLowerCase());
+  assert.equal((await call(`/api/admin/products/${id}/price-history`)).status, 401);
+  assert.equal((await call(`/api/admin/products/${id}/price`, { method: "PATCH", cookie: s.cookie, body: { price: 1 } })).status, 403, "CSRF required");
+
+  // pack price: parent price refused, pack price recorded with the pack label
+  const v = (await DB.query("INSERT INTO product_variants(product_id,pack_label,pack_quantity,sort_order) VALUES($1,'IT Pack',3,1) RETURNING id", [id])).rows[0].id;
+  assert.equal((await call(`/api/admin/products/${id}/price`, { method: "PATCH", cookie: s.cookie, csrf: s.csrf, body: { price: 10 } })).status, 422);
+  const vp = await call(`/api/admin/variants/${v}/price`, { method: "PATCH", cookie: s.cookie, csrf: s.csrf, body: { price: 99 } });
+  assert.equal(vp.status, 200, vp.text);
+  const h2 = (await call(`/api/admin/products/${id}/price-history`, { cookie: s.cookie })).json;
+  assert.equal(h2[0].packLabel, "IT Pack"); assert.equal(h2[0].newPrice, 99);
+
+  const arch = await call(`/api/admin/products/${id}/archive`, { method: "POST", cookie: s.cookie, csrf: s.csrf });
+  assert.equal(arch.status, 200); assert.equal(arch.json.status, "archived");
+  const pub = await call(`/api/admin/products/${id}/publish`, { method: "POST", cookie: s.cookie, csrf: s.csrf });
+  assert.ok(pub.status >= 400 && pub.status < 500, "archived product cannot be published");
+  assert.equal((await call(`/api/products/${id}`)).status, 404);
+  const back = await call(`/api/admin/products/${id}/restore`, { method: "POST", cookie: s.cookie, csrf: s.csrf });
+  assert.equal(back.status, 200); assert.equal(back.json.status, "draft");
+  const audits = (await DB.query("SELECT action FROM security_audit WHERE resource = $1 ORDER BY id", [`product:${id}`])).rows.map(r => r.action);
+  for (const a of ["price-change", "product-archive", "product-restore"]) assert.ok(audits.includes(a), a);
+  await call(`/api/admin/products/${id}`, { method: "DELETE", cookie: s.cookie, csrf: s.csrf });
+  assert.equal((await DB.query("SELECT count(*)::int n FROM products WHERE id = $1", [id])).rows[0].n, 0, "fixture removed");
+});
+
+test("super admin uploads: images and GLB are draft and admin-only until published; validation; replace/remove cleans files", async () => {
+  const s = catalogSession!;
+  const legacy = "/product-images/batch-1/05-distance-gauges-20-22-24mm-gentle-pro.png";
+  const id = (await DB.query(`INSERT INTO products(name,name_en,name_ar,sku,price,currency,category_id,in_stock,stock_qty,status,image_url,vat_rate,price_tax_inclusion)
+    VALUES('IT Upload','IT Upload','رفع','IT-UP',10,'SAR',$1,true,5,'draft',$2,0,'exclusive') RETURNING id`, [categoryId, legacy])).rows[0].id;
+  assert.equal((await upload(id, PNG_1PX, { cookie: "", csrf: "" })).status, 401);
+  assert.equal((await upload(id, Buffer.from("<svg onload=alert(1)>"), s, "x.svg")).status, 415, "SVG/unknown rejected");
+  const up = await upload(id, PNG_1PX, s);
+  assert.equal(up.status, 201, up.text);
+  const imgs = up.json.media.filter((m: any) => m.type === "image");
+  assert.equal(imgs[0].url, legacy, "legacy image preserved first");
+  const fileUrl = imgs.find((m: any) => m.url.startsWith("/api/media-files/")).url;
+  assert.equal(imgs.find((m: any) => m.url === fileUrl).publication, "draft");
+  assert.equal((await fetch(BASE + fileUrl)).status, 404, "draft file hidden from the public");
+  const asAdmin = await fetch(BASE + fileUrl, { headers: { Cookie: s.cookie } });
+  assert.equal(asAdmin.status, 200); assert.equal(asAdmin.headers.get("content-type"), "image/png");
+  assert.equal(asAdmin.headers.get("x-content-type-options"), "nosniff");
+  assert.match(asAdmin.headers.get("cache-control") ?? "", /no-store/);
+
+  assert.equal((await upload(id, glb({ asset: { version: "2.0" }, meshes: [{}], buffers: [{ uri: "https://evil.example/x.bin", byteLength: 4 }] }), s, "m.glb")).status, 415, "external URI rejected");
+  assert.equal((await upload(id, glb({ asset: { version: "2.0" }, meshes: [{}], extensionsRequired: ["KHR_draco_mesh_compression"] }), s, "m.glb")).status, 415, "Draco rejected");
+  const m1 = await upload(id, glb({ asset: { version: "2.0" }, meshes: [{ primitives: [] }] }), s, "m1.glb");
+  assert.equal(m1.status, 201, m1.text);
+  const m2 = await upload(id, glb({ asset: { version: "2.0", generator: "second" }, meshes: [{ primitives: [] }] }), s, "m2.glb");
+  const models = m2.json.media.filter((m: any) => m.type === "model");
+  assert.equal(models.length, 1, "a new GLB replaces the previous model");
+  assert.equal((await fetch(BASE + models[0].url, { headers: { Cookie: s.cookie } })).status, 200, "replacement GLB file is kept");
+  assert.equal((await fetch(BASE + m1.json.media.find((m: any) => m.type === "model").url, { headers: { Cookie: s.cookie } })).status, 404, "previous GLB file removed");
+  const filesBefore = (await DB.query("SELECT count(*)::int n FROM media_files")).rows[0].n;
+
+  // Publish the image + model with the product, then the public can load them; draft media stays hidden.
+  const media = up.json.media.filter((m: any) => m.type === "image").map((m: any, i: number) => ({ type: "image", url: m.url, primary: i === 0, alt: null, publication: "published", order: i }));
+  media.push({ type: "model", url: models[0].url, primary: false, alt: "m2", publication: "published", order: media.length });
+  assert.equal((await call(`/api/admin/products/${id}`, { method: "PATCH", cookie: s.cookie, csrf: s.csrf, body: { media } })).status, 200);
+  assert.equal((await call(`/api/admin/products/${id}/publish`, { method: "POST", cookie: s.cookie, csrf: s.csrf })).status, 200);
+  const pubFile = await fetch(BASE + fileUrl);
+  assert.equal(pubFile.status, 200); assert.match(pubFile.headers.get("cache-control") ?? "", /public/);
+  assert.equal((await fetch(BASE + models[0].url)).status, 200);
+  const detail = (await call(`/api/products/${id}`)).json;
+  assert.ok(detail.media.some((m: any) => m.type === "model" && m.publication === "published"));
+
+  // Remove the uploaded image and model → their files are deleted.
+  const onlyLegacy = [{ type: "image", url: legacy, primary: true, alt: null, publication: "published", order: 0 }];
+  assert.equal((await call(`/api/admin/products/${id}`, { method: "PATCH", cookie: s.cookie, csrf: s.csrf, body: { media: onlyLegacy } })).status, 200);
+  const filesAfter = (await DB.query("SELECT count(*)::int n FROM media_files")).rows[0].n;
+  assert.equal(filesAfter, filesBefore - 2, "orphaned files removed");
+  assert.equal((await fetch(BASE + fileUrl)).status, 404);
+
+  await call(`/api/admin/products/${id}/unpublish`, { method: "POST", cookie: s.cookie, csrf: s.csrf });
+  await call(`/api/admin/products/${id}`, { method: "DELETE", cookie: s.cookie, csrf: s.csrf });
+  assert.equal((await DB.query("SELECT count(*)::int n FROM media_files")).rows[0].n, 0, "no fixture files left");
+});
+
 test("ERP stays dry-run with no live writes", async () => {
-  const s = await login(A1, "10.0.0.12");
+  const s = catalogSession ?? await login(A1, "10.0.0.12");
   const r = await call("/api/admin/erp/jobs", { cookie: s.cookie });
   assert.equal(r.status, 200); assert.equal(r.json.status.connected, false); assert.equal(r.json.status.mode, "dry-run");
   await DB.end();

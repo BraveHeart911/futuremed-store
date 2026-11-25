@@ -82,7 +82,7 @@ export default function Cart() {
         <ul className="space-y-3">
           {cart.items.map((item) => (
             <li key={item.id} className="flex gap-3 rounded-2xl border bg-white p-3 sm:gap-4 sm:p-4" data-testid={`row-cart-${item.id}`}>
-              <Link href={`/products/${item.productId}`} className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-[hsl(140_22%_96%)] sm:h-24 sm:w-24" tabIndex={-1} aria-hidden="true">
+              <Link href={`/products/${item.productId}`} className="grid h-20 w-20 shrink-0 place-items-center overflow-hidden rounded-xl bg-[hsl(100_18%_95%)] sm:h-24 sm:w-24" tabIndex={-1} aria-hidden="true">
                 {item.productImageUrl ? (
                   <img src={item.productImageUrl} alt="" className="h-full w-full object-contain p-2 mix-blend-multiply" />
                 ) : (

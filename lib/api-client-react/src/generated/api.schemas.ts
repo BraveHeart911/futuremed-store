@@ -247,6 +247,7 @@ export type AdminProductStatus = typeof AdminProductStatus[keyof typeof AdminPro
 export const AdminProductStatus = {
   draft: 'draft',
   published: 'published',
+  archived: 'archived',
 } as const;
 
 export type AdminProductPriceTaxInclusion = typeof AdminProductPriceTaxInclusion[keyof typeof AdminProductPriceTaxInclusion];
@@ -494,6 +495,43 @@ export interface ProductUpdate {
   /** @nullable */
   tags?: string | null;
   media?: ProductMediaInput[];
+}
+
+export interface PriceChangeInput {
+  /**
+     * @minimum 0
+     * @maximum 9999999
+     * @nullable
+     */
+  price: number | null;
+  /**
+     * @maxLength 500
+     * @nullable
+     */
+  note?: string | null;
+}
+
+export interface PriceHistoryEntry {
+  id: number;
+  productId: number;
+  /** @nullable */
+  variantId: number | null;
+  /** @nullable */
+  packLabel?: string | null;
+  /** @nullable */
+  oldPrice: number | null;
+  /** @nullable */
+  newPrice: number | null;
+  /** @nullable */
+  currency: string | null;
+  /** @nullable */
+  adminSlot: number | null;
+  /** @nullable */
+  adminEmail?: string | null;
+  provenance: string;
+  /** @nullable */
+  note: string | null;
+  createdAt: string;
 }
 
 export interface CartItem {
@@ -854,4 +892,8 @@ export const DownloadOrderInvoiceLang = {
   ar: 'ar',
   en: 'en',
 } as const;
+
+export type AdminUploadProductMediaParams = {
+filename?: string;
+};
 

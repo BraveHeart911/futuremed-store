@@ -17,12 +17,12 @@ const heroVideoWebm = `${HERO_BASE}fmc-hero-final-v1-1080.webm`;
 const heroImageFallback = `${HERO_BASE}fmc-hero-final-v1-poster.jpg`;
 
 /**
- * Full-width cinematic hero. Phones: the full 16:9 film sits on top, fading into a dark panel that carries
- * the copy. Tablet/desktop: the video fills the whole band with a
- * directional dark overlay behind the copy. Reduced motion shows the still poster with no controls.
+ * Hero: the complete 16:9 film (never cropped) plus a separate copy panel, so text never covers the people or the
+ * wall logo. Phones/tablets stack film then copy; desktop puts them side by side in a compact dark-green band.
+ * Reduced motion shows the still poster with no controls.
  */
 export function HeroSection() {
-  const { t, lang, dir } = useI18n();
+  const { t, lang } = useI18n();
   const L = useL();
   const videoRef = useRef<HTMLVideoElement>(null);
   const [isPlaying, setIsPlaying] = useState(true);
@@ -79,17 +79,17 @@ export function HeroSection() {
     }
   };
 
-  const isRtl = dir === 'rtl';
-  // Phones show the full 16:9 frame uncropped; from md the film fills the band.
-  const mediaClass = 'absolute inset-0 h-full w-full object-cover object-center';
+  // The full 16:9 frame is always visible (object-contain inside an exact 16:9 box), so the wall logo and the
+  // people are never cropped. Copy sits in its own panel: below the film on phones/tablets, beside it from lg.
+  const mediaClass = 'absolute inset-0 h-full w-full object-contain';
 
   return (
-    <section className="relative isolate w-full overflow-hidden bg-[#0b1a14] text-white" aria-label={L('مقدمة', 'Introduction')} data-testid="section-hero">
-      <div className="relative flex flex-col md:h-[min(68vh,560px)] md:min-h-[460px] md:justify-center">
-        {/* Media: a full 16:9 band on phones, full background from md */}
-        <div className="relative aspect-video w-full md:absolute md:inset-0 md:aspect-auto md:h-full" aria-hidden={prefersReducedMotion || mediaFailed ? undefined : true}>
+    <section className="relative isolate w-full overflow-hidden bg-[hsl(var(--brand-deep))] text-white" aria-label={L('مقدمة', 'Introduction')} data-testid="section-hero">
+      <div className="mx-auto grid w-full max-w-7xl lg:grid-cols-[minmax(0,1fr)_minmax(0,0.62fr)] lg:items-center lg:gap-10 lg:px-6 lg:py-8 xl:gap-12">
+        <div className="relative aspect-video w-full overflow-hidden bg-black lg:rounded-2xl lg:shadow-[0_20px_50px_-20px_rgba(0,0,0,0.6)] lg:ring-1 lg:ring-white/10" data-testid="hero-media-frame"
+          aria-hidden={prefersReducedMotion || mediaFailed ? undefined : true}>
           {prefersReducedMotion || mediaFailed ? (
-            <img src={heroImageFallback} alt={lang === 'ar' ? 'أخصائي يستخدم جهاز ليزر في عيادة، ومستلزمات ليزر، وفني صيانة شركة مستقبل الطب' : 'Clinician using a laser device, laser supplies, and a Future Med Company service engineer'} className={mediaClass} fetchPriority="high" decoding="async" />
+            <img src={heroImageFallback} alt={lang === 'ar' ? 'أخصائي يستخدم جهاز ليزر في عيادة، ومستلزمات ليزر، وفني صيانة شركة مستقبل الطب' : 'Clinician using a laser device, laser supplies, and a Future Med Company service engineer'} className={mediaClass} fetchPriority="high" decoding="async" width={1920} height={1080} />
           ) : (
             <video
               ref={videoRef}
@@ -102,53 +102,48 @@ export function HeroSection() {
               disablePictureInPicture
               disableRemotePlayback
               preload="auto"
+              width={1920}
+              height={1080}
               // A <source> skipped for its media query also fires "error"; only fall back once no source is playable.
               onError={(e) => { const v = e.currentTarget; if (v.error || v.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) setMediaFailed(true); }}
               aria-label={lang === 'ar' ? 'فيلم تعريفي لشركة مستقبل الطب' : 'Future Med Company introduction film'}
+              data-testid="video-hero"
             >
               <source src={heroVideo720} media="(max-width: 767px)" type='video/mp4; codecs="avc1.4D401F"' />
               <source src={heroVideo1080} type='video/mp4; codecs="avc1.4D4028"' />
               <source src={heroVideoWebm} type='video/webm; codecs="vp9"' />
             </video>
           )}
-          {/* Phone: fade the media into the dark copy panel */}
-          <div className="absolute inset-x-0 bottom-0 h-1/4 bg-gradient-to-t from-[#0b1a14] to-transparent md:hidden" />
+          {!prefersReducedMotion && !mediaFailed && (
+            <button
+              onClick={togglePlay}
+              className="absolute bottom-3 end-3 z-20 grid h-10 w-10 place-items-center rounded-full border border-white/25 bg-black/45 text-white backdrop-blur-md transition-colors hover:bg-black/65 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white"
+              aria-label={isPlaying ? (lang === 'ar' ? 'إيقاف الحركة مؤقتاً' : 'Pause motion') : (lang === 'ar' ? 'تشغيل الحركة' : 'Play motion')}
+              aria-pressed={!isPlaying}
+              data-testid="button-hero-motion"
+            >
+              {isPlaying ? <Pause className="h-4 w-4 fill-current" /> : <Play className="h-4 w-4 fill-current" />}
+            </button>
+          )}
         </div>
-        {/* Tablet/desktop: directional overlay behind the copy, plus a soft floor for the controls */}
-        <div className={`pointer-events-none absolute inset-0 hidden md:block ${isRtl ? 'bg-gradient-to-l' : 'bg-gradient-to-r'} from-[#0b1a14]/90 via-[#0b1a14]/55 to-transparent`} />
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 hidden h-32 bg-gradient-to-t from-[#0b1a14]/60 to-transparent md:block" />
 
-        <div className="relative z-10 mx-auto mt-2 w-full max-w-7xl px-5 pb-8 sm:px-6 md:mt-0 md:py-16">
-          <div className="max-w-[34rem] lg:max-w-xl">
-            <h1 className="font-display text-[2rem] font-bold leading-[1.2] tracking-tight sm:text-4xl md:text-5xl lg:text-[3.4rem]">
-              {t('hero.title')}
-            </h1>
-            <p className="mt-3 text-lg font-medium leading-relaxed text-white/95 md:mt-4 md:text-2xl">{t('hero.subtitle')}</p>
-            <p className="mt-3 text-[15px] leading-7 text-white/75 md:text-lg md:leading-8">{t('hero.introduction')}</p>
-            <div className="mt-7 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap">
-              <Link href="/shop" data-testid="link-hero-shop"
-                className="inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-xl bg-primary px-5 text-[15px] font-semibold text-primary-foreground shadow-lg shadow-black/20 transition-colors hover:bg-primary/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[#0b1a14] sm:px-7">
-                <ShoppingCart className="h-[18px] w-[18px] shrink-0" />{t('hero.cta.shop')}
-              </Link>
-              <Link href="/maintenance" data-testid="link-hero-maintenance"
-                className="inline-flex h-12 min-w-0 items-center justify-center gap-2 rounded-xl border border-white/40 bg-white/5 px-5 text-[15px] font-semibold text-white backdrop-blur-sm transition-colors hover:bg-white/15 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-7">
-                <Wrench className="h-[18px] w-[18px] shrink-0" />{L('طلب صيانة', 'Request service')}
-              </Link>
-            </div>
+        <div className="px-5 py-6 sm:px-6 md:py-7 lg:px-0 lg:py-0" data-testid="hero-copy">
+          <p className="text-[13px] font-semibold text-[hsl(var(--brand-mint))] md:text-sm">{t('hero.title')}</p>
+          <h1 className="mt-1.5 font-display text-[1.6rem] font-bold leading-[1.25] tracking-tight sm:text-3xl lg:text-[2.1rem] xl:text-[2.4rem]">
+            {L('مستهلكات وصيانة أجهزة الليزر الطبية', 'Medical laser consumables and maintenance')}
+          </h1>
+          <p className="mt-2.5 max-w-xl text-[14.5px] leading-7 text-white/75 md:text-base">{t('hero.introduction')}</p>
+          <div className="mt-5 grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap">
+            <Link href="/shop" data-testid="link-hero-shop"
+              className="inline-flex h-11 min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl bg-white px-3 text-[14px] min-[360px]:px-5 min-[360px]:text-[15px] font-semibold text-primary shadow-sm transition-colors hover:bg-white/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white focus-visible:ring-offset-2 focus-visible:ring-offset-[hsl(var(--brand-deep))] sm:px-6">
+              <ShoppingCart className="h-[18px] w-[18px] shrink-0" />{t('hero.cta.shop')}
+            </Link>
+            <Link href="/maintenance" data-testid="link-hero-maintenance"
+              className="inline-flex h-11 min-w-0 items-center justify-center gap-2 whitespace-nowrap rounded-xl border border-white/35 px-3 text-[14px] min-[360px]:px-5 min-[360px]:text-[15px] font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white sm:px-6">
+              <Wrench className="h-[18px] w-[18px] shrink-0" />{L('طلب صيانة', 'Request service')}
+            </Link>
           </div>
         </div>
-
-        {!prefersReducedMotion && !mediaFailed && (
-          <button
-            onClick={togglePlay}
-            className="absolute top-4 end-4 z-20 grid h-11 w-11 place-items-center rounded-full border border-white/20 bg-black/40 text-white backdrop-blur-md transition-colors hover:bg-black/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white md:top-auto md:bottom-6"
-            aria-label={isPlaying ? (lang === 'ar' ? 'إيقاف الحركة مؤقتاً' : 'Pause motion') : (lang === 'ar' ? 'تشغيل الحركة' : 'Play motion')}
-            aria-pressed={!isPlaying}
-            data-testid="button-hero-motion"
-          >
-            {isPlaying ? <Pause className="h-[18px] w-[18px] fill-current" /> : <Play className="h-[18px] w-[18px] fill-current" />}
-          </button>
-        )}
       </div>
     </section>
   );

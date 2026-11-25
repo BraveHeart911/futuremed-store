@@ -230,8 +230,21 @@ export const ListProductsResponseItem = zod.object({
   "price": zod.number().nullable(),
   "currency": zod.string().nullable(),
   "salesUnit": zod.string().nullish(),
-  "available": zod.boolean()
-})).optional().describe('Purchasable packs. When non-empty a pack must be selected; price is the lowest pack price. Barcodes are never public.')
+  "available": zod.boolean(),
+  "vatRate": zod.number().nullish(),
+  "priceWithVat": zod.number().nullish()
+})).optional().describe('Purchasable packs. When non-empty a pack must be selected; price is the lowest pack price. Barcodes are never public.'),
+  "vatRate": zod.number().nullish().describe('VAT rate in percent for a non-pack product; null when not set (checkout then requires setup).'),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
+  "priceWithVat": zod.number().nullish().describe('Server-computed price the customer pays per unit including VAT (same rules as checkout). Null when VAT is unknown or treatment unspecified.'),
+  "productManufacturer": zod.string().nullish().describe('Only present when the product identity has no open review.'),
+  "partNumber": zod.string().nullish().describe('Only present when the product identity has no open review.'),
+  "compatibleDevices": zod.array(zod.object({
+  "manufacturerEn": zod.string(),
+  "manufacturerAr": zod.string(),
+  "modelEn": zod.string(),
+  "modelAr": zod.string()
+})).optional().describe('Verified compatibility only (detail endpoint). Unverified rows are never public.')
 })
 export const ListProductsResponse = zod.array(ListProductsResponseItem)
 
@@ -281,8 +294,21 @@ export const GetProductResponse = zod.object({
   "price": zod.number().nullable(),
   "currency": zod.string().nullable(),
   "salesUnit": zod.string().nullish(),
-  "available": zod.boolean()
-})).optional().describe('Purchasable packs. When non-empty a pack must be selected; price is the lowest pack price. Barcodes are never public.')
+  "available": zod.boolean(),
+  "vatRate": zod.number().nullish(),
+  "priceWithVat": zod.number().nullish()
+})).optional().describe('Purchasable packs. When non-empty a pack must be selected; price is the lowest pack price. Barcodes are never public.'),
+  "vatRate": zod.number().nullish().describe('VAT rate in percent for a non-pack product; null when not set (checkout then requires setup).'),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
+  "priceWithVat": zod.number().nullish().describe('Server-computed price the customer pays per unit including VAT (same rules as checkout). Null when VAT is unknown or treatment unspecified.'),
+  "productManufacturer": zod.string().nullish().describe('Only present when the product identity has no open review.'),
+  "partNumber": zod.string().nullish().describe('Only present when the product identity has no open review.'),
+  "compatibleDevices": zod.array(zod.object({
+  "manufacturerEn": zod.string(),
+  "manufacturerAr": zod.string(),
+  "modelEn": zod.string(),
+  "modelAr": zod.string()
+})).optional().describe('Verified compatibility only (detail endpoint). Unverified rows are never public.')
 })
 
 

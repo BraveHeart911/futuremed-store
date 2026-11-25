@@ -14,7 +14,8 @@ import {
   PlugZap,
   Receipt,
   Boxes,
-  ShieldCheck
+  ShieldCheck,
+  MonitorSmartphone
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -31,6 +32,7 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
   const navItems = [
     { href: "/admin", label: t('admin.dashboard'), icon: LayoutDashboard },
     { href: "/admin/products", label: t('admin.products'), icon: Package },
+    { href: "/admin/store-preview", label: lang === "ar" ? "معاينة تصميم المتجر" : "Store design preview", icon: MonitorSmartphone },
     { href: "/admin/orders", label: t('admin.orders'), icon: ShoppingCart },
     { href: "/admin/offers", label: t('admin.offers'), icon: Tags },
     { href: "/admin/tasks", label: t('admin.tasks'), icon: ClipboardList },

@@ -50,3 +50,5 @@ Thumbs.db
 
 # One-time local database exports; never commit or deploy
 /db-backups/
+
+/generated-artifacts/

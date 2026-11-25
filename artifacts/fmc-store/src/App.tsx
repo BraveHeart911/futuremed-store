@@ -16,6 +16,8 @@ import Checkout from "@/pages/Checkout";
 import OrderConfirmation from "@/pages/OrderConfirmation";
 import Quote from "@/pages/Quote";
 import Categories from "@/pages/Categories";
+import Favorites from "@/pages/Favorites";
+import AdminStorePreview from "@/pages/admin/StorePreview";
 import Offers from "@/pages/Offers";
 import Maintenance from "@/pages/Maintenance";
 import InvoiceRequest from "@/pages/InvoiceRequest";
@@ -57,12 +59,14 @@ const admin: [string, () => React.ReactNode][] = [
   ["/admin/promotions", () => <AdminPromotions />],
   ["/admin/referrals", () => <AdminReferrals />],
   ["/admin/analytics", () => <AdminAnalytics />],
+  ["/admin/store-preview", () => <AdminStorePreview />],
 ];
 
 const pub: [string, () => React.ReactNode][] = [
   ["/", () => <Home />],
   ["/shop", () => <Shop />],
   ["/categories", () => <Categories />],
+  ["/favorites", () => <Favorites />],
   ["/offers", () => <Offers />],
   ["/products/:id", () => <ProductDetail />],
   ["/about", () => <About />],

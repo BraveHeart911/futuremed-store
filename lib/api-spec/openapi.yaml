@@ -889,6 +889,30 @@ components:
           type: array
           items:
             $ref: "#/components/schemas/ProductVariant"
+        vatRate:
+          description: VAT rate in percent for a non-pack product; null when not set (checkout then requires setup).
+          type: ["number", "null"]
+        priceTaxInclusion: { type: string, enum: [unspecified, inclusive, exclusive] }
+        priceWithVat:
+          description: Server-computed price the customer pays per unit including VAT (same rules as checkout). Null when VAT is unknown or treatment unspecified.
+          type: ["number", "null"]
+        productManufacturer:
+          description: Only present when the product identity has no open review.
+          type: ["string", "null"]
+        partNumber:
+          description: Only present when the product identity has no open review.
+          type: ["string", "null"]
+        compatibleDevices:
+          description: Verified compatibility only (detail endpoint). Unverified rows are never public.
+          type: array
+          items:
+            type: object
+            required: [manufacturerEn, manufacturerAr, modelEn, modelAr]
+            properties:
+              manufacturerEn: { type: string }
+              manufacturerAr: { type: string }
+              modelEn: { type: string }
+              modelAr: { type: string }
 
     ProductVariant:
       type: object
@@ -901,6 +925,8 @@ components:
         currency: { type: ["string", "null"] }
         salesUnit: { type: ["string", "null"] }
         available: { type: boolean }
+        vatRate: { type: ["number", "null"] }
+        priceWithVat: { type: ["number", "null"] }
 
     AdminProductVariant:
       type: object

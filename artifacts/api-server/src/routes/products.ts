@@ -8,17 +8,22 @@ import {
   productMediaForResponse,
 } from "../lib/product-media";
 import { parseProductListQuery } from "../lib/product-query";
-import { loadVariants, publicVariant } from "../lib/variant-data";
+import { loadVariants, publicVariant, unitPriceWithVat } from "../lib/variant-data";
 import type { ProductVariant } from "@workspace/db";
 
 /** Pack products show their lowest saleable pack price; parent price stays NULL in the database. */
-function publicPricing(parentPrice: string | null, variants: ProductVariant[] | undefined) {
+type PublicRow = { price: string | null; vatRate: string | null; priceTaxInclusion: string; identityReview: string | null; productManufacturer: string | null; partNumber: string | null };
+function publicPricing(r: PublicRow, variants: ProductVariant[] | undefined) {
   const active = (variants ?? []).filter(v => v.active);
-  if (!active.length) return { price: Number(parentPrice), variants: [] as ReturnType<typeof publicVariant>[] };
-  const pub = active.map(publicVariant);
+  // Identity fields are public only once the identity has no open review; unknown stays null.
+  const identity = { productManufacturer: r.identityReview ? null : r.productManufacturer, partNumber: r.identityReview ? null : r.partNumber };
+  const tax = { priceTaxInclusion: r.priceTaxInclusion };
+  if (!active.length) return { ...identity, ...tax, price: Number(r.price), vatRate: r.vatRate == null ? null : Number(r.vatRate), priceWithVat: unitPriceWithVat(r.price, r.vatRate, r.priceTaxInclusion), variants: [] as ReturnType<typeof publicVariant>[] };
+  const pub = active.map(v => publicVariant(v, r.priceTaxInclusion));
   const prices = pub.filter(v => v.available && v.price != null).map(v => v.price!);
-  return { price: prices.length ? Math.min(...prices) : 0, variants: pub };
+  return { ...identity, ...tax, price: prices.length ? Math.min(...prices) : 0, vatRate: null, priceWithVat: null, variants: pub };
 }
+const stripInternal = <T extends PublicRow>({ vatRate: _v, priceTaxInclusion: _t, identityReview: _i, productManufacturer: _m, partNumber: _p, ...rest }: T) => rest;
 
 const router = Router();
 
@@ -75,6 +80,11 @@ router.get("/products", async (req, res): Promise<void> => {
         featured: productsTable.featured,
         tags: productsTable.tags,
         createdAt: productsTable.createdAt,
+        vatRate: productsTable.vatRate,
+        priceTaxInclusion: productsTable.priceTaxInclusion,
+        identityReview: productsTable.identityReview,
+        productManufacturer: productsTable.productManufacturer,
+        partNumber: productsTable.partNumber,
       })
       .from(productsTable)
       .leftJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id))
@@ -88,8 +98,8 @@ router.get("/products", async (req, res): Promise<void> => {
     const variantsByProduct = await loadVariants(rows.map(r => r.id));
 
     res.json(rows.map(r => ({
-      ...r,
-      ...publicPricing(r.price, variantsByProduct.get(r.id)),
+      ...stripInternal(r),
+      ...publicPricing(r, variantsByProduct.get(r.id)),
       compareAtPrice: r.compareAtPrice ? Number(r.compareAtPrice) : null,
       createdAt: r.createdAt.toISOString(),
       categoryName: r.categoryName ?? "",
@@ -127,6 +137,11 @@ router.get("/products/:id", async (req, res): Promise<void> => {
         featured: productsTable.featured,
         tags: productsTable.tags,
         createdAt: productsTable.createdAt,
+        vatRate: productsTable.vatRate,
+        priceTaxInclusion: productsTable.priceTaxInclusion,
+        identityReview: productsTable.identityReview,
+        productManufacturer: productsTable.productManufacturer,
+        partNumber: productsTable.partNumber,
       })
       .from(productsTable)
       .leftJoin(categoriesTable, eq(productsTable.categoryId, categoriesTable.id))
@@ -139,9 +154,13 @@ router.get("/products/:id", async (req, res): Promise<void> => {
     const r = rows[0];
     const media = await findProductMedia([r.id], true);
     const variants = (await loadVariants([r.id])).get(r.id);
+    const compat = await db.execute(sql`SELECT dmf.name_en AS "manufacturerEn", dmf.name_ar AS "manufacturerAr", dm.name_en AS "modelEn", dm.name_ar AS "modelAr"
+      FROM product_compatibility pc JOIN device_models dm ON dm.id = pc.model_id JOIN device_manufacturers dmf ON dmf.id = dm.manufacturer_id
+      WHERE pc.product_id = ${r.id} AND pc.state = 'verified' ORDER BY dmf.name_en, dm.name_en`);
     res.json({
-      ...r,
-      ...publicPricing(r.price, variants),
+      ...stripInternal(r),
+      ...publicPricing(r, variants),
+      compatibleDevices: compat.rows,
       compareAtPrice: r.compareAtPrice ? Number(r.compareAtPrice) : null,
       createdAt: r.createdAt.toISOString(),
       categoryName: r.categoryName ?? "",

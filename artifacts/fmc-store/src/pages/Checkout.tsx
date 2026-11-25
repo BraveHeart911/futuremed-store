@@ -106,16 +106,16 @@ export default function Checkout() {
   const ArrowIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
 
   return (
-    <div className="container mx-auto px-4 py-8 max-w-6xl">
-      <Link href="/cart" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary mb-8 transition-colors">
+    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
+      <Link href="/cart" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary mb-5 min-h-11 transition-colors">
         <ArrowIcon className="w-4 h-4 me-2" /> {t('cart.title')}
       </Link>
 
-      <div className="grid md:grid-cols-3 gap-8 lg:gap-12">
-        <div className="md:col-span-2">
-          <h1 className="text-3xl font-bold mb-8">{t('checkout.title')}</h1>
+      <div className="grid lg:grid-cols-3 gap-6 lg:gap-10">
+        <div className="lg:col-span-2 min-w-0">
+          <h1 className="font-display text-2xl md:text-4xl font-bold mb-6">{t('checkout.title')}</h1>
 
-          <Alert variant="default" className="mb-8 border-amber-500/50 bg-amber-500/10 text-amber-800 dark:text-amber-300">
+          <Alert variant="default" className="mb-6 rounded-2xl border-amber-500/50 bg-amber-500/10 text-amber-800 dark:text-amber-300">
             <AlertTriangle className="h-5 w-5 !text-amber-600 dark:!text-amber-400" />
             <AlertTitle className="text-lg font-semibold">{lang === 'ar' ? 'تنبيه الدفع' : 'Payment Notice'}</AlertTitle>
             <AlertDescription className="mt-2 text-sm leading-relaxed">
@@ -125,8 +125,8 @@ export default function Checkout() {
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <div className="bg-card border rounded-xl p-6 shadow-sm">
-                <h2 className="text-xl font-semibold mb-6">{t('checkout.details')}</h2>
+              <div className="bg-white border rounded-2xl p-4 sm:p-6">
+                <h2 className="font-display text-lg font-semibold mb-5">{t('checkout.details')}</h2>
                 <div className="grid sm:grid-cols-2 gap-6">
                   <FormField
                     control={form.control}
@@ -205,14 +205,14 @@ export default function Checkout() {
                   {lang === "ar" ? "رمز القسيمة (اختياري)" : "Coupon code (optional)"}
                   <span className="mt-1 flex gap-2">
                     <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} maxLength={32} dir="ltr"
-                      data-testid="input-coupon" className="h-11 w-full rounded-md border bg-background px-3 font-mono" />
+                      data-testid="input-coupon" className="h-11 w-full rounded-xl border bg-white px-3 font-mono" />
                     <Button type="button" variant="outline" className="h-11" onClick={() => setAppliedCoupon(couponCode.trim())} data-testid="button-apply-coupon">
                       {lang === "ar" ? "تطبيق" : "Apply"}
                     </Button>
                   </span>
                 </label>
                 {couponInvalid && <p role="alert" className="text-sm text-destructive" data-testid="text-coupon-error">{lang === "ar" ? "القسيمة غير متاحة لهذا الطلب." : "This coupon is not available for this order."}</p>}
-                <Button type="submit" size="lg" className="w-full h-14 text-lg" disabled={isCreatingOrder || !quote.data || quote.data.taxSetupRequired} data-testid="button-submit-order">
+                <Button type="submit" size="lg" className="w-full h-14 rounded-xl text-lg" disabled={isCreatingOrder || !quote.data || quote.data.taxSetupRequired} data-testid="button-submit-order">
                   {isCreatingOrder ? t('common.loading') : t('checkout.submit')}
                 </Button>
                 <p className="text-center text-xs text-muted-foreground">{t('checkout.pending_disclaimer')}</p>
@@ -221,16 +221,16 @@ export default function Checkout() {
           </Form>
         </div>
 
-        <div className="md:col-span-1">
-          <Card className="sticky top-24 bg-card shadow-sm border">
-            <CardContent className="p-6">
-              <h2 className="text-xl font-bold mb-6">{t('cart.title')}</h2>
+        <div className="lg:col-span-1">
+          <Card className="lg:sticky lg:top-28 bg-white rounded-2xl shadow-none border">
+            <CardContent className="p-4 sm:p-6">
+              <h2 className="font-display text-lg font-bold mb-4">{t('cart.title')}</h2>
 
               <div className="space-y-4 mb-6 max-h-[300px] overflow-y-auto hide-scrollbar pe-2">
                 {cart.items.map((item) => (
                   <div key={item.id} className="flex justify-between gap-4 text-sm">
                     <div className="flex gap-3">
-                      <div className="w-12 h-12 bg-white rounded-md border flex items-center justify-center shrink-0 p-1">
+                      <div className="w-12 h-12 bg-[hsl(140_22%_96%)] rounded-lg flex items-center justify-center shrink-0 p-1">
                         {item.productImageUrl ? (
                           <img src={item.productImageUrl} alt={item.productName} className="w-full h-full object-contain" />
                         ) : (

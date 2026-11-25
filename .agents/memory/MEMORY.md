@@ -9,3 +9,4 @@
 - [Supplier data mapping](supplier-data-mapping.md) — Smart Life rules: text barcodes, variants for gauge packs, never infer missing fields or merge near-matches.
 - [Variant and tax rules](variant-tax-rules.md) — Smart Life prices are VAT-exclusive (owner); VAT rates never guessed; packs unsaleable until confirmed.
 - [Test login rate limits](test-login-rate-limits.md) — share one admin session in tests; admin POSTs must 4xx on empty body for the admin-auth e2e.
+- [Hero film master](hero-film-master.md) — owner-approved hero video stays byte-identical; serve derived copies only; source media-mismatch fires error.

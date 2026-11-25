@@ -5,3 +5,5 @@
 .local
 /db-backups/
 /generated-artifacts/
+/artifacts/fmc-store/media-masters/
+/artifacts/fmc-store/media-backups/

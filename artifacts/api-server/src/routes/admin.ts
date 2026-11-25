@@ -3,7 +3,7 @@ import { db, ordersTable, orderItemsTable, quotesTable } from "@workspace/db";
 import { eq } from "drizzle-orm";
 import { AdminUpdateOrderBody, AdminUpdateOrderParams } from "@workspace/api-zod";
 import productAdminRouter from "./admin-products";
-import { syncReferralForOrder, withTransaction } from "../lib/wallet";
+import { handleSettlementEvent, withTransaction } from "../lib/wallet";
 
 const router = Router();
 router.use(productAdminRouter);
@@ -58,7 +58,9 @@ router.patch("/admin/orders/:id", async (req, res): Promise<void> => {
           settled_at = CASE WHEN $4::boolean AND settled_at IS NULL THEN now() ELSE settled_at END,
           refunded_amount = coalesce($5::numeric, refunded_amount) WHERE id = $1`,
         [params.data.id, status, nextPayment, settled === true, refundedAmount ?? null]);
-      const referral = await syncReferralForOrder(client, params.data.id);
+      const event = status === "cancelled" ? "cancelled" : refundedAmount != null ? "refunded" : settled === true ? "settled"
+        : nextPayment === "paid" ? "payment_confirmed" : "status_changed";
+      const { referral } = await handleSettlementEvent(client, params.data.id, event);
       return { referral };
     });
     if (result.error != null) {

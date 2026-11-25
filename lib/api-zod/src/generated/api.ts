@@ -432,6 +432,9 @@ export const CreateOrderResponse = zod.object({
   "subtotal": zod.number().nullish(),
   "discountTotal": zod.number().nullish(),
   "vatTotal": zod.number().nullish(),
+  "taxableBase": zod.number().nullish(),
+  "shippingTotal": zod.number().nullish(),
+  "walletApplied": zod.number().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -446,6 +449,8 @@ export const CreateOrderResponse = zod.object({
   "currency": zod.string().nullish(),
   "vatRate": zod.number().nullish(),
   "vatAmount": zod.number().nullish(),
+  "discountAmount": zod.number().nullish(),
+  "lineTotal": zod.number().nullish(),
   "salesUnit": zod.string().nullish(),
   "priceTaxInclusion": zod.string().nullish()
 })),
@@ -481,6 +486,9 @@ export const GetOrderResponse = zod.object({
   "subtotal": zod.number().nullish(),
   "discountTotal": zod.number().nullish(),
   "vatTotal": zod.number().nullish(),
+  "taxableBase": zod.number().nullish(),
+  "shippingTotal": zod.number().nullish(),
+  "walletApplied": zod.number().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -495,6 +503,8 @@ export const GetOrderResponse = zod.object({
   "currency": zod.string().nullish(),
   "vatRate": zod.number().nullish(),
   "vatAmount": zod.number().nullish(),
+  "discountAmount": zod.number().nullish(),
+  "lineTotal": zod.number().nullish(),
   "salesUnit": zod.string().nullish(),
   "priceTaxInclusion": zod.string().nullish()
 })),
@@ -533,6 +543,9 @@ export const RequestOrderInvoiceResponse = zod.object({
   "subtotal": zod.number().nullish(),
   "discountTotal": zod.number().nullish(),
   "vatTotal": zod.number().nullish(),
+  "taxableBase": zod.number().nullish(),
+  "shippingTotal": zod.number().nullish(),
+  "walletApplied": zod.number().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -547,6 +560,8 @@ export const RequestOrderInvoiceResponse = zod.object({
   "currency": zod.string().nullish(),
   "vatRate": zod.number().nullish(),
   "vatAmount": zod.number().nullish(),
+  "discountAmount": zod.number().nullish(),
+  "lineTotal": zod.number().nullish(),
   "salesUnit": zod.string().nullish(),
   "priceTaxInclusion": zod.string().nullish()
 })),
@@ -1101,6 +1116,9 @@ export const AdminListOrdersResponseItem = zod.object({
   "subtotal": zod.number().nullish(),
   "discountTotal": zod.number().nullish(),
   "vatTotal": zod.number().nullish(),
+  "taxableBase": zod.number().nullish(),
+  "shippingTotal": zod.number().nullish(),
+  "walletApplied": zod.number().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -1115,6 +1133,8 @@ export const AdminListOrdersResponseItem = zod.object({
   "currency": zod.string().nullish(),
   "vatRate": zod.number().nullish(),
   "vatAmount": zod.number().nullish(),
+  "discountAmount": zod.number().nullish(),
+  "lineTotal": zod.number().nullish(),
   "salesUnit": zod.string().nullish(),
   "priceTaxInclusion": zod.string().nullish()
 })),
@@ -1158,6 +1178,9 @@ export const AdminUpdateOrderResponse = zod.object({
   "subtotal": zod.number().nullish(),
   "discountTotal": zod.number().nullish(),
   "vatTotal": zod.number().nullish(),
+  "taxableBase": zod.number().nullish(),
+  "shippingTotal": zod.number().nullish(),
+  "walletApplied": zod.number().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -1172,6 +1195,8 @@ export const AdminUpdateOrderResponse = zod.object({
   "currency": zod.string().nullish(),
   "vatRate": zod.number().nullish(),
   "vatAmount": zod.number().nullish(),
+  "discountAmount": zod.number().nullish(),
+  "lineTotal": zod.number().nullish(),
   "salesUnit": zod.string().nullish(),
   "priceTaxInclusion": zod.string().nullish()
 })),
@@ -1411,6 +1436,9 @@ export const GetDashboardStatsResponse = zod.object({
   "subtotal": zod.number().nullish(),
   "discountTotal": zod.number().nullish(),
   "vatTotal": zod.number().nullish(),
+  "taxableBase": zod.number().nullish(),
+  "shippingTotal": zod.number().nullish(),
+  "walletApplied": zod.number().nullish(),
   "items": zod.array(zod.object({
   "id": zod.number(),
   "productId": zod.number(),
@@ -1425,6 +1453,8 @@ export const GetDashboardStatsResponse = zod.object({
   "currency": zod.string().nullish(),
   "vatRate": zod.number().nullish(),
   "vatAmount": zod.number().nullish(),
+  "discountAmount": zod.number().nullish(),
+  "lineTotal": zod.number().nullish(),
   "salesUnit": zod.string().nullish(),
   "priceTaxInclusion": zod.string().nullish()
 })),

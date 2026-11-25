@@ -29,6 +29,7 @@ import AdminQuotes from "@/pages/admin/Quotes";
 import AdminOffers from "@/pages/admin/Offers";
 import AdminTasks from "@/pages/admin/Tasks";
 import { AdminMaintenance, AdminAudit, AdminErp } from "@/pages/admin/Operations";
+import { AdminInvoices, AdminInventory, AdminWarranty } from "@/pages/admin/Records";
 import { AdminCatalogReview, AdminCompatibility, AdminCustomers, AdminPromotions, AdminReferrals, AdminAnalytics } from "@/pages/admin/Commerce";
 
 import { I18nProvider } from "@/lib/i18n";
@@ -47,6 +48,9 @@ const admin: [string, () => React.ReactNode][] = [
   ["/admin/maintenance", () => <AdminMaintenance />],
   ["/admin/audit", () => <AdminAudit />],
   ["/admin/erp", () => <AdminErp />],
+  ["/admin/invoices", () => <AdminInvoices />],
+  ["/admin/inventory", () => <AdminInventory />],
+  ["/admin/warranty", () => <AdminWarranty />],
   ["/admin/catalog-review", () => <AdminCatalogReview />],
   ["/admin/compatibility", () => <AdminCompatibility />],
   ["/admin/customers", () => <AdminCustomers />],

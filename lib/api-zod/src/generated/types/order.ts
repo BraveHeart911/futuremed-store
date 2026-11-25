@@ -31,6 +31,12 @@ export interface Order {
   discountTotal?: number | null;
   /** @nullable */
   vatTotal?: number | null;
+  /** @nullable */
+  taxableBase?: number | null;
+  /** @nullable */
+  shippingTotal?: number | null;
+  /** @nullable */
+  walletApplied?: number | null;
   items: OrderItem[];
   createdAt: string;
 }

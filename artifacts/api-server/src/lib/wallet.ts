@@ -100,3 +100,81 @@ export async function syncReferralForOrder(client: PoolClient, orderId: number):
   if (r.created) await client.query("UPDATE referrals SET status = 'reversed' WHERE id = $1", [referralId]);
   return r.created ? { kind: "reversed", amount, capped } : { kind: "duplicate" };
 }
+
+// ------------------------------------------------------------ redemption (core only; not customer-enabled)
+export class RedemptionError extends Error {
+  constructor(public code: "identity_required" | "order_not_owned" | "order_not_redeemable" | "invalid_amount" | "exceeds_order", message: string) { super(message); }
+}
+
+/**
+ * Applies store credit to an order of the verified customer's own company. NOT exposed to any route yet:
+ * customer authentication is disabled, so there is no verified identity and guests can never redeem.
+ * Ledger entry is negative ("redemption"), idempotent per key, and can never push the balance below zero.
+ */
+export async function redeemForOrder(client: PoolClient,
+  identity: { verified: boolean; companyId: number | null },
+  r: { orderId: number; amount: number; idempotencyKey: string }): Promise<{ created: boolean; balance: number; walletApplied: number }> {
+  if (!identity.verified || identity.companyId == null) throw new RedemptionError("identity_required", "A verified customer identity is required");
+  const amountH = toHalalas(r.amount);
+  if (!Number.isFinite(r.amount) || amountH <= 0) throw new RedemptionError("invalid_amount", "Invalid amount");
+  const o = (await client.query(`SELECT o.id, coalesce(o.company_id, oc.company_id) AS company_id, o.payment_status, o.status,
+      o.total::text AS total, coalesce(o.wallet_applied,0)::text AS applied
+    FROM orders o LEFT JOIN order_claims oc ON oc.order_id = o.id WHERE o.id = $1 FOR UPDATE OF o`, [r.orderId])).rows[0];
+  if (!o || o.company_id !== identity.companyId) throw new RedemptionError("order_not_owned", "Order does not belong to this customer");
+  const dup = await client.query("SELECT 1 FROM wallet_ledger WHERE idempotency_key = $1", [r.idempotencyKey]);
+  if (dup.rowCount) return { created: false, balance: await balanceOf(client, identity.companyId), walletApplied: toSar(toHalalas(o.applied)) };
+  if (o.payment_status !== "unpaid" || ["cancelled", "refunded", "reversed"].includes(o.status)) throw new RedemptionError("order_not_redeemable", "Order cannot take store credit");
+  const appliedH = toHalalas(o.applied) + amountH;
+  if (appliedH > toHalalas(o.total)) throw new RedemptionError("exceeds_order", "Store credit cannot exceed the order total");
+  const out = await appendLedger(client, { companyId: identity.companyId, kind: "redemption", amount: -toSar(amountH), idempotencyKey: r.idempotencyKey, orderId: r.orderId, note: "Store credit applied to order" });
+  if (out.created) await client.query("UPDATE orders SET wallet_applied = $2 WHERE id = $1", [r.orderId, toSar(appliedH)]);
+  return { ...out, walletApplied: toSar(appliedH) };
+}
+
+/** Returns all store credit applied to an order (e.g. cancellation). Positive "reversal" entry, at most once per order. */
+export async function reverseRedemptionsForOrder(client: PoolClient, orderId: number): Promise<{ created: boolean; amount: number }> {
+  const o = (await client.query("SELECT id FROM orders WHERE id = $1 FOR UPDATE", [orderId])).rows[0];
+  if (!o) throw new RedemptionError("order_not_owned", "Order not found");
+  const rows = (await client.query(`SELECT company_id, sum(amount)::text AS net FROM wallet_ledger
+    WHERE order_id = $1 AND (kind = 'redemption' OR (kind = 'reversal' AND referral_id IS NULL)) GROUP BY company_id`, [orderId])).rows;
+  let total = 0, created = false;
+  for (const row of rows) {
+    const netH = toHalalas(row.net);
+    if (netH >= 0) continue;
+    const res = await appendLedger(client, { companyId: row.company_id, kind: "reversal", amount: toSar(-netH), idempotencyKey: `redemption-reversal:${orderId}:${row.company_id}`, orderId, note: "Store credit returned after order cancellation" });
+    if (res.created) { created = true; total += -netH; }
+  }
+  if (created) await client.query("UPDATE orders SET wallet_applied = 0 WHERE id = $1", [orderId]);
+  return { created, amount: toSar(total) };
+}
+
+// ------------------------------------------------------------ settlement event pipeline
+export type SettlementEvent = "payment_confirmed" | "settled" | "refunded" | "cancelled" | "status_changed";
+
+/**
+ * Single entry point for order lifecycle events that can affect store credit. Runs inside the caller's transaction.
+ * - Referral rewards: re-evaluated on every event; with the programme disabled nothing is issued, and when enabled a
+ *   reward is credited at most once (idempotency key per referral) and reversed at most once after refunds.
+ * - Store-credit redemptions: returned to the wallet once when an order is cancelled.
+ * Self and duplicate referrals cannot exist (DB check + unique constraint); no customer-facing codes are issued here.
+ */
+export async function handleSettlementEvent(client: PoolClient, orderId: number, event: SettlementEvent) {
+  const redemption = event === "cancelled" ? await reverseRedemptionsForOrder(client, orderId) : null;
+  const referral = await syncReferralForOrder(client, orderId);
+  return { event, referral, redemption };
+}
+
+// ------------------------------------------------------------ customer order history (foundation; blocked pending OTP)
+/**
+ * Order history for a verified customer's company: orders created by that company plus guest orders claimed through a
+ * verified claim. NOT exposed to any route: customer sign-in (OTP) is not configured, so no verified identity exists.
+ * Guests (unverified) always get identity_required; email/phone are never used to infer ownership.
+ */
+export async function orderHistoryForCompany(client: PoolClient, identity: { verified: boolean; companyId: number | null }) {
+  if (!identity.verified || identity.companyId == null) throw new RedemptionError("identity_required", "A verified customer identity is required");
+  const { rows } = await client.query(`SELECT o.id, o.order_number AS "orderNumber", o.created_at AS "createdAt", o.status,
+      o.payment_status AS "paymentStatus", o.total::float AS total, (o.company_id IS NULL) AS claimed
+    FROM orders o LEFT JOIN order_claims oc ON oc.order_id = o.id
+    WHERE coalesce(o.company_id, oc.company_id) = $1 ORDER BY o.id DESC LIMIT 200`, [identity.companyId]);
+  return rows as { id: number; orderNumber: string; createdAt: Date; status: string; paymentStatus: string; total: number; claimed: boolean }[];
+}

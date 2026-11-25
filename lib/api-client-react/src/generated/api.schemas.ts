@@ -517,6 +517,10 @@ export interface OrderItem {
   /** @nullable */
   vatAmount?: number | null;
   /** @nullable */
+  discountAmount?: number | null;
+  /** @nullable */
+  lineTotal?: number | null;
+  /** @nullable */
   salesUnit?: string | null;
   /** @nullable */
   priceTaxInclusion?: string | null;
@@ -546,6 +550,12 @@ export interface Order {
   discountTotal?: number | null;
   /** @nullable */
   vatTotal?: number | null;
+  /** @nullable */
+  taxableBase?: number | null;
+  /** @nullable */
+  shippingTotal?: number | null;
+  /** @nullable */
+  walletApplied?: number | null;
   items: OrderItem[];
   createdAt: string;
 }

@@ -11,7 +11,10 @@ import {
   Lock,
   Wrench,
   ScrollText,
-  PlugZap
+  PlugZap,
+  Receipt,
+  Boxes,
+  ShieldCheck
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -32,6 +35,9 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
     { href: "/admin/offers", label: t('admin.offers'), icon: Tags },
     { href: "/admin/tasks", label: t('admin.tasks'), icon: ClipboardList },
     { href: "/admin/quotes", label: t('admin.quotes'), icon: FileText },
+    { href: "/admin/invoices", label: lang === "ar" ? "الفواتير" : "Invoices", icon: Receipt },
+    { href: "/admin/inventory", label: lang === "ar" ? "المخزون" : "Inventory", icon: Boxes },
+    { href: "/admin/warranty", label: lang === "ar" ? "الضمان" : "Warranty", icon: ShieldCheck },
     { href: "/admin/maintenance", label: lang === "ar" ? "طلبات الصيانة" : "Maintenance", icon: Wrench },
     { href: "/admin/audit", label: lang === "ar" ? "سجل التدقيق" : "Audit log", icon: ScrollText },
     { href: "/admin/catalog-review", label: lang === "ar" ? "مراجعة الكتالوج" : "Catalog review", icon: Package },

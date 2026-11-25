@@ -152,8 +152,28 @@ export const erpSyncJobsTable = pgTable("erp_sync_jobs", {
   entity: text("entity").notNull(),
   externalId: text("external_id").notNull(),
   idempotencyKey: text("idempotency_key").notNull().unique(),
-  status: text("status").$type<"dry_run" | "queued" | "failed" | "done">().notNull(),
+  status: text("status").$type<"dry_run" | "queued" | "done" | "pending" | "previewed" | "blocked" | "failed" | "retryable" | "reconciled">().notNull(),
   attempts: integer("attempts").notNull().default(0),
   lastError: text("last_error"),
+  orderId: integer("order_id"),
+  revision: integer("revision").notNull().default(0),
+  payload: jsonb("payload"),
+  maxAttempts: integer("max_attempts").notNull().default(5),
+  nextAttemptAt: timestamp("next_attempt_at", { withTimezone: true }),
+  ack: jsonb("ack"),
+  reconciledAt: timestamp("reconciled_at", { withTimezone: true }),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+}, t => [check("erp_sync_jobs_status_check", sql`${t.status} IN ('dry_run','queued','done','pending','previewed','blocked','failed','retryable','reconciled')`)]);
+
+/** Admin-managed warranty text. Only rows an Admin marks approved are public; no terms are invented. */
+export const warrantyEntriesTable = pgTable("warranty_entries", {
+  id: serial("id").primaryKey(),
+  brand: text("brand").notNull(),
+  scope: text("scope").notNull(),
+  termsAr: text("terms_ar").notNull(),
+  termsEn: text("terms_en").notNull(),
+  approved: boolean("approved").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
   createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
 });

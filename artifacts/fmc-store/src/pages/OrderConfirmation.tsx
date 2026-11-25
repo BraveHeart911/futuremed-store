@@ -211,9 +211,15 @@ export default function OrderConfirmation() {
                 <span className="font-medium" data-testid="text-order-discount">−{formatSAR(order.discountTotal)}</span>
               </div>
             )}
+            {order.taxableBase != null && (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">{lang === 'ar' ? 'المبلغ الخاضع للضريبة' : 'Taxable amount'}</span>
+                <span className="font-medium" data-testid="text-order-taxable-base">{formatSAR(order.taxableBase)}</span>
+              </div>
+            )}
             {order.vatTotal != null && (
               <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">{lang === 'ar' ? 'ضريبة القيمة المضافة' : 'VAT'} ({[...new Set(order.items.map((i) => i.vatRate).filter((r): r is number => r != null))].map((r) => `${r}%`).join(" / ") || "0%"})</span>
+                <span className="text-muted-foreground">{lang === 'ar' ? 'ضريبة القيمة المضافة' : 'VAT'} ({[...new Set(order.items.map((i) => i.vatRate).filter((r): r is number => r != null))].map((r) => `${r}%`).join(" / ") || "0%"}){order.items.some((i) => i.priceTaxInclusion === 'exclusive' && (i.vatRate ?? 0) > 0) ? (lang === 'ar' ? ' — تُضاف للسعر' : ' — added to price') : ''}</span>
                 <span className="font-medium" data-testid="text-order-vat">{formatSAR(order.vatTotal)}</span>
               </div>
             )}

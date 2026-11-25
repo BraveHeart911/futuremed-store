@@ -7,5 +7,5 @@
 - [Isolated integration tests](isolated-integration-tests.md) — API e2e tests use a throwaway /tmp cluster with schema only and generated admin creds.
 - [Admin secret normalization](admin-secret-normalization.md) — owner's admin email secrets have whitespace; every admin email path must trim+lowercase.
 - [Supplier data mapping](supplier-data-mapping.md) — Smart Life rules: text barcodes, variants for gauge packs, never infer missing fields or merge near-matches.
-- [Variant and tax rules](variant-tax-rules.md) — tax treatment never guessed; packs stay unsaleable until owner confirms; rerun admin-auth only after API restart.
+- [Variant and tax rules](variant-tax-rules.md) — Smart Life prices are VAT-exclusive (owner); VAT rates never guessed; packs unsaleable until confirmed.
 - [Test login rate limits](test-login-rate-limits.md) — share one admin session in tests; admin POSTs must 4xx on empty body for the admin-auth e2e.

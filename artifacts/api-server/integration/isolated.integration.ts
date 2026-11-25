@@ -416,6 +416,56 @@ test("totals: one server calculator for quote and order; coupon before VAT; 0% s
   await DB.query("UPDATE coupons SET active = false");
 });
 
+test("owner decision: Smart Life prices are VAT-exclusive; VAT added once on the discounted base", async () => {
+  const mk = async (name: string, price: number | null, vat: number | null) => (await DB.query(`INSERT INTO products(name,name_en,name_ar,sku,price,currency,vat_rate,price_tax_inclusion,category_id,in_stock,stock_qty,status,image_url)
+    VALUES($1,$1,$1,$1,$2,'SAR',$3,'exclusive',$4,true,10,'published',$5) RETURNING id`, [name, price, vat, categoryId, IMG])).rows[0].id;
+  const cryo = await mk("IT-VAT15", 800, 15), goggles = await mk("IT-VAT0", 750, 0), unknown = await mk("IT-VATNULL", 640, null);
+  const one = async (sid: string, lines: [number, number][], coupons: string[] = []) => {
+    for (const [pid, qty] of lines) await call("/api/cart/items", { method: "POST", body: { sessionId: sid, productId: pid, quantity: qty } });
+    return { q: (await quote(sid, coupons)).json, o: await checkout(sid, coupons.length ? { couponCodes: coupons } : {}) };
+  };
+  const sums = (j: any) => [j.subtotal, j.discountTotal, j.taxableBase, j.vatTotal, j.total];
+  // 15% exclusive: 800 → 120 VAT → 920 before shipping.
+  const a = await one("sess-vat15-aaaaaa", [[cryo, 1]]);
+  assert.deepEqual(sums(a.q), [800, 0, 800, 120, 920]); assert.equal(a.q.shipping, null);
+  assert.equal(a.o.status, 201, a.o.text);
+  assert.deepEqual(sums(a.o.json), [800, 0, 800, 120, 920], "order equals quote");
+  assert.deepEqual([a.o.json.items[0].vatRate, a.o.json.items[0].priceTaxInclusion, a.o.json.items[0].vatAmount, a.o.json.items[0].lineTotal], [15, "exclusive", 120, 920]);
+  const inv = (await call(`/api/orders/${a.o.json.id}/invoice?sessionId=sess-vat15-aaaaaa&lang=en`)).text;
+  for (const n of ["800.00", "120.00", "920.00", "15%", "Excl.", "Taxable base", "UNPAID PROFORMA"]) assert.ok(inv.includes(n), n);
+  assert.ok(!inv.includes("1058.00") && !inv.includes("138.00"), "VAT not added twice");
+  // 0% exclusive: 750 → 0 → 750.
+  const b = await one("sess-vat0-aaaaaaa", [[goggles, 1]]);
+  assert.deepEqual(sums(b.q), [750, 0, 750, 0, 750]); assert.deepEqual(sums(b.o.json), [750, 0, 750, 0, 750]);
+  // Discount before VAT on a mixed cart: 10% off 1550 → base 1395; VAT = 15% × 720 = 108; total 1503.
+  const s = await gapLogin();
+  const c = await call("/api/admin/coupons", { method: "POST", cookie: s.cookie, csrf: s.csrf, body: { code: "VATTEN", campaignName: "VAT", kind: "percent", value: 10 } });
+  await call(`/api/admin/coupons/${c.json.id}/active`, { method: "PATCH", cookie: s.cookie, csrf: s.csrf, body: { active: true } });
+  const d = await one("sess-vatdisc-aaaa", [[cryo, 1], [goggles, 1]], ["VATTEN"]);
+  assert.deepEqual(sums(d.q), [1550, 155, 1395, 108, 1503]);
+  assert.equal(d.o.status, 201, d.o.text);
+  assert.deepEqual(sums(d.o.json), [1550, 155, 1395, 108, 1503]);
+  assert.deepEqual(d.o.json.items.map((i: any) => [i.discountAmount, i.vatAmount, i.lineTotal]), [[80, 108, 828], [75, 0, 675]]);
+  // No double taxation: total = taxable base + VAT, and line totals add up to the total.
+  for (const j of [a.o.json, b.o.json, d.o.json]) {
+    assert.equal(j.total, Math.round((j.taxableBase + j.vatTotal) * 100) / 100);
+    assert.equal(j.items.reduce((t: number, i: any) => t + i.lineTotal, 0), j.total);
+  }
+  const row = (await DB.query("SELECT taxable_base::float tb, vat_total::float v, total::float t FROM orders WHERE id = $1", [d.o.json.id])).rows[0];
+  assert.deepEqual([row.tb, row.v, row.t], [1395, 108, 1503]);
+  // Snapshot survives later product edits.
+  await DB.query("UPDATE products SET vat_rate = 0, price_tax_inclusion = 'inclusive', price = 1 WHERE id = $1", [cryo]);
+  const snap = (await call(`/api/orders/${d.o.json.id}?sessionId=sess-vatdisc-aaaa`)).json;
+  assert.deepEqual([snap.items[0].vatRate, snap.items[0].priceTaxInclusion, snap.vatTotal, snap.total], [15, "exclusive", 108, 1503]);
+  await DB.query("UPDATE coupons SET active = false");
+  // NULL VAT is never treated as 0%: quote flags setup-required, order is refused.
+  const n = await one("sess-vatnull-aaaa", [[unknown, 1]]);
+  assert.deepEqual([n.q.taxSetupRequired, n.q.canSubmit], [true, false]);
+  assert.equal(n.o.status, 400); assert.equal(n.o.json.code, "tax_setup_required");
+  assert.match(n.o.json.error, /VAT rate unknown|Setup required/i);
+  assert.equal((await DB.query("SELECT count(*)::int n FROM orders WHERE session_id = 'sess-vatnull-aaaa'")).rows[0].n, 0);
+});
+
 test("admin invoices: proforma vs paid-pending-ERP, filters, never a tax invoice; admin only", async () => {
   const s = await gapLogin();
   assert.equal((await call("/api/admin/invoices")).status, 401);

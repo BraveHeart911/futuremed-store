@@ -13,7 +13,8 @@ export function TotalsSummary({ quote, itemCount }: { quote: CheckoutQuote; item
     <div className="space-y-3 text-sm" data-testid="totals-summary">
       {row(`${L("المجموع الفرعي", "Subtotal")}${itemCount != null ? ` (${itemCount})` : ""}`, formatSAR(quote.subtotal), "text-subtotal")}
       {quote.discountTotal > 0 && row(L("الخصم", "Discount"), <>−{formatSAR(quote.discountTotal)}</>, "text-discount")}
-      {row(`${L("ضريبة القيمة المضافة", "VAT")} (${vatRatesLabel(quote)})${quote.includedVat > 0 && quote.exclusiveVat === 0 ? L(" — مشمولة", " — included") : ""}`, formatSAR(quote.vatTotal), "text-vat")}
+      {row(L("المبلغ الخاضع للضريبة", "Taxable amount"), formatSAR(quote.taxableBase), "text-taxable-base")}
+      {row(`${L("ضريبة القيمة المضافة", "VAT")} (${vatRatesLabel(quote)})${quote.includedVat > 0 && quote.exclusiveVat === 0 ? L(" — مشمولة", " — included") : quote.exclusiveVat > 0 ? L(" — تُضاف للسعر", " — added to price") : ""}`, formatSAR(quote.vatTotal), "text-vat")}
       {row(L("الشحن", "Shipping"), quote.shipping == null ? L("يُحدد لاحقًا", "To be confirmed") : formatSAR(quote.shipping), "text-shipping")}
       <div className="border-t pt-3 mt-3 flex justify-between items-end">
         <span className="font-bold text-base">{L("الإجمالي", "Total")}</span>

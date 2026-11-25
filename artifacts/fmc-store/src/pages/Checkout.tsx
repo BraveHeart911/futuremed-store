@@ -17,6 +17,9 @@ import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "
 import { ArrowLeft, ArrowRight, AlertTriangle } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import { useCheckoutQuote } from "@/lib/quote";
+import { TotalsSummary } from "@/components/TotalsSummary";
 
 export default function Checkout() {
   const [, setLocation] = useLocation();
@@ -41,6 +44,11 @@ export default function Checkout() {
 
   const { mutate: createOrder, isPending: isCreatingOrder } = useCreateOrder();
   const [couponCode, setCouponCode] = useState("");
+  // Coupon is only sent to the quote once applied, so typing doesn't re-price on every keystroke.
+  const [appliedCoupon, setAppliedCoupon] = useState("");
+  const codes = appliedCoupon ? [appliedCoupon] : [];
+  const quote = useCheckoutQuote(sessionId, codes, cart?.items.map((i) => `${i.id}:${i.quantity}`).join(",") ?? "");
+  const couponInvalid = !!appliedCoupon && !!quote.data?.couponError;
   useEffect(() => { track("checkout_start"); }, []);
 
   const form = useForm<CheckoutFormValues>({
@@ -69,12 +77,12 @@ export default function Checkout() {
         ...values,
         moyasarPaymentId: null, // No payment at checkout
         // Validated and priced on the server; the client never computes discounts.
-        ...(couponCode.trim() ? { couponCodes: [couponCode.trim()] } : {}),
+        ...(codes.length && !couponInvalid ? { couponCodes: codes } : {}),
       } as Parameters<typeof createOrder>[0]["data"]
     }, {
       onSuccess: (order) => {
         track("checkout_complete");
-        if (couponCode.trim()) track("coupon_redeem");
+        if (codes.length && !couponInvalid) track("coupon_redeem");
         queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
         toast({
           title: lang === 'ar' ? "تم تقديم الطلب بنجاح" : "Order Placed Successfully",
@@ -83,6 +91,7 @@ export default function Checkout() {
         setLocation(`/orders/${order.id}`);
       },
       onError: () => {
+        quote.refetch();
         toast({
           title: t('common.error'),
           description: lang === 'ar' ? "فشل إتمام الطلب. يرجى المحاولة لاحقاً." : "There was an error creating your order. Please try again.",
@@ -194,10 +203,16 @@ export default function Checkout() {
               <div className="flex flex-col gap-3">
                 <label className="block text-sm font-medium">
                   {lang === "ar" ? "رمز القسيمة (اختياري)" : "Coupon code (optional)"}
-                  <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} maxLength={32} dir="ltr"
-                    data-testid="input-coupon" className="mt-1 h-11 w-full rounded-md border bg-background px-3 font-mono" />
+                  <span className="mt-1 flex gap-2">
+                    <input value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} maxLength={32} dir="ltr"
+                      data-testid="input-coupon" className="h-11 w-full rounded-md border bg-background px-3 font-mono" />
+                    <Button type="button" variant="outline" className="h-11" onClick={() => setAppliedCoupon(couponCode.trim())} data-testid="button-apply-coupon">
+                      {lang === "ar" ? "تطبيق" : "Apply"}
+                    </Button>
+                  </span>
                 </label>
-                <Button type="submit" size="lg" className="w-full h-14 text-lg" disabled={isCreatingOrder}>
+                {couponInvalid && <p role="alert" className="text-sm text-destructive" data-testid="text-coupon-error">{lang === "ar" ? "القسيمة غير متاحة لهذا الطلب." : "This coupon is not available for this order."}</p>}
+                <Button type="submit" size="lg" className="w-full h-14 text-lg" disabled={isCreatingOrder || !quote.data || quote.data.taxSetupRequired} data-testid="button-submit-order">
                   {isCreatingOrder ? t('common.loading') : t('checkout.submit')}
                 </Button>
                 <p className="text-center text-xs text-muted-foreground">{t('checkout.pending_disclaimer')}</p>
@@ -233,10 +248,9 @@ export default function Checkout() {
               </div>
 
               <div className="border-t pt-4">
-                <div className="flex justify-between items-end">
-                  <span className="font-bold text-lg">{t('cart.total')}</span>
-                  <span className="font-bold text-2xl text-primary">{formatSAR(cart.total)}</span>
-                </div>
+                {quote.data ? <TotalsSummary quote={quote.data} /> : quote.isError
+                  ? <p role="alert" className="text-sm text-destructive">{lang === 'ar' ? 'تعذر حساب الإجمالي.' : 'Could not calculate totals.'}</p>
+                  : <Skeleton className="h-32" />}
               </div>
             </CardContent>
           </Card>

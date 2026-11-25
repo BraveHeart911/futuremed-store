@@ -27,6 +27,10 @@ export interface OrderItem {
   /** @nullable */
   vatAmount?: number | null;
   /** @nullable */
+  discountAmount?: number | null;
+  /** @nullable */
+  lineTotal?: number | null;
+  /** @nullable */
   salesUnit?: string | null;
   /** @nullable */
   priceTaxInclusion?: string | null;

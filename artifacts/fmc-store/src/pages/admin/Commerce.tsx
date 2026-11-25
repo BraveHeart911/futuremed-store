@@ -158,34 +158,98 @@ export function AdminCustomers() {
 }
 
 // ------------------------------------------------------------ promotions
-type Coupon = { id: number; code: string; campaign_name: string; kind: string; value: number; active: boolean; starts_at: string | null; ends_at: string | null; redemptions: number; discount_given: number; stackable: boolean };
+type Coupon = { id: number; code: string; campaign_name: string; season: string | null; kind: string; value: number; active: boolean; starts_at: string | null; ends_at: string | null;
+  redemptions: number; discount_given: number; stackable: boolean; product_ids: number[] | null; category_ids: number[] | null; min_order_sar: number | null;
+  usage_limit: number | null; per_company_limit: number | null; banner_ar: string | null; banner_en: string | null };
+type CouponForm = { code: string; campaignName: string; season: string; kind: string; value: string; startsAt: string; endsAt: string; usageLimit: string;
+  perCompanyLimit: string; minOrderSar: string; stackable: boolean; productIds: number[]; categoryIds: number[]; bannerAr: string; bannerEn: string };
+const blankCoupon: CouponForm = { code: "", campaignName: "", season: "", kind: "percent", value: "", startsAt: "", endsAt: "", usageLimit: "", perCompanyLimit: "",
+  minOrderSar: "", stackable: false, productIds: [], categoryIds: [], bannerAr: "", bannerEn: "" };
+const toLocal = (s: string | null) => (s ? s.slice(0, 16) : "");
+const couponToForm = (c: Coupon): CouponForm => ({ code: c.code, campaignName: c.campaign_name, season: c.season ?? "", kind: c.kind, value: String(c.value),
+  startsAt: toLocal(c.starts_at), endsAt: toLocal(c.ends_at), usageLimit: c.usage_limit?.toString() ?? "", perCompanyLimit: c.per_company_limit?.toString() ?? "",
+  minOrderSar: c.min_order_sar?.toString() ?? "", stackable: c.stackable, productIds: c.product_ids ?? [], categoryIds: c.category_ids ?? [],
+  bannerAr: c.banner_ar ?? "", bannerEn: c.banner_en ?? "" });
+/** Every server-side coupon field. Empty inputs are sent as null ("no restriction"). */
+const formToBody = (f: CouponForm) => {
+  const n = (v: string) => (v.trim() ? Number(v) : null);
+  const t = (v: string) => (v.trim() ? v.trim() : null);
+  return { code: f.code, campaignName: f.campaignName, season: t(f.season), kind: f.kind, value: Number(f.value), stackable: f.stackable,
+    startsAt: f.startsAt ? new Date(f.startsAt).toISOString() : null, endsAt: f.endsAt ? new Date(f.endsAt).toISOString() : null,
+    usageLimit: n(f.usageLimit), perCompanyLimit: n(f.perCompanyLimit), minOrderSar: n(f.minOrderSar),
+    productIds: f.productIds.length ? f.productIds : null, categoryIds: f.categoryIds.length ? f.categoryIds : null, bannerAr: t(f.bannerAr), bannerEn: t(f.bannerEn) };
+};
+
+type TargetOption = { id: number; label: string };
+function MultiPick({ label, options, value, onChange, testId }: { label: string; options: TargetOption[]; value: number[]; onChange: (v: number[]) => void; testId: string }) {
+  const L = useL();
+  return (
+    <fieldset className="rounded-md border p-2 text-xs" data-testid={testId}>
+      <legend className="px-1 text-muted-foreground">{label} · {value.length ? L(`${value.length} محدد`, `${value.length} selected`) : L("الكل", "All")}</legend>
+      <div className="max-h-32 overflow-y-auto space-y-1">
+        {options.map(o => (
+          <label key={o.id} className="flex items-center gap-2"><input type="checkbox" checked={value.includes(o.id)}
+            onChange={e => onChange(e.target.checked ? [...value, o.id] : value.filter(v => v !== o.id))} />{o.label}</label>
+        ))}
+      </div>
+    </fieldset>
+  );
+}
+
+function CouponFields({ form, setForm, codeLocked, products, categories }: { form: CouponForm; setForm: (f: CouponForm) => void; codeLocked?: boolean; products: TargetOption[]; categories: TargetOption[] }) {
+  const L = useL();
+  const f = (k: keyof CouponForm) => ({ value: String(form[k]), onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value }) });
+  const lbl = "text-xs text-muted-foreground";
+  return (
+    <>
+      <label className={lbl}>{L("الرمز", "Code")}<Input {...f("code")} required disabled={codeLocked} dir="ltr" data-testid="input-coupon-code" /></label>
+      <label className={lbl}>{L("اسم الحملة", "Campaign name")}<Input {...f("campaignName")} required data-testid="input-coupon-campaign" /></label>
+      <label className={lbl}>{L("الموسم", "Season")}<Input {...f("season")} maxLength={60} data-testid="input-coupon-season" /></label>
+      <label className={lbl}>{L("النوع", "Kind")}<select className="h-10 w-full rounded-md border bg-background px-3" {...f("kind")} data-testid="select-coupon-kind"><option value="percent">%</option><option value="fixed">SAR</option></select></label>
+      <label className={lbl}>{L("القيمة", "Value")}<Input type="number" min="0.01" step="0.01" {...f("value")} required data-testid="input-coupon-value" /></label>
+      <label className={lbl}>{L("البداية", "Starts")}<Input type="datetime-local" {...f("startsAt")} data-testid="input-coupon-starts" /></label>
+      <label className={lbl}>{L("النهاية", "Ends")}<Input type="datetime-local" {...f("endsAt")} data-testid="input-coupon-ends" /></label>
+      <label className={lbl}>{L("حد أدنى للطلب (ريال)", "Minimum order (SAR)")}<Input type="number" min="0.01" step="0.01" {...f("minOrderSar")} data-testid="input-coupon-min" /></label>
+      <label className={lbl}>{L("حد الاستخدام الكلي", "Total usage limit")}<Input type="number" min="1" {...f("usageLimit")} data-testid="input-coupon-usage" /></label>
+      <label className={lbl}>{L("حد لكل عميل (شركة)", "Per-customer limit (company)")}<Input type="number" min="1" {...f("perCompanyLimit")} data-testid="input-coupon-per-customer" /></label>
+      <label className={lbl}>{L("نص الشريط (عربي)", "Banner text (Arabic)")}<Input {...f("bannerAr")} maxLength={200} dir="rtl" data-testid="input-coupon-banner-ar" /></label>
+      <label className={lbl}>{L("نص الشريط (إنجليزي)", "Banner text (English)")}<Input {...f("bannerEn")} maxLength={200} dir="ltr" data-testid="input-coupon-banner-en" /></label>
+      <MultiPick label={L("منتجات محددة", "Target products")} options={products} value={form.productIds} onChange={v => setForm({ ...form, productIds: v })} testId="pick-coupon-products" />
+      <MultiPick label={L("فئات محددة", "Target categories")} options={categories} value={form.categoryIds} onChange={v => setForm({ ...form, categoryIds: v })} testId="pick-coupon-categories" />
+      <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.stackable} onChange={e => setForm({ ...form, stackable: e.target.checked })} data-testid="checkbox-coupon-stackable" />{L("قابلة للجمع مع قسائم أخرى", "Stackable with other coupons")}</label>
+    </>
+  );
+}
+
 export function AdminPromotions() {
   const L = useL();
   const { toast } = useToast();
   const qc = useQueryClient();
   const key = ["/api/admin/coupons"];
   const q = useQuery({ queryKey: key, queryFn: () => adminFetch<Coupon[]>("/api/admin/coupons") });
-  const [form, setForm] = useState({ code: "", campaignName: "", kind: "percent", value: "", startsAt: "", endsAt: "", usageLimit: "", minOrderSar: "", stackable: false });
+  const targets = useQuery({ queryKey: ["/api/admin/catalog-review"], queryFn: () => adminFetch<{ products: { id: number; nameEn: string | null; nameAr: string | null; category: string | null }[] }>("/api/admin/catalog-review") });
+  const cats = useQuery({ queryKey: ["/api/categories"], queryFn: () => adminFetch<{ id: number; name: string; nameAr?: string | null }[]>("/api/categories") });
+  const products: TargetOption[] = (targets.data?.products ?? []).map(p => ({ id: p.id, label: `#${p.id} ${L(p.nameAr ?? p.nameEn ?? "", p.nameEn ?? p.nameAr ?? "")}` }));
+  const categories: TargetOption[] = (cats.data ?? []).map(c => ({ id: c.id, label: L(c.nameAr ?? c.name, c.name) }));
+  const [form, setForm] = useState<CouponForm>(blankCoupon);
   const create = useMutation({
-    mutationFn: () => adminFetch("/api/admin/coupons", { method: "POST", body: JSON.stringify({
-      code: form.code, campaignName: form.campaignName, kind: form.kind, value: Number(form.value), stackable: form.stackable,
-      startsAt: form.startsAt ? new Date(form.startsAt).toISOString() : null, endsAt: form.endsAt ? new Date(form.endsAt).toISOString() : null,
-      usageLimit: form.usageLimit ? Number(form.usageLimit) : null, minOrderSar: form.minOrderSar ? Number(form.minOrderSar) : null,
-    }) }),
-    onSuccess: () => { qc.invalidateQueries({ queryKey: key }); toast({ title: L("أُنشئت القسيمة غير مفعّلة", "Coupon created (inactive)") }); },
+    mutationFn: () => adminFetch("/api/admin/coupons", { method: "POST", body: JSON.stringify(formToBody(form)) }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: key }); setForm(blankCoupon); toast({ title: L("أُنشئت القسيمة غير مفعّلة", "Coupon created (inactive)") }); },
     onError: () => toast({ title: L("بيانات غير صالحة أو رمز مكرر", "Invalid data or duplicate code"), variant: "destructive" }),
   });
   const toggle = useMutation({
     mutationFn: (c: Coupon) => adminFetch(`/api/admin/coupons/${c.id}/active`, { method: "PATCH", body: JSON.stringify({ active: !c.active }) }),
     onSuccess: () => qc.invalidateQueries({ queryKey: key }),
   });
-  const [editing, setEditing] = useState<{ id: number; campaignName: string; value: string; startsAt: string; endsAt: string } | null>(null);
+  const [editing, setEditing] = useState<{ id: number; redeemed: boolean; form: CouponForm } | null>(null);
   const refreshAll = () => { qc.invalidateQueries({ queryKey: key }); qc.invalidateQueries({ queryKey: ["/api/admin/coupons/report"] }); };
   const edit = useMutation({
-    mutationFn: () => adminFetch(`/api/admin/coupons/${editing!.id}`, { method: "PATCH", body: JSON.stringify({
-      campaignName: editing!.campaignName, value: Number(editing!.value),
-      startsAt: editing!.startsAt ? new Date(editing!.startsAt).toISOString() : null, endsAt: editing!.endsAt ? new Date(editing!.endsAt).toISOString() : null,
-    }) }),
+    mutationFn: () => {
+      const body: Record<string, unknown> = formToBody(editing!.form);
+      // A redeemed coupon's code is immutable; omit it so history always resolves.
+      if (editing!.redeemed) delete body.code;
+      return adminFetch(`/api/admin/coupons/${editing!.id}`, { method: "PATCH", body: JSON.stringify(body) });
+    },
     onSuccess: () => { refreshAll(); setEditing(null); toast({ title: L("تم الحفظ", "Saved") }); },
     onError: () => toast({ title: L("بيانات غير صالحة", "Invalid data"), variant: "destructive" }),
   });
@@ -193,37 +257,39 @@ export function AdminPromotions() {
     mutationFn: (id: number) => adminFetch(`/api/admin/coupons/${id}/archive`, { method: "POST" }),
     onSuccess: () => { refreshAll(); toast({ title: L("أُرشفت القسيمة", "Coupon archived") }); },
   });
-  const f = (k: keyof typeof form) => ({ value: String(form[k]), onChange: (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) => setForm({ ...form, [k]: e.target.value }) });
+  const scope = (c: Coupon) => [
+    c.product_ids?.length ? L(`${c.product_ids.length} منتج`, `${c.product_ids.length} products`) : null,
+    c.category_ids?.length ? L(`${c.category_ids.length} فئة`, `${c.category_ids.length} categories`) : null,
+    c.min_order_sar ? `${L("حد أدنى", "min")} ${c.min_order_sar}` : null,
+    c.per_company_limit ? `${L("لكل عميل", "per customer")} ${c.per_company_limit}` : null,
+    c.usage_limit ? `${L("كلي", "total")} ${c.usage_limit}` : null,
+    c.stackable ? L("قابلة للجمع", "stackable") : null,
+  ].filter(Boolean).join(" · ") || L("بلا قيود", "No restrictions");
   return (
     <div>
-      <Head title={L("العروض والقسائم", "Promotions & coupons")} lead={L("تُنشأ القسائم غير مفعّلة، ويُتحقق منها في الخادم عند الدفع، ويُحفظ الخصم في الطلب.", "Coupons are created inactive, validated server-side at checkout, and snapshotted into the order.")} onRefresh={() => q.refetch()} />
-      <form className="mb-6 grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={e => { e.preventDefault(); create.mutate(); }}>
-        <Input placeholder={L("الرمز", "Code")} {...f("code")} required />
-        <Input placeholder={L("اسم الحملة", "Campaign name")} {...f("campaignName")} required />
-        <select className="h-10 rounded-md border bg-background px-3" {...f("kind")}><option value="percent">%</option><option value="fixed">SAR</option></select>
-        <Input type="number" min="0.01" step="0.01" placeholder={L("القيمة", "Value")} {...f("value")} required />
-        <label className="text-xs text-muted-foreground">{L("البداية", "Starts")}<Input type="datetime-local" {...f("startsAt")} /></label>
-        <label className="text-xs text-muted-foreground">{L("النهاية", "Ends")}<Input type="datetime-local" {...f("endsAt")} /></label>
-        <Input type="number" min="1" placeholder={L("حد الاستخدام", "Usage limit")} {...f("usageLimit")} />
-        <Input type="number" min="1" placeholder={L("حد أدنى للطلب", "Minimum order")} {...f("minOrderSar")} />
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.stackable} onChange={e => setForm({ ...form, stackable: e.target.checked })} />{L("قابلة للجمع", "Stackable")}</label>
-        <Button type="submit" disabled={create.isPending}>{L("إنشاء", "Create")}</Button>
+      <Head title={L("العروض والقسائم", "Promotions & coupons")} lead={L("تُنشأ القسائم غير مفعّلة، ويُتحقق منها في الخادم عند الدفع، وتُطبق قبل الضريبة، ويُحفظ الخصم في الطلب.", "Coupons are created inactive, validated server-side at checkout, applied before VAT, and snapshotted into the order.")} onRefresh={() => q.refetch()} />
+      <form className="mb-6 grid gap-3 rounded-xl border bg-card p-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={e => { e.preventDefault(); create.mutate(); }} data-testid="form-coupon-create">
+        <CouponFields form={form} setForm={setForm} products={products} categories={categories} />
+        <Button type="submit" disabled={create.isPending} data-testid="button-coupon-create">{L("إنشاء (غير مفعّلة)", "Create (inactive)")}</Button>
       </form>
+      {editing && (
+        <form className="mb-6 grid gap-3 rounded-xl border-2 border-primary/40 bg-card p-4 sm:grid-cols-2 lg:grid-cols-4" onSubmit={e => { e.preventDefault(); edit.mutate(); }} data-testid="form-coupon-edit">
+          <p className="sm:col-span-2 lg:col-span-4 text-sm font-semibold">{L("تعديل القسيمة", "Edit coupon")} <span dir="ltr" className="font-mono">{editing.form.code}</span>
+            {editing.redeemed && <span className="ms-2 text-xs font-normal text-muted-foreground">{L("الرمز مقفل لأن القسيمة استُخدمت؛ سجل الاستخدام لا يتغير.", "Code is locked because the coupon was redeemed; redemption history is unchanged.")}</span>}</p>
+          <CouponFields form={editing.form} setForm={f2 => setEditing({ ...editing, form: f2 })} codeLocked={editing.redeemed} products={products} categories={categories} />
+          <div className="flex gap-2"><Button type="submit" disabled={edit.isPending} data-testid="button-coupon-save">{L("حفظ", "Save")}</Button><Button type="button" variant="outline" onClick={() => setEditing(null)}>{L("إلغاء", "Cancel")}</Button></div>
+        </form>
+      )}
       <Loadable q={q}>{rows => (
-        <Table head={[L("الرمز", "Code"), L("الحملة", "Campaign"), L("القيمة", "Value"), L("الفترة", "Window"), L("الاستخدام", "Redemptions"), L("الحالة", "Status"), ""]} empty={L("لا قسائم", "No coupons")}
-          rows={rows.map(c => editing?.id === c.id ? [
-            <span dir="ltr" className="font-mono">{c.code}</span>,
-            <Input value={editing.campaignName} onChange={e => setEditing({ ...editing, campaignName: e.target.value })} />,
-            <Input type="number" min="0.01" step="0.01" className="w-28" value={editing.value} onChange={e => setEditing({ ...editing, value: e.target.value })} />,
-            <div className="flex flex-col gap-1"><Input type="datetime-local" value={editing.startsAt} onChange={e => setEditing({ ...editing, startsAt: e.target.value })} /><Input type="datetime-local" value={editing.endsAt} onChange={e => setEditing({ ...editing, endsAt: e.target.value })} /></div>,
-            <span>{c.redemptions}</span>, "",
-            <div className="flex gap-2"><Button size="sm" disabled={edit.isPending} onClick={() => edit.mutate()}>{L("حفظ", "Save")}</Button><Button size="sm" variant="outline" onClick={() => setEditing(null)}>{L("إلغاء", "Cancel")}</Button></div>,
-          ] : [<span dir="ltr" className="font-mono">{c.code}</span>, c.campaign_name, c.kind === "percent" ? `${c.value}%` : formatSAR(c.value),
+        <Table head={[L("الرمز", "Code"), L("الحملة", "Campaign"), L("القيمة", "Value"), L("الفترة", "Window"), L("الشروط", "Rules"), L("الاستخدام", "Redemptions"), L("الحالة", "Status"), ""]} empty={L("لا قسائم", "No coupons")}
+          rows={rows.map(c => [<span dir="ltr" className="font-mono">{c.code}</span>, <span>{c.campaign_name}{c.season ? <span className="block text-xs text-muted-foreground">{c.season}</span> : null}</span>,
+            c.kind === "percent" ? `${c.value}%` : formatSAR(c.value),
             <span className="text-xs" dir="ltr">{c.starts_at?.slice(0, 16) ?? "—"} → {c.ends_at?.slice(0, 16) ?? "—"}</span>,
+            <span className="text-xs">{scope(c)}</span>,
             <span>{c.redemptions} · {formatSAR(c.discount_given)}</span>,
             <Button size="sm" variant={c.active ? "default" : "outline"} onClick={() => toggle.mutate(c)}>{c.active ? L("مفعّلة", "Active") : L("غير مفعّلة", "Inactive")}</Button>,
             <div className="flex gap-2">
-              <Button size="sm" variant="outline" data-testid={`button-edit-coupon-${c.id}`} onClick={() => setEditing({ id: c.id, campaignName: c.campaign_name, value: String(c.value), startsAt: c.starts_at?.slice(0, 16) ?? "", endsAt: c.ends_at?.slice(0, 16) ?? "" })}>{L("تعديل", "Edit")}</Button>
+              <Button size="sm" variant="outline" data-testid={`button-edit-coupon-${c.id}`} onClick={() => setEditing({ id: c.id, redeemed: c.redemptions > 0, form: couponToForm(c) })}>{L("تعديل", "Edit")}</Button>
               <Button size="sm" variant="outline" data-testid={`button-archive-coupon-${c.id}`} disabled={archive.isPending} onClick={() => { if (window.confirm(L("أرشفة القسيمة؟ تبقى سجلات الاستخدام كما هي ولا يمكن تفعيلها لاحقًا.", "Archive this coupon? Redemption history is kept and it cannot be reactivated."))) archive.mutate(c.id); }}>{L("أرشفة", "Archive")}</Button>
             </div>])} />
       )}</Loadable>

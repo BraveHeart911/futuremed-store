@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { CheckCircle2, Clock, Loader2, Wrench } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,6 +18,13 @@ export default function Maintenance() {
   const [pending, setPending] = useState(false);
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [done, setDone] = useState<{ id: number } | null>(null);
+
+  // Only Admin-approved warranty text is ever shown; with none approved, a neutral contact notice appears instead.
+  const warranty = useQuery({ queryKey: ["/api/warranty"], queryFn: async () => {
+    const r = await fetch(`${apiBase}/api/warranty`);
+    if (!r.ok) throw new Error(String(r.status));
+    return (await r.json()) as { id: number; brand: string; scope: string; termsAr: string; termsEn: string }[];
+  } });
 
   const services = [
     { id: "candela-gentle" as const, brand: "Candela", name: L("جميع طرازات Gentle", "All Gentle models"), detail: "GentleLase · GentleYAG · GentleMax · GentleMax Pro", available: true },
@@ -89,6 +97,11 @@ export default function Maintenance() {
             );
           })}
           {errors.service && <p className="text-sm text-destructive">{errors.service}</p>}
+          <div className="text-xs text-muted-foreground pt-2" data-testid="text-warranty">
+            {warranty.data && warranty.data.length > 0
+              ? warranty.data.map((w) => <p key={w.id} className="whitespace-pre-line"><span className="font-semibold">{w.brand} · {w.scope}: </span>{L(w.termsAr, w.termsEn)}</p>)
+              : <p>{L("تواصل مع Future Medical لتأكيد تغطية الضمان.", "Contact Future Medical to confirm warranty coverage.")}</p>}
+          </div>
         </div>
 
         <div className="rounded-3xl border bg-card p-5 sm:p-7">

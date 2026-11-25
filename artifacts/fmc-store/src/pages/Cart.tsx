@@ -6,6 +6,8 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatSAR } from "@/lib/format";
 import { getSessionId } from "@/lib/session";
+import { useCheckoutQuote } from "@/lib/quote";
+import { TotalsSummary } from "@/components/TotalsSummary";
 import { useI18n } from "@/lib/i18n";
 import { Minus, Plus, Trash2, ShoppingBag, ArrowRight, ArrowLeft } from "lucide-react";
 
@@ -18,6 +20,9 @@ export default function Cart() {
   const { data: cart, isLoading } = useGetCart({ sessionId }, { 
     query: { enabled: !!sessionId, queryKey: getGetCartQueryKey({ sessionId }) } 
   });
+
+  // Server-authoritative totals; refetched whenever the cart lines or quantities change.
+  const quote = useCheckoutQuote(sessionId, [], cart?.items.map((i) => `${i.id}:${i.quantity}`).join(",") ?? "");
 
   const { mutate: updateItem, isPending: isUpdating } = useUpdateCartItem();
   const { mutate: removeItem, isPending: isRemoving } = useRemoveCartItem();
@@ -142,19 +147,10 @@ export default function Cart() {
             <CardContent className="p-6">
               <h2 className="text-xl font-bold mb-4">{lang === 'ar' ? 'ملخص الطلب' : 'Order Summary'}</h2>
               
-              <div className="space-y-3 mb-6 text-sm">
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{t('cart.subtotal')} ({cart.itemCount})</span>
-                  <span className="font-medium">{formatSAR(cart.total)}</span>
-                </div>
-                <div className="flex justify-between">
-                  <span className="text-muted-foreground">{lang === 'ar' ? 'الشحن' : 'Shipping'}</span>
-                  <span className="font-medium">{lang === 'ar' ? 'يحسب عند الدفع' : 'Calculated at checkout'}</span>
-                </div>
-                <div className="border-t pt-3 mt-3 flex justify-between items-end">
-                  <span className="font-bold text-base">{t('cart.total')}</span>
-                  <span className="font-bold text-2xl text-primary">{formatSAR(cart.total)}</span>
-                </div>
+              <div className="mb-6">
+                {quote.data ? <TotalsSummary quote={quote.data} itemCount={cart.itemCount} /> : quote.isError
+                  ? <p role="alert" className="text-sm text-destructive">{lang === 'ar' ? 'تعذر حساب الإجمالي.' : 'Could not calculate totals.'}</p>
+                  : <Skeleton className="h-32" />}
               </div>
 
               <Link href="/checkout">

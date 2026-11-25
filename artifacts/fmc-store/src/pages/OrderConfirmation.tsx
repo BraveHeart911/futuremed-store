@@ -187,7 +187,7 @@ export default function OrderConfirmation() {
                     </td>
                     <td className="p-4 text-center font-medium">{item.quantity}</td>
                     <td className="p-4 text-end text-muted-foreground whitespace-nowrap">{formatSAR(item.price)}</td>
-                    <td className="p-4 text-end font-bold whitespace-nowrap">{formatSAR(item.subtotal)}</td>
+                    <td className="p-4 text-end font-bold whitespace-nowrap">{formatSAR(item.lineTotal ?? item.subtotal)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -198,13 +198,28 @@ export default function OrderConfirmation() {
         {/* Total */}
         <div className="flex justify-end mt-8">
           <div className="w-full sm:w-1/2 md:w-1/3 space-y-3 border-t pt-4">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">{t('cart.subtotal')}</span>
-              <span className="font-medium">{formatSAR(order.total)}</span>
-            </div>
+            {/* Immutable server snapshot; legacy orders without a stored subtotal show only the total. */}
+            {order.subtotal != null && (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">{t('cart.subtotal')}</span>
+                <span className="font-medium" data-testid="text-order-subtotal">{formatSAR(order.subtotal)}</span>
+              </div>
+            )}
+            {!!order.discountTotal && (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">{lang === 'ar' ? 'الخصم' : 'Discount'}</span>
+                <span className="font-medium" data-testid="text-order-discount">−{formatSAR(order.discountTotal)}</span>
+              </div>
+            )}
+            {order.vatTotal != null && (
+              <div className="flex justify-between text-sm">
+                <span className="text-muted-foreground">{lang === 'ar' ? 'ضريبة القيمة المضافة' : 'VAT'} ({[...new Set(order.items.map((i) => i.vatRate).filter((r): r is number => r != null))].map((r) => `${r}%`).join(" / ") || "0%"})</span>
+                <span className="font-medium" data-testid="text-order-vat">{formatSAR(order.vatTotal)}</span>
+              </div>
+            )}
             <div className="flex justify-between text-sm">
               <span className="text-muted-foreground">{lang === 'ar' ? 'الشحن' : 'Shipping'}</span>
-              <span className="font-medium text-primary">{lang === 'ar' ? 'مجاني' : 'Free'}</span>
+              <span className="font-medium">{order.shippingTotal == null ? (lang === 'ar' ? 'يُحدد لاحقًا' : 'To be confirmed') : formatSAR(order.shippingTotal)}</span>
             </div>
             <div className="border-t pt-3 mt-3 flex justify-between items-end">
               <span className="font-bold text-lg">{t('cart.total')}</span>

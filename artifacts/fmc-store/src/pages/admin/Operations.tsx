@@ -172,6 +172,7 @@ export function AdminErp() {
         </div>
       )}
       <ErpPreview />
+      <ErpOutbox />
     </div>
   );
 }
@@ -221,6 +222,79 @@ function ErpPreview() {
             </table>
           )}
           <pre dir="ltr" className="max-h-80 overflow-auto rounded bg-secondary/40 p-3 text-xs">{JSON.stringify(r.payload, null, 2)}</pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
+type OutboxJob = { id: number; order_id: number | null; external_id: string; idempotency_key: string; status: string; attempts: number; max_attempts: number;
+  next_attempt_at: string | null; last_error: string | null; ack: unknown; reconciled_at: string | null; updated_at: string };
+type ReconcileReport = { checked: number; reconciled: number; report: { jobId: number; externalId: string; matched: boolean; mismatches: { field: string; line: number | null }[] }[] };
+const OKEY = ["/api/admin/erp/jobs"] as const;
+const outboxStatus = (s: string, L: (a: string, e: string) => string) => ({
+  pending: L("بانتظار", "Pending"), previewed: L("تمت المعاينة", "Previewed"), blocked: L("محجوب", "Blocked"), failed: L("فشل", "Failed"),
+  retryable: L("قابل لإعادة المحاولة", "Retryable"), reconciled: L("مطابق", "Reconciled"),
+} as Record<string, string>)[s] ?? s;
+
+/** Development outbox: queue an order snapshot, simulate mocked Smart Life outcomes, and reconcile. Nothing is ever sent. */
+function ErpOutbox() {
+  const L = useL();
+  const { lang } = useI18n();
+  const qc = useQueryClient();
+  const [orderId, setOrderId] = useState("");
+  const [msg, setMsg] = useState<string | null>(null);
+  const q = useQuery({ queryKey: OKEY, queryFn: () => adminFetch<{ jobs: OutboxJob[] }>("/api/admin/erp/jobs") });
+  const done = () => qc.invalidateQueries({ queryKey: OKEY });
+  const enqueue = useMutation({
+    mutationFn: () => adminFetch("/api/admin/erp/outbox", { method: "POST", body: JSON.stringify({ orderId: Number(orderId) }) }),
+    onSuccess: () => { setMsg(null); done(); }, onError: () => setMsg(L("رقم طلب غير صالح أو غير موجود", "Invalid or unknown order")),
+  });
+  const sim = useMutation({
+    mutationFn: ({ id, outcome }: { id: number; outcome: string }) => adminFetch(`/api/admin/erp/outbox/${id}/simulate?force=1`, { method: "POST", body: JSON.stringify({ outcome }) }),
+    onSuccess: () => { setMsg(null); done(); }, onError: () => setMsg(L("لا يمكن تنفيذ هذه المحاولة في الحالة الحالية", "This attempt is not allowed in the current status")),
+  });
+  const rec = useMutation({
+    mutationFn: () => adminFetch<ReconcileReport>("/api/admin/erp/reconcile", { method: "POST", body: JSON.stringify({ confirm: true }) }),
+    onSuccess: () => done(),
+  });
+  const jobs = (q.data?.jobs ?? []).filter(j => j.order_id != null);
+  return (
+    <div className="rounded-xl border bg-card p-5 space-y-4" data-testid="panel-erp-outbox">
+      <div>
+        <p className="text-sm font-semibold">{L("صندوق الإرسال التجريبي (Outbox)", "Dry-run outbox")}</p>
+        <p className="text-xs text-muted-foreground">{L("محاكاة فقط: الردود مُصطنعة ومعلّمة SIMULATED. الحالة تبقى «غير متصل» ولا يُرسل شيء إلى SmartERP.", "Simulation only: acknowledgements are mocked and marked SIMULATED. Status stays Not connected and nothing is sent to SmartERP.")}</p>
+      </div>
+      <div className="flex flex-wrap gap-2 items-end">
+        <label className="text-xs text-muted-foreground">{L("رقم الطلب", "Order ID")}<input className="mt-1 h-10 w-40 rounded-md border bg-background px-3 text-sm" dir="ltr" inputMode="numeric" value={orderId} onChange={e => setOrderId(e.target.value)} data-testid="input-outbox-order" /></label>
+        <Button variant="outline" disabled={!orderId.trim() || enqueue.isPending} onClick={() => enqueue.mutate()} data-testid="button-outbox-enqueue">{L("إضافة إلى الصندوق", "Add to outbox")}</Button>
+        <Button variant="outline" disabled={rec.isPending} onClick={() => rec.mutate()} data-testid="button-outbox-reconcile">{L("تقرير المطابقة", "Reconciliation report")}</Button>
+      </div>
+      {msg && <p role="alert" className="text-sm text-destructive">{msg}</p>}
+      {rec.data && (
+        <p className="text-sm" data-testid="text-reconcile-summary">{L(`تم فحص ${rec.data.checked} · مطابق ${rec.data.reconciled}`, `Checked ${rec.data.checked} · reconciled ${rec.data.reconciled}`)}
+          {rec.data.report.filter(r => !r.matched).map(r => <span key={r.jobId} className="block text-xs text-destructive" dir="ltr">#{r.jobId}: {r.mismatches.map(m => m.field + (m.line ? `@${m.line}` : "")).join(", ")}</span>)}</p>
+      )}
+      {q.isLoading ? <Skeleton className="h-24" /> : jobs.length === 0 ? <p className="text-sm text-muted-foreground">{L("لا توجد عناصر في الصندوق.", "The outbox is empty.")}</p> : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs border" data-testid="table-outbox">
+            <thead className="bg-secondary/50"><tr>{[L("المعرف", "ID"), L("الطلب", "Order"), L("الحالة", "Status"), L("المحاولات", "Attempts"), L("المحاولة التالية", "Next attempt"), L("آخر خطأ", "Last error"), L("محاكاة", "Simulate")].map(h => <th key={h} className="p-2 text-start">{h}</th>)}</tr></thead>
+            <tbody>{jobs.map(j => (
+              <tr key={j.id} className="border-t align-top" data-testid={`row-outbox-${j.id}`}>
+                <td className="p-2">{j.id}</td>
+                <td className="p-2 font-mono" dir="ltr">{j.external_id}</td>
+                <td className="p-2">{outboxStatus(j.status, L)}</td>
+                <td className="p-2">{j.attempts}/{j.max_attempts}</td>
+                <td className="p-2">{j.next_attempt_at ? fmtDate(j.next_attempt_at, lang) : "—"}</td>
+                <td className="p-2 max-w-64 break-words" dir="ltr">{j.last_error ?? "—"}</td>
+                <td className="p-2"><div className="flex flex-wrap gap-1">
+                  {(["ack", "ack_mismatch", "transient_error", "permanent_error"] as const).map(o => (
+                    <button key={o} className="rounded border px-2 py-0.5 disabled:opacity-40" disabled={!["previewed", "retryable"].includes(j.status) || sim.isPending}
+                      onClick={() => sim.mutate({ id: j.id, outcome: o })} data-testid={`button-sim-${o}-${j.id}`} dir="ltr">{o}</button>
+                  ))}
+                </div></td>
+              </tr>))}</tbody>
+          </table>
         </div>
       )}
     </div>

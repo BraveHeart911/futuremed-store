@@ -25,6 +25,11 @@ export const ordersTable = pgTable("orders", {
   invoiceRequestedAt: timestamp("invoice_requested_at", { withTimezone: true }),
   // VAT computed from per-line snapshots. NULL on legacy orders created before tax snapshots existed.
   vatTotal: numeric("vat_total", { precision: 10, scale: 2 }),
+  // Post-discount amount VAT is charged on (excludes included VAT). Shipping stays NULL while no rule is configured.
+  taxableBase: numeric("taxable_base", { precision: 10, scale: 2 }),
+  shippingTotal: numeric("shipping_total", { precision: 10, scale: 2 }),
+  // Store credit applied by a verified customer (never for guests).
+  walletApplied: numeric("wallet_applied", { precision: 10, scale: 2 }),
   // Set ONLY from a verified server-side customer identity, never from submitted email/phone. Guests stay NULL.
   companyId: integer("company_id").references(() => companiesTable.id),
   customerUserId: integer("customer_user_id").references(() => customerUsersTable.id),
@@ -50,6 +55,8 @@ export const orderItemsTable = pgTable("order_items", {
   salesUnit: text("sales_unit"),
   priceTaxInclusion: text("price_tax_inclusion"),
   vatAmount: numeric("vat_amount", { precision: 10, scale: 2 }),
+  discountAmount: numeric("discount_amount", { precision: 10, scale: 2 }),
+  lineTotal: numeric("line_total", { precision: 10, scale: 2 }),
 });
 
 export const insertOrderSchema = createInsertSchema(ordersTable).omit({ id: true, createdAt: true });

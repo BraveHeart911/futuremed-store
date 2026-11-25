@@ -1189,6 +1189,8 @@ components:
         currency: { type: ["string", "null"] }
         vatRate: { type: ["number", "null"] }
         vatAmount: { type: ["number", "null"] }
+        discountAmount: { type: ["number", "null"] }
+        lineTotal: { type: ["number", "null"] }
         salesUnit: { type: ["string", "null"] }
         priceTaxInclusion: { type: ["string", "null"] }
 
@@ -1225,6 +1227,9 @@ components:
         subtotal: { type: ["number", "null"] }
         discountTotal: { type: ["number", "null"] }
         vatTotal: { type: ["number", "null"] }
+        taxableBase: { type: ["number", "null"] }
+        shippingTotal: { type: ["number", "null"] }
+        walletApplied: { type: ["number", "null"] }
         items:
           type: array
           items:

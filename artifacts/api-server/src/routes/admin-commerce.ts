@@ -5,6 +5,8 @@ import { audit } from "../lib/admin-security";
 import { SmartLifeDryRunAdapter } from "../lib/erp-adapter";
 import { appendLedger, withTransaction, WalletError } from "../lib/wallet";
 import { adHocExternalId, buildErpPreview, type ErpSourceLine } from "../lib/erp-preview";
+import { applyAttempt, mockAck, OutboxError, reconcile, type AttemptOutcome } from "../lib/erp-outbox";
+import { toHalalas } from "../lib/commerce-rules";
 
 // Every route here is mounted under the central /admin requireAdmin + CSRF boundary.
 const router = Router();
@@ -296,22 +298,21 @@ const ErpPreviewBody = z.union([
   z.object({ lines: z.array(z.object({ productId: z.number().int().positive(), variantId: z.number().int().positive().nullable().default(null),
     quantity: z.number().int().positive().max(10000) }).strict()).min(1).max(50) }).strict(),
 ]);
-/** Dry-run only: builds and validates the payload from server data. No HTTP call, no queue row, no order is created. */
-router.post("/admin/erp/preview", async (req, res) => {
-  const body = ErpPreviewBody.safeParse(req.body);
-  if (!body.success) { bad(res); return; }
+type PreviewInput = { orderId: number } | { lines: { productId: number; variantId: number | null; quantity: number }[] };
+/** Builds and validates a dry-run payload from server data. Returns null when the order does not exist. */
+async function previewFor(input: PreviewInput) {
   let identity: { externalId: string; revision: number };
   let requested: { productId: number; variantId: number | null; quantity: number; snapshot?: Record<string, unknown> }[];
-  if ("orderId" in body.data) {
-    const o = (await pool.query("SELECT order_number FROM orders WHERE id = $1", [body.data.orderId])).rows[0];
-    if (!o) { res.status(404).json({ error: "Order not found" }); return; }
+  if ("orderId" in input) {
+    const o = (await pool.query("SELECT order_number FROM orders WHERE id = $1", [input.orderId])).rows[0];
+    if (!o) return null;
     const items = (await pool.query(`SELECT product_id, variant_id, quantity, product_name, barcode, pack_label, pack_quantity, sales_unit,
-        price::float, currency, vat_rate::float, price_tax_inclusion FROM order_items WHERE order_id = $1 ORDER BY id`, [body.data.orderId])).rows;
+        price::float, currency, vat_rate::float, price_tax_inclusion FROM order_items WHERE order_id = $1 ORDER BY id`, [input.orderId])).rows;
     identity = { externalId: o.order_number, revision: 0 };
     // Orders use their immutable line snapshot, not today's catalog values.
     requested = items.map(i => ({ productId: i.product_id, variantId: i.variant_id, quantity: i.quantity, snapshot: i }));
   } else {
-    requested = body.data.lines;
+    requested = input.lines;
     identity = { externalId: adHocExternalId(requested), revision: 0 };
   }
   const lines: ErpSourceLine[] = [];
@@ -340,8 +341,81 @@ router.post("/admin/erp/preview", async (req, res) => {
   }
   const preview = buildErpPreview(identity, lines);
   preview.errors.unshift(...extraErrors);
+  return { ...preview, valid: preview.errors.length === 0 };
+}
+
+/** Dry-run only: builds and validates the payload from server data. No HTTP call, no queue row, no order is created. */
+router.post("/admin/erp/preview", async (req, res) => {
+  const body = ErpPreviewBody.safeParse(req.body);
+  if (!body.success) { bad(res); return; }
+  const preview = await previewFor(body.data);
+  if (!preview) { res.status(404).json({ error: "Order not found" }); return; }
   await audit("erp-preview", "erp", preview.valid ? "valid" : "invalid", slotOf(res));
-  res.json({ ...preview, valid: preview.errors.length === 0 });
+  res.json(preview);
+});
+
+// ------------------------------------------------------------ ERP outbox (development dry-run; nothing is ever sent)
+/** Queues an order snapshot: previewed when the payload is valid, blocked (with field errors) otherwise. Idempotent per order revision. */
+router.post("/admin/erp/outbox", async (req, res) => {
+  const body = z.object({ orderId: z.number().int().positive() }).strict().safeParse(req.body);
+  if (!body.success) { bad(res); return; }
+  const preview = await previewFor(body.data);
+  if (!preview) { res.status(404).json({ error: "Order not found" }); return; }
+  const existing = (await pool.query("SELECT * FROM erp_sync_jobs WHERE idempotency_key = $1", [preview.idempotencyKey])).rows[0];
+  if (existing) { res.json({ job: existing, created: false }); return; }
+  const status = preview.valid ? "previewed" : "blocked";
+  const { rows } = await pool.query(`INSERT INTO erp_sync_jobs(provider, entity, external_id, idempotency_key, status, order_id, revision, payload, last_error)
+    VALUES('smartlife','order',$1,$2,$3,$4,$5,$6,$7) RETURNING *`,
+    [preview.payload.externalId, preview.idempotencyKey, status, body.data.orderId, preview.payload.revision,
+      JSON.stringify({ payload: preview.payload, errors: preview.errors, totals: preview.totals }),
+      preview.valid ? null : preview.errors.map(e => `${e.line ?? "-"}:${e.field}`).join(", ").slice(0, 500)]);
+  await audit("erp-outbox-enqueue", "erp", status, slotOf(res));
+  res.status(201).json({ job: rows[0], created: true });
+});
+
+/** Dry-run retry simulator: applies a mocked Smart Life outcome. No network call exists. */
+router.post("/admin/erp/outbox/:id/simulate", async (req, res) => {
+  const id = Number(req.params.id);
+  const body = z.object({ outcome: z.enum(["ack", "ack_mismatch", "transient_error", "permanent_error"]) }).strict().safeParse(req.body);
+  if (!body.success || !Number.isSafeInteger(id)) { bad(res); return; }
+  try {
+    const out = await withTransaction(async c => {
+      const job = (await c.query("SELECT * FROM erp_sync_jobs WHERE id = $1 FOR UPDATE", [id])).rows[0];
+      if (!job) return null;
+      const p = job.payload?.payload;
+      const outcome: AttemptOutcome = body.data.outcome === "transient_error" ? { kind: "transient_error", message: "Simulated timeout (dry-run)" }
+        : body.data.outcome === "permanent_error" ? { kind: "permanent_error", message: "Simulated validation rejection (dry-run)" }
+        : { kind: "ack", ack: mockAck({ externalId: p.externalId, revision: p.revision, idempotencyKey: job.idempotency_key, lines: p.lines }, id, body.data.outcome === "ack_mismatch" ? "quantity" : null) };
+      const t = applyAttempt({ status: job.status, attempts: job.attempts, maxAttempts: job.max_attempts, nextAttemptAt: req.query.force === "1" ? null : job.next_attempt_at }, outcome, new Date());
+      const { rows } = await c.query(`UPDATE erp_sync_jobs SET status=$2, attempts=$3, next_attempt_at=$4, last_error=$5, ack=coalesce($6, ack), updated_at=now()
+        WHERE id=$1 RETURNING *`, [id, t.status, t.attempts, t.nextAttemptAt, t.lastError, t.ack ? JSON.stringify(t.ack) : null]);
+      return rows[0];
+    });
+    if (!out) { res.sendStatus(404); return; }
+    await audit("erp-outbox-simulate", "erp", out.status, slotOf(res));
+    res.json({ job: out, sent: false });
+  } catch (e) {
+    if (e instanceof OutboxError) { res.status(409).json({ error: e.message, code: e.code }); return; }
+    throw e;
+  }
+});
+
+/** Reconciliation report: compares each acknowledged job with the order's immutable snapshot. Matched jobs become reconciled. */
+router.post("/admin/erp/reconcile", async (req, res) => {
+  // Explicit confirmation: an empty body never changes job statuses.
+  if (!z.object({ confirm: z.literal(true) }).strict().safeParse(req.body).success) { bad(res); return; }
+  const jobs = (await pool.query("SELECT * FROM erp_sync_jobs WHERE ack IS NOT NULL AND status = 'previewed' ORDER BY id")).rows;
+  const report = [];
+  for (const job of jobs) {
+    const items = (await pool.query("SELECT barcode, quantity, price::text FROM order_items WHERE order_id = $1 ORDER BY id", [job.order_id])).rows;
+    const r = reconcile({ externalId: job.external_id, revision: job.revision, idempotencyKey: job.idempotency_key,
+      lines: items.map(i => ({ barcode: i.barcode, quantity: i.quantity, unitPriceMinor: i.price == null ? null : toHalalas(i.price) })) }, job.ack);
+    await pool.query(`UPDATE erp_sync_jobs SET status=$2, reconciled_at=CASE WHEN $3 THEN now() ELSE reconciled_at END, last_error=$4, updated_at=now() WHERE id=$1`,
+      [job.id, r.matched ? "reconciled" : "failed", r.matched, r.matched ? null : `Reconciliation mismatch: ${r.mismatches.map(m => m.field).join(", ")}`.slice(0, 500)]);
+    report.push({ jobId: job.id, orderId: job.order_id, externalId: job.external_id, ...r });
+  }
+  await audit("erp-reconcile", "erp", `checked-${report.length}`, slotOf(res));
+  res.json({ checked: report.length, reconciled: report.filter(r => r.matched).length, report, sent: false });
 });
 
 export default router;

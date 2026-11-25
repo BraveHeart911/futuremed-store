@@ -367,6 +367,212 @@ test("wallet: balance never negative; referral reward gated, once, idempotent, r
   await DB.query("UPDATE referral_settings SET enabled = false");
 });
 
+// One shared session for the gap-closure tests: the global login cap (30/min) is part of what is under test elsewhere.
+let gapSession: { cookie: string; csrf: string } | null = null;
+const gapLogin = async () => (gapSession ??= await login(A2, "10.0.2.9"));
+const quote = (sid: string, couponCodes: string[] = []) => call("/api/checkout/quote", { method: "POST", body: { sessionId: sid, couponCodes } });
+
+test("totals: one server calculator for quote and order; coupon before VAT; 0% shows 0; undecided tax blocks", async () => {
+  const s = await gapLogin();
+  const c = await call("/api/admin/coupons", { method: "POST", cookie: s.cookie, csrf: s.csrf, body: { code: "TOTALS10", campaignName: "Totals", kind: "percent", value: 10 } });
+  assert.equal(c.status, 201, c.text); assert.equal(c.json.active, false, "created inactive");
+  await call(`/api/admin/coupons/${c.json.id}/active`, { method: "PATCH", cookie: s.cookie, csrf: s.csrf, body: { active: true } });
+  const sid = "sess-totals-aaaaaa";
+  await call("/api/cart/items", { method: "POST", body: { sessionId: sid, productId: taxedId, quantity: 1 } });
+  await call("/api/cart/items", { method: "POST", body: { sessionId: sid, productId, quantity: 1 } });
+  const q = await quote(sid, ["totals10"]);
+  assert.equal(q.status, 200, q.text);
+  // 900 (15% exclusive) + 1000 (0%), 10% off before tax: VAT = 15% × (900 − 90) = 121.50.
+  assert.deepEqual([q.json.subtotal, q.json.discountTotal, q.json.taxableBase, q.json.vatTotal, q.json.shipping, q.json.total, q.json.canSubmit],
+    [1900, 190, 1710, 121.5, null, 1831.5, true]);
+  assert.deepEqual(q.json.lines.map((l: any) => [l.vatRate, l.discount, l.vatAmount, l.lineTotal]), [[15, 90, 121.5, 931.5], [0, 100, 0, 900]]);
+  assert.equal((await quote(sid, ["NOPE-CODE"])).json.couponError, "unknown");
+  assert.equal((await quote(sid, ["bad code!"])).status, 400);
+  assert.equal((await quote("sess-empty-zzzzzz")).json.canSubmit, false);
+  // Undecided treatment: quote shows a setup-required state, order refuses.
+  await DB.query("UPDATE products SET price_tax_inclusion = 'unspecified' WHERE id = $1", [taxedId]);
+  const blocked = await quote(sid);
+  assert.deepEqual([blocked.json.taxSetupRequired, blocked.json.canSubmit, blocked.json.vatTotal], [true, false, 0]);
+  assert.equal((await checkout(sid)).json.code, "tax_setup_required");
+  await DB.query("UPDATE products SET price_tax_inclusion = 'exclusive' WHERE id = $1", [taxedId]);
+  const o = await checkout(sid, { couponCodes: ["TOTALS10"] });
+  assert.equal(o.status, 201, o.text);
+  assert.deepEqual([o.json.subtotal, o.json.discountTotal, o.json.taxableBase, o.json.vatTotal, o.json.shippingTotal, o.json.total],
+    [1900, 190, 1710, 121.5, null, 1831.5], "order snapshot equals quote");
+  assert.deepEqual(o.json.items.map((i: any) => [i.discountAmount, i.lineTotal]), [[90, 931.5], [100, 900]]);
+  // Snapshot is immutable when the coupon or price later changes.
+  await DB.query("UPDATE coupons SET value = 50 WHERE code = 'TOTALS10'");
+  await DB.query("UPDATE products SET price = 1 WHERE id = $1", [taxedId]);
+  const again = (await call(`/api/orders/${o.json.id}?sessionId=${sid}`)).json;
+  assert.deepEqual([again.total, again.discountTotal, again.items[0].lineTotal], [1831.5, 190, 931.5]);
+  await DB.query("UPDATE products SET price = 900 WHERE id = $1", [taxedId]);
+  const html = (await call(`/api/orders/${o.json.id}/invoice?sessionId=${sid}&lang=en`)).text;
+  for (const needle of ["UNPAID PROFORMA", "Subtotal", "Discount", "Taxable base", "15%", "0%"]) assert.ok(html.includes(needle), needle);
+  // 0% only cart shows 0 VAT, not "unknown".
+  const z = "sess-zero-vat-aaaa";
+  await call("/api/cart/items", { method: "POST", body: { sessionId: z, productId, quantity: 2 } });
+  const zq = (await quote(z)).json;
+  assert.deepEqual([zq.vatTotal, zq.lines[0].vatRate, zq.total, zq.canSubmit], [0, 0, 2000, true]);
+  await DB.query("UPDATE coupons SET active = false");
+});
+
+test("admin invoices: proforma vs paid-pending-ERP, filters, never a tax invoice; admin only", async () => {
+  const s = await gapLogin();
+  assert.equal((await call("/api/admin/invoices")).status, 401);
+  const all = await call("/api/admin/invoices", { cookie: s.cookie });
+  assert.equal(all.status, 200); assert.ok(all.json.length > 0);
+  assert.ok(all.json.every((r: any) => r.isTaxInvoice === false));
+  assert.ok(all.json.every((r: any) => r.documentType === (r.paymentStatus === "paid" ? "tax_invoice_pending_erp" : "proforma")));
+  const paid = await call("/api/admin/invoices?status=tax_invoice_pending_erp", { cookie: s.cookie });
+  assert.ok(paid.json.length > 0 && paid.json.every((r: any) => r.paymentStatus === "paid"));
+  const one = all.json[0];
+  const byOrder = await call(`/api/admin/invoices?order=${encodeURIComponent(one.orderNumber)}`, { cookie: s.cookie });
+  assert.deepEqual(byOrder.json.map((r: any) => r.orderId), [one.orderId]);
+  assert.equal((await call("/api/admin/invoices?customer=nobody-matches-this", { cookie: s.cookie })).json.length, 0);
+  assert.equal((await call("/api/admin/invoices?from=2099-01-01", { cookie: s.cookie })).json.length, 0);
+  assert.equal((await call("/api/admin/invoices?from=2099-01-02&to=2099-01-01", { cookie: s.cookie })).status, 400);
+  assert.equal((await call("/api/admin/invoices?status=tax_invoice", { cookie: s.cookie })).status, 400);
+  const d = await call(`/api/admin/invoices/${one.orderId}`, { cookie: s.cookie });
+  assert.equal(d.status, 200); assert.equal(d.json.isTaxInvoice, false); assert.ok(Array.isArray(d.json.items));
+});
+
+test("admin inventory: NULL stock is unknown (never 0); packs are not synced; barcode shown", async () => {
+  const s = await gapLogin();
+  const nullStock = (await DB.query(`INSERT INTO products(name,name_en,status,category_id,stock_qty) VALUES('IT NoStock','IT NoStock','draft',$1,NULL) RETURNING id`, [categoryId])).rows[0].id;
+  const r = await call("/api/admin/inventory", { cookie: s.cookie });
+  assert.equal(r.status, 200);
+  assert.deepEqual([r.json.source.connected, r.json.syncState], [false, "not_synced"]);
+  const row = r.json.rows.find((x: any) => x.productId === nullStock);
+  assert.deepEqual([row.stockQty, row.stockState], [null, "unknown"]);
+  const pack = r.json.rows.find((x: any) => x.variantId === setOf5);
+  assert.deepEqual([pack.barcode, pack.stockState, pack.syncState], ["00012345", "unknown", "not_synced"]);
+  assert.equal((await call("/api/admin/inventory")).status, 401);
+});
+
+test("warranty: nothing public until an Admin approves owner-provided terms", async () => {
+  const s = await gapLogin();
+  assert.deepEqual((await call("/api/warranty")).json, []);
+  const body = { brand: "IT Brand", scope: "IT scope", termsAr: "نص اختبار فقط", termsEn: "Test-only text" };
+  const c = await call("/api/admin/warranty", { method: "POST", cookie: s.cookie, csrf: s.csrf, body });
+  assert.equal(c.status, 201);
+  assert.deepEqual((await call("/api/warranty")).json, [], "draft stays private");
+  assert.equal((await call(`/api/admin/warranty/${c.json.id}`, { method: "PATCH", cookie: s.cookie, csrf: s.csrf, body: { approved: true } })).status, 200);
+  assert.equal((await call("/api/warranty")).json.length, 1);
+  await call(`/api/admin/warranty/${c.json.id}`, { method: "PATCH", cookie: s.cookie, csrf: s.csrf, body: { approved: false } });
+  assert.deepEqual((await call("/api/warranty")).json, []);
+  assert.equal((await call("/api/admin/warranty", { method: "POST", body })).status, 401);
+  assert.equal((await call("/api/admin/warranty", { method: "POST", cookie: s.cookie, csrf: s.csrf, body: { ...body, extra: 1 } })).status, 400);
+});
+
+test("ERP outbox: blocked vs previewed, idempotent enqueue, retry simulator, reconciliation; nothing sent", async () => {
+  const s = await gapLogin();
+  const post = (p: string, body: unknown) => call(p, { method: "POST", cookie: s.cookie, csrf: s.csrf, body });
+  const sidOk = "sess-outbox-aaaaaa";
+  await call("/api/cart/items", { method: "POST", body: { sessionId: sidOk, productId: gaugeId, variantId: setOf5, quantity: 2 } });
+  const okOrder = (await checkout(sidOk)).json.id;
+  const sidBad = "sess-outbox-bbbbbb";
+  await call("/api/cart/items", { method: "POST", body: { sessionId: sidBad, productId: gaugeId, variantId: setOf10, quantity: 1 } });
+  const badOrder = (await checkout(sidBad)).json.id;
+  const ok = await post("/api/admin/erp/outbox", { orderId: okOrder });
+  assert.equal(ok.status, 201, ok.text); assert.equal(ok.json.job.status, "previewed");
+  const dup = await post("/api/admin/erp/outbox", { orderId: okOrder });
+  assert.deepEqual([dup.status, dup.json.created, dup.json.job.id], [200, false, ok.json.job.id]);
+  const bad = await post("/api/admin/erp/outbox", { orderId: badOrder });
+  assert.equal(bad.json.job.status, "blocked"); assert.match(bad.json.job.last_error, /mapping/);
+  assert.equal((await post(`/api/admin/erp/outbox/${bad.json.job.id}/simulate`, { outcome: "ack" })).status, 409, "blocked cannot be attempted");
+  const id = ok.json.job.id;
+  const t1 = await post(`/api/admin/erp/outbox/${id}/simulate`, { outcome: "transient_error" });
+  assert.deepEqual([t1.json.job.status, t1.json.job.attempts, t1.json.sent], ["retryable", 1, false]);
+  assert.ok(t1.json.job.next_attempt_at);
+  assert.equal((await post(`/api/admin/erp/outbox/${id}/simulate`, { outcome: "ack" })).json.code, "too_early");
+  const acked = await post(`/api/admin/erp/outbox/${id}/simulate?force=1`, { outcome: "ack" });
+  assert.equal(acked.json.job.status, "previewed"); assert.equal(acked.json.job.ack.simulated, true);
+  // A second order with a tampered ack must fail reconciliation.
+  const sid3 = "sess-outbox-cccccc";
+  await call("/api/cart/items", { method: "POST", body: { sessionId: sid3, productId: gaugeId, variantId: setOf5, quantity: 1 } });
+  const o3 = (await checkout(sid3)).json.id;
+  const j3 = (await post("/api/admin/erp/outbox", { orderId: o3 })).json.job.id;
+  await post(`/api/admin/erp/outbox/${j3}/simulate`, { outcome: "ack_mismatch" });
+  assert.equal((await post("/api/admin/erp/reconcile", {})).status, 400, "explicit confirmation required");
+  const rep = await post("/api/admin/erp/reconcile", { confirm: true });
+  assert.deepEqual([rep.json.checked, rep.json.reconciled, rep.json.sent], [2, 1, false]);
+  const st = (await DB.query("SELECT id, status FROM erp_sync_jobs WHERE id = ANY($1) ORDER BY id", [[id, j3]])).rows.map(r => r.status);
+  assert.deepEqual(st, ["reconciled", "failed"]);
+  assert.equal((await post(`/api/admin/erp/outbox/${id}/simulate`, { outcome: "ack" })).status, 409, "reconciled is terminal");
+  assert.equal((await call("/api/admin/erp/jobs", { cookie: s.cookie })).json.status.connected, false);
+  assert.equal((await call("/api/admin/erp/outbox", { method: "POST", body: { orderId: okOrder } })).status, 401);
+});
+
+test("wallet redemption: verified identity only, concurrent-safe, idempotent, reversible, never negative", async () => {
+  process.env.DATABASE_URL = process.env.IT_DATABASE_URL;
+  const w = await import("../src/lib/wallet");
+  const co = (await DB.query("INSERT INTO companies(name) VALUES('Redeem Co') RETURNING id")).rows[0].id;
+  const order = (await DB.query(`INSERT INTO orders(order_number,status,payment_status,total,subtotal,discount_total,customer_name,customer_email,customer_phone,shipping_address,company_id)
+    VALUES('IT-RED-1','pending','unpaid',1000,1000,0,'x','x@example.com','0500000000','Riyadh',$1) RETURNING id`, [co])).rows[0].id;
+  await w.withTransaction(c => w.appendLedger(c, { companyId: co, kind: "adjustment", amount: 100, idempotencyKey: "it-red-seed-0001" }));
+  const verified = { verified: true, companyId: co };
+  await assert.rejects(w.withTransaction(c => w.redeemForOrder(c, { verified: false, companyId: null }, { orderId: order, amount: 10, idempotencyKey: "it-red-guest" })),
+    (e: any) => e.code === "identity_required", "guests cannot redeem");
+  const other = (await DB.query("INSERT INTO companies(name) VALUES('Other Co') RETURNING id")).rows[0].id;
+  await assert.rejects(w.withTransaction(c => w.redeemForOrder(c, { verified: true, companyId: other }, { orderId: order, amount: 10, idempotencyKey: "it-red-other" })),
+    (e: any) => e.code === "order_not_owned");
+  // Five concurrent 30 SAR redemptions against a 100 SAR balance: exactly three succeed.
+  const results = await Promise.allSettled([1, 2, 3, 4, 5].map(i =>
+    w.withTransaction(c => w.redeemForOrder(c, verified, { orderId: order, amount: 30, idempotencyKey: `it-red-${i}` }))));
+  assert.equal(results.filter(r => r.status === "fulfilled").length, 3);
+  assert.ok(results.filter(r => r.status === "rejected").every((r: any) => r.reason.code === "insufficient_balance"));
+  const bal = async () => (await DB.query("SELECT sum(amount)::float b FROM wallet_ledger WHERE company_id = $1", [co])).rows[0].b;
+  assert.equal(await bal(), 10);
+  const winner = results.findIndex(r => r.status === "fulfilled") + 1;
+  const again = await w.withTransaction(c => w.redeemForOrder(c, verified, { orderId: order, amount: 30, idempotencyKey: `it-red-${winner}` }));
+  assert.equal(again.created, false, "idempotent retry");
+  assert.equal(await bal(), 10);
+  assert.equal((await DB.query("SELECT wallet_applied::float a FROM orders WHERE id = $1", [order])).rows[0].a, 90);
+  // Cancellation event returns the credit exactly once.
+  await DB.query("UPDATE orders SET status = 'cancelled' WHERE id = $1", [order]);
+  const ev = await w.withTransaction(c => w.handleSettlementEvent(c, order, "cancelled"));
+  assert.deepEqual(ev.redemption, { created: true, amount: 90 });
+  assert.equal((await w.withTransaction(c => w.handleSettlementEvent(c, order, "cancelled"))).redemption!.created, false);
+  assert.equal(await bal(), 100);
+  await assert.rejects(w.withTransaction(c => w.redeemForOrder(c, verified, { orderId: order, amount: 5, idempotencyKey: "it-red-after-cancel" })),
+    (e: any) => e.code === "order_not_redeemable");
+  const neg = (await DB.query("SELECT count(*)::int n FROM (SELECT company_id, sum(amount) OVER (PARTITION BY company_id ORDER BY id) s FROM wallet_ledger) x WHERE s < 0")).rows[0].n;
+  assert.equal(neg, 0, "running balance never negative");
+  assert.equal((await call("/api/wallet/redeem", { method: "POST", body: { orderId: order, amount: 1 } })).status, 404, "no guest route");
+  // Customer history foundation: verified identity only; claimed guest orders included; other companies excluded.
+  const guest = (await DB.query(`INSERT INTO orders(order_number,status,payment_status,total,subtotal,discount_total,customer_name,customer_email,customer_phone,shipping_address)
+    VALUES('IT-CLAIM-1','pending','unpaid',50,50,0,'x','x@example.com','0500000000','Riyadh') RETURNING id`)).rows[0].id;
+  await DB.query("INSERT INTO order_claims(order_id, company_id, method) VALUES($1,$2,'admin')", [guest, co]);
+  await assert.rejects(w.withTransaction(c => w.orderHistoryForCompany(c, { verified: false, companyId: co })), (e: any) => e.code === "identity_required");
+  const hist = await w.withTransaction(c => w.orderHistoryForCompany(c, verified));
+  assert.deepEqual(hist.map(h => [h.id, h.claimed]), [[guest, true], [order, false]]);
+  assert.deepEqual(await w.withTransaction(c => w.orderHistoryForCompany(c, { verified: true, companyId: other })), []);
+  assert.equal((await call("/api/customer/orders")).status, 404, "no customer history route until OTP exists");
+});
+
+test("referral pipeline: disabled issues nothing; enabled credits once; self/duplicate rejected; no customer codes", async () => {
+  const w = await import("../src/lib/wallet");
+  const a = (await DB.query("INSERT INTO companies(name) VALUES('Ref A') RETURNING id")).rows[0].id;
+  const b = (await DB.query("INSERT INTO companies(name) VALUES('Ref B') RETURNING id")).rows[0].id;
+  await assert.rejects(DB.query("INSERT INTO referrals(referrer_company_id,referred_company_id,code) VALUES($1,$1,'SELF')", [a]), "self referral");
+  await DB.query("INSERT INTO referrals(referrer_company_id,referred_company_id,code) VALUES($1,$2,'IT-PIPE')", [a, b]);
+  await assert.rejects(DB.query("INSERT INTO referrals(referrer_company_id,referred_company_id,code) VALUES($1,$2,'IT-PIPE2')", [a, b]), "duplicate");
+  const o = (await DB.query(`INSERT INTO orders(order_number,status,payment_status,total,subtotal,discount_total,customer_name,customer_email,customer_phone,shipping_address,company_id,settled_at)
+    VALUES('IT-PIPE-1','processing','paid',20000,20000,0,'x','x@example.com','0500000000','Riyadh',$1,now()) RETURNING id`, [b])).rows[0].id;
+  await DB.query("UPDATE referral_settings SET enabled = false, reward_sar = 300, threshold_sar = 10000");
+  assert.equal((await w.withTransaction(c => w.handleSettlementEvent(c, o, "settled"))).referral.kind, "disabled");
+  assert.equal((await DB.query("SELECT count(*)::int n FROM wallet_ledger WHERE company_id = $1", [a])).rows[0].n, 0);
+  await DB.query("UPDATE referral_settings SET enabled = true");
+  const kinds = [];
+  for (const ev of ["settled", "payment_confirmed", "status_changed"] as const) kinds.push((await w.withTransaction(c => w.handleSettlementEvent(c, o, ev))).referral.kind);
+  assert.deepEqual(kinds, ["credited", "none", "none"]);
+  assert.deepEqual((await DB.query("SELECT kind, amount::float FROM wallet_ledger WHERE company_id = $1", [a])).rows, [{ kind: "referral_credit", amount: 300 }]);
+  await DB.query("UPDATE referral_settings SET enabled = false");
+  const pub = await call("/api/referrals/my-code");
+  assert.equal(pub.status, 404, "no customer referral code endpoint");
+  await (await import("@workspace/db")).pool.end();
+});
+
 test("ERP stays dry-run with no live writes", async () => {
   const s = await login(A1, "10.0.0.12");
   const r = await call("/api/admin/erp/jobs", { cookie: s.cookie });

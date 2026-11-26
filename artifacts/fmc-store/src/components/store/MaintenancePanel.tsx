@@ -10,14 +10,14 @@ import { StatusPill } from "@/components/store/kit";
 const STILLS = `${import.meta.env.BASE_URL}media/maintenance/`;
 /**
  * `image` stills are frames of the approved FMC film (see public/media/maintenance/README.md): the GentleLase Pro
- * and the Spectra XT exactly as they appear in it. No approved Clarity II image exists, so it has none.
+ * and the Spectra XT exactly as they appear in it. Clarity II uses the owner's supplied product photograph.
  */
 export function useMaintenanceSystems() {
   const L = useL();
   return [
     { id: "candela-gentle", service: "candela-gentle" as const, brand: "Candela", name: "Gentle", models: L("جميع الطرازات", "All models"), pictured: "GentleLase Pro", image: `${STILLS}candela-gentlelase-pro-still.webp`, available: true },
     { id: "lutronic-spectra", service: "lutronic-spectra" as const, brand: "Lutronic", name: "Spectra · Spectra XT", models: L("يشمل Spectra XT", "Including Spectra XT"), pictured: "Spectra XT", image: `${STILLS}lutronic-spectra-xt-still.webp`, available: true },
-    { id: "clarity-ii", service: null, brand: "Lutronic", name: "Clarity II", models: L("الحجز غير متاح حتى إطلاق الخدمة", "Booking opens when the service launches"), pictured: null, image: null, available: false },
+    { id: "clarity-ii", service: null, brand: "Lutronic", name: "Clarity II", models: L("الحجز غير متاح حتى إطلاق الخدمة", "Booking opens when the service launches"), pictured: "Clarity II", image: `${STILLS}lutronic-clarity-ii.webp`, available: false },
   ] as const;
 }
 

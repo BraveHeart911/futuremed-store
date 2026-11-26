@@ -15,14 +15,15 @@ export function SystemCard({ s, tone = "dark", selected, onSelect, testId }: {
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
   const dark = tone === "dark";
   const media = (
-    <span className={`relative block aspect-[4/3] w-full overflow-hidden ${dark ? "bg-black/40" : "bg-[hsl(var(--plate))]"}`}>
+    <span className={`relative block aspect-[4/3] w-full overflow-hidden ${s.id === "clarity-ii" ? "bg-[#ecebec]" : dark ? "bg-black/40" : "bg-[hsl(var(--plate))]"}`}>
       {s.image ? (
-        <img src={s.image} alt={L(`جهاز ${s.brand} ${s.pictured} أثناء الصيانة`, `${s.brand} ${s.pictured} being serviced`)} loading="lazy" width={1200} height={900}
-          className="h-full w-full object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]" />
+        <img src={s.image} alt={s.id === "clarity-ii" ? L("جهاز Lutronic Clarity II", "Lutronic Clarity II laser system") : L(`جهاز ${s.brand} ${s.pictured} أثناء الصيانة`, `${s.brand} ${s.pictured} being serviced`)} loading="lazy" width={s.id === "clarity-ii" ? 640 : 1200} height={s.id === "clarity-ii" ? 800 : 900}
+          data-testid={`image-system-${s.id}`}
+          className={`h-full w-full ${s.id === "clarity-ii" ? "object-contain" : "object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"}`} />
       ) : (
-        // No approved Clarity II photograph has been supplied: a labelled placeholder, never another machine.
+        // Missing imagery stays explicit; never substitute a photograph of another system.
         <span className={`grid h-full w-full place-items-center border-b border-dashed text-center ${dark ? "border-white/15 text-white/50" : "border-border text-muted-foreground"}`}
-          role="img" aria-label={L("صورة جهاز Clarity II المعتمدة غير متوفرة بعد", "Approved Clarity II photo not yet available")} data-testid={s.id === "clarity-ii" ? "placeholder-clarity-ii-image" : undefined}>
+          role="img" aria-label={L("صورة الجهاز المعتمدة غير متوفرة بعد", "Approved system photo not yet available")} data-testid="placeholder-system-image">
           <span className="flex flex-col items-center gap-2 px-6 text-xs"><ImageOff className="h-6 w-6 opacity-70" />{L("الصورة المعتمدة قيد التوفير", "Approved photo to follow")}</span>
         </span>
       )}

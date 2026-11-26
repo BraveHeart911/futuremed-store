@@ -473,6 +473,9 @@ html[lang="ar"] .fm-overline:not([dir="ltr"]) { font-family: var(--app-font-sans
 .fm-btn-light:hover { background: hsl(84 16% 92%); }
 .fm-btn-ghost-light { border: 1px solid hsl(0 0% 100% / .3); color: #fff; }
 .fm-btn-ghost-light:hover { background: hsl(0 0% 100% / .08); border-color: hsl(0 0% 100% / .5); }
+/* Homepage-only: narrow bilingual labels may wrap without losing a 48px touch target. */
+.fm-hero-actions .fm-btn { min-height: 3rem; padding-inline: clamp(.5rem, 1vw, .875rem); font-size: clamp(.8125rem, 2.9vw, .9375rem); white-space: normal; line-height: 1.3; }
+.fm-hero-actions .fm-btn:focus-visible { outline: 2px solid #fff; outline-offset: 3px; box-shadow: 0 0 0 5px hsl(var(--brand-deep)); }
 .fm-link { color: hsl(var(--primary)); font-weight: 600; text-underline-offset: 4px; }
 .fm-link:hover { text-decoration: underline; }
 

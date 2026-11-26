@@ -4,7 +4,8 @@ import { db, productsTable, productMediaTable, categoriesTable, productVariantsT
 import { AdminCreateProductBody, AdminUpdateProductBody, AdminSetProductPriceBody, AdminSetVariantPriceBody } from "@workspace/api-zod";
 import { MAX_MODEL_BYTES, MEDIA_FILE_PREFIX, MediaFileError, mediaFileUrl, validateUpload } from "../lib/media-files";
 import { findProductMedia, normalizeProductMedia, productMediaForResponse } from "../lib/product-media";
-import { imageCandidate, publicationMissing } from "../lib/product-publication";
+import { imageCandidate, publicationMissing, purchaseMissing } from "../lib/product-publication";
+import { validBarcode } from "../lib/variant-commerce";
 import { verifyProductImage } from "../lib/verify-product-image";
 import { loadVariants, adminVariant, asVariantCommerce } from "../lib/variant-data";
 import { audit } from "../lib/admin-security";
@@ -30,10 +31,22 @@ async function response(product: Product) {
     media: productMediaForResponse(media, product.imageUrl, false),
     variants: variants.map(adminVariant),
     missingFields, readyToPublish: missingFields.length === 0,
+    purchaseMissingFields: purchaseMissing(product, variants.map(asVariantCommerce)),
+    readyToPurchase: purchaseMissing(product, variants.map(asVariantCommerce)).length === 0,
   };
 }
 
 function cleanText(value: string | null | undefined) { return value?.trim() || null; }
+
+async function validateBarcode(tx: Tx, product: Product) {
+  if (product.barcode == null) return;
+  if (!validBarcode(product.barcode)) throw new ProductError("Use a valid Smart Life text barcode (1–64 letters/digits or . _ / -)", 422, ["barcode"]);
+  // Serialize identifier checks without changing the database schema or existing mappings.
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${"catalog-barcode:" + product.barcode}, 0))`);
+  const duplicate = await tx.execute(sql`SELECT id FROM products WHERE barcode=${product.barcode} AND id<>${product.id}
+    UNION ALL SELECT id FROM product_variants WHERE barcode=${product.barcode} LIMIT 1`);
+  if (duplicate.rows.length) throw new ProductError("Barcode already exists", 409, ["barcode"]);
+}
 
 async function validate(tx: Tx, product: Product, checkImage: boolean) {
   const media = await tx.select().from(productMediaTable).where(eq(productMediaTable.productId, product.id));
@@ -41,9 +54,12 @@ async function validate(tx: Tx, product: Product, checkImage: boolean) {
   const variants = (await loadVariants([product.id], tx)).get(product.id) ?? [];
   const missing = publicationMissing(product, media, !!category, product.status === "draft", variants.map(asVariantCommerce));
   if (missing.length) throw new ProductError("Complete the required product data before publishing", 422, missing);
-  const duplicate = await tx.select({ id: productsTable.id }).from(productsTable)
-    .where(and(eq(productsTable.sku, product.sku!), ne(productsTable.id, product.id)));
-  if (duplicate.length) throw new ProductError("SKU already exists", 409, ["sku"]);
+  await validateBarcode(tx, product);
+  if (product.sku) {
+    const duplicate = await tx.select({ id: productsTable.id }).from(productsTable)
+      .where(and(eq(productsTable.sku, product.sku), ne(productsTable.id, product.id)));
+    if (duplicate.length) throw new ProductError("SKU already exists", 409, ["sku"]);
+  }
   if (checkImage) {
     try { await verifyProductImage(imageCandidate(product, media)!); }
     catch { throw new ProductError("Product image could not be verified. Use a reachable public HTTPS PNG, JPEG, WebP or GIF.", 422, ["image"]); }
@@ -72,6 +88,7 @@ router.post("/admin/products", async (req, res) => {
         vatRate: input.vatRate == null ? null : String(input.vatRate),
         partNumber: cleanText(input.partNumber), productManufacturer: cleanText(input.productManufacturer),
         identityReview: cleanText(input.identityReview),
+        salesUnit: cleanText(input.salesUnit), packLabel: cleanText(input.packLabel), packQuantity: input.packQuantity ?? null,
         categoryId: input.categoryId ?? null, stockQty: input.stockQty ?? null, inStock: input.inStock ?? null,
         compareAtPrice: input.compareAtPrice == null ? null : String(input.compareAtPrice),
         imageUrl: cleanText(input.imageUrl), description: input.description ?? null,
@@ -79,6 +96,7 @@ router.post("/admin/products", async (req, res) => {
       }).returning();
       const media = normalizeProductMedia(input.media ?? []);
       if (media.length) await tx.insert(productMediaTable).values(media.map(m => ({ ...m, productId: created.id })));
+      await validateBarcode(tx, created);
       return created;
     });
     res.status(201).json(await response(product));
@@ -97,9 +115,9 @@ router.patch("/admin/products/:id", async (req, res) => {
       const [current] = await tx.select().from(productsTable).where(eq(productsTable.id, id)).for("update");
       if (!current) throw new ProductError("Product not found", 404);
       const changes: Partial<typeof productsTable.$inferInsert> = {};
-      for (const key of ["nameAr", "nameEn", "sku", "imageUrl", "barcode", "currency", "partNumber", "productManufacturer", "identityReview"] as const)
+      for (const key of ["nameAr", "nameEn", "sku", "imageUrl", "barcode", "currency", "partNumber", "productManufacturer", "identityReview", "salesUnit", "packLabel"] as const)
         if (input[key] !== undefined) changes[key] = cleanText(input[key]);
-      for (const key of ["description", "categoryId", "stockQty", "inStock", "featured", "tags"] as const)
+      for (const key of ["description", "categoryId", "stockQty", "inStock", "featured", "tags", "packQuantity"] as const)
         if (input[key] !== undefined) Object.assign(changes, { [key]: input[key] });
       for (const key of ["price", "compareAtPrice", "cost", "vatRate"] as const)
         if (input[key] !== undefined) changes[key] = input[key] == null ? null : String(input[key]);
@@ -112,6 +130,7 @@ router.patch("/admin/products/:id", async (req, res) => {
       else if (input.name !== undefined && input.name.trim()) changes.name = input.name.trim();
       let updated = current;
       if (Object.keys(changes).length) [updated] = await tx.update(productsTable).set(changes).where(eq(productsTable.id, id)).returning();
+      await validateBarcode(tx, updated);
       if (changes.price !== undefined && (current.price ?? null) !== (updated.price ?? null))
         await tx.insert(priceHistoryTable).values({ productId: id, oldPrice: current.price, newPrice: updated.price, currency: updated.currency, adminSlot: slotOf(res), note: "product form" });
       if (input.media !== undefined) {

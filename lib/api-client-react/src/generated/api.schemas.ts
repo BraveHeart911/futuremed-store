@@ -165,7 +165,8 @@ export interface Product {
   nameAr?: string | null;
   /** @nullable */
   nameEn?: string | null;
-  sku: string;
+  /** @nullable */
+  sku: string | null;
   /** @nullable */
   description?: string | null;
   /** @nullable */
@@ -176,7 +177,16 @@ export interface Product {
   categoryName: string;
   /** @nullable */
   imageUrl?: string | null;
-  inStock: boolean;
+  /** @nullable */
+  inStock: boolean | null;
+  /** @nullable */
+  salesUnit?: string | null;
+  /** @nullable */
+  packLabel?: string | null;
+  /** @nullable */
+  packQuantity?: number | null;
+  /** Commercial readiness only; Draft Preview always disables purchasing. */
+  purchasable?: boolean;
   /** @nullable */
   stockQty?: number | null;
   featured?: boolean;
@@ -307,6 +317,8 @@ export interface AdminProduct {
   media: ProductMedia[];
   missingFields: string[];
   readyToPublish: boolean;
+  purchaseMissingFields?: string[];
+  readyToPurchase?: boolean;
   priceTaxInclusion?: AdminProductPriceTaxInclusion;
   /** @nullable */
   salesUnit?: string | null;
@@ -358,6 +370,21 @@ export interface ProductMediaInput {
 }
 
 export interface ProductInput {
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  salesUnit?: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  packLabel?: string | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  packQuantity?: number | null;
   /**
      * @maxLength 64
      * @nullable
@@ -438,6 +465,21 @@ export const ProductUpdateCurrency = {
 } as const;
 
 export interface ProductUpdate {
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  salesUnit?: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  packLabel?: string | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  packQuantity?: number | null;
   priceTaxInclusion?: ProductUpdatePriceTaxInclusion;
   /**
      * @maxLength 64

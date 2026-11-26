@@ -10,6 +10,21 @@ import type { ProductUpdateCurrency } from './productUpdateCurrency';
 import type { ProductUpdatePriceTaxInclusion } from './productUpdatePriceTaxInclusion';
 
 export interface ProductUpdate {
+  /**
+     * @maxLength 100
+     * @nullable
+     */
+  salesUnit?: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  packLabel?: string | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  packQuantity?: number | null;
   priceTaxInclusion?: ProductUpdatePriceTaxInclusion;
   /**
      * @maxLength 64

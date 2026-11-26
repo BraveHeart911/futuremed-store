@@ -56,6 +56,8 @@ export interface AdminProduct {
   media: ProductMedia[];
   missingFields: string[];
   readyToPublish: boolean;
+  purchaseMissingFields?: string[];
+  readyToPurchase?: boolean;
   priceTaxInclusion?: AdminProductPriceTaxInclusion;
   /** @nullable */
   salesUnit?: string | null;

@@ -47,6 +47,9 @@ const schema = z.object({
   nameAr: z.string().trim().min(2, "min2"),
   nameEn: z.string().trim().min(2, "min2"),
   sku: z.string(),
+  salesUnit: z.string(),
+  packLabel: z.string(),
+  packQuantity: optNum(true).refine(v => v === "" || Number(v) >= 1, "invalid"),
   barcode: z.string(),
   currency: z.enum(["unknown", "SAR"]),
   cost: optNum(false),
@@ -70,7 +73,7 @@ type Values = z.infer<typeof schema>;
 
 const empty: Values = {
   nameAr: "", nameEn: "", sku: "", barcode: "", currency: "unknown", cost: "", vatRate: "", priceTaxInclusion: "unspecified", partNumber: "", productManufacturer: "", identityReview: "", description: "", price: "", compareAtPrice: "",
-  categoryId: NONE, imageUrl: "", inStock: "unknown", stockQty: "", featured: false, images: [],
+  categoryId: NONE, imageUrl: "", inStock: "unknown", stockQty: "", salesUnit: "", packLabel: "", packQuantity: "", featured: false, images: [],
 };
 
 function toValues(p: AdminProduct): Values {
@@ -78,6 +81,9 @@ function toValues(p: AdminProduct): Values {
     nameAr: p.nameAr ?? "",
     nameEn: p.nameEn ?? "",
     sku: p.sku ?? "",
+    salesUnit: p.salesUnit ?? "",
+    packLabel: p.packLabel ?? "",
+    packQuantity: p.packQuantity == null ? "" : String(p.packQuantity),
     barcode: p.barcode ?? "",
     currency: p.currency === "SAR" ? "SAR" : "unknown",
     cost: p.cost == null ? "" : String(p.cost),
@@ -221,6 +227,9 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
       nameAr: v.nameAr.trim(),
       nameEn: v.nameEn.trim(),
       sku: v.sku.trim() || null,
+      salesUnit: v.salesUnit.trim() || null,
+      packLabel: v.packLabel.trim() || null,
+      packQuantity: n(v.packQuantity),
       barcode: v.barcode.trim() || null,
       currency: v.currency === "SAR" ? ("SAR" as const) : null,
       cost: n(v.cost),
@@ -316,12 +325,15 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
             </section>
 
             <section className="space-y-3">
+              <p className="rounded-md border bg-secondary/30 p-3 text-sm" data-testid="text-catalog-requirements">
+                {ar ? "للظهور: اسمان، فئة، صورة صالحة، وSKU أو باركود صالح وفريد. SKU اختياري مع باركود Smart Life. بيانات المصنّع ورقم القطعة والتكلفة اختيارية. السعر والضريبة والمخزون والتوفر متطلبات للشراء وليست للعرض؛ النشر يتطلب تأكيدك دائمًا." : "For catalog visibility: both names, category, valid image, and SKU or a valid unique barcode. SKU is optional with a Smart Life barcode. Manufacturer, part number and cost are optional. Price, tax, stock and availability are purchasing requirements, not display requirements. Publishing always requires your confirmation."}
+              </p>
               <h3 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                 {ar ? "البيانات التجارية (اتركها فارغة إن كانت غير معروفة)" : "Commercial data (leave empty when unknown)"}
               </h3>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <FormItem>
-                  <FormLabel>SKU</FormLabel>
+                  <FormLabel>{ar ? "SKU (اختياري مع باركود صالح)" : "SKU (optional with a valid barcode)"}</FormLabel>
                   <Input dir="ltr" {...form.register("sku")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-sku" />
                 </FormItem>
                 <FormItem>
@@ -329,11 +341,11 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
                   <Input dir="ltr" {...form.register("barcode")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-barcode" />
                 </FormItem>
                 <FormItem>
-                  <FormLabel>{ar ? "رقم القطعة" : "Part number"}</FormLabel>
+                  <FormLabel>{ar ? "رقم القطعة (اختياري)" : "Part number (optional)"}</FormLabel>
                   <Input dir="ltr" {...form.register("partNumber")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-part-number" />
                 </FormItem>
                 <FormItem>
-                  <FormLabel>{ar ? "الشركة المصنّعة" : "Manufacturer"}</FormLabel>
+                  <FormLabel>{ar ? "الشركة المصنّعة (اختياري)" : "Manufacturer (optional)"}</FormLabel>
                   <Input dir="ltr" {...form.register("productManufacturer")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-manufacturer" />
                 </FormItem>
                 <FormField control={form.control} name="currency" render={({ field }) => (
@@ -349,7 +361,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
                   </FormItem>
                 )} />
                 <FormItem>
-                  <FormLabel>{ar ? "التكلفة" : "Cost"}</FormLabel>
+                  <FormLabel>{ar ? "التكلفة (اختياري)" : "Cost (optional)"}</FormLabel>
                   <Input dir="ltr" inputMode="decimal" {...form.register("cost")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-cost" />
                   <Msg name="cost" />
                 </FormItem>
@@ -402,7 +414,7 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
                   <Msg name="compareAtPrice" />
                 </FormItem>
                 <FormItem>
-                  <FormLabel>{ar ? "كمية المخزون" : "Stock quantity"}</FormLabel>
+                  <FormLabel>{ar ? "كمية المخزون بوحدة الحساب المحددة" : "Stock quantity in the stated accounting unit"}</FormLabel>
                   <Input dir="ltr" inputMode="numeric" {...form.register("stockQty")} placeholder={ar ? "غير معروف" : "Unknown"} data-testid="input-stock-qty" />
                   <Msg name="stockQty" />
                 </FormItem>
@@ -419,6 +431,26 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
                     </Select>
                   </FormItem>
                 )} />
+              </div>
+              <div className="rounded-md border p-3 space-y-3" data-testid="section-packaging">
+                <h4 className="font-medium text-sm">{ar ? "التعبئة ووحدات حساب الكمية" : "Packaging and quantity accounting"}</h4>
+                <p className="text-xs text-muted-foreground">{ar ? "القطعة ليست علبة أو حزمة بيع. أدخل الكمية بوحدة الحساب المحفوظة فقط. عدد محتويات العبوة معلومة مستقلة ولا يُحوّل الكمية أو السعر تلقائيًا. إن لم تتأكد من الوحدة أو المخزون فاتركها غير معروفة." : "An individual item is not a box or sales pack. Enter stock only in the saved accounting unit. Pack contents are separate information and never automatically convert quantities or prices. Leave unit/stock unknown until confirmed."}</p>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <FormItem>
+                    <FormLabel>{ar ? "وحدة الحساب: قطعة / علبة / حزمة" : "Accounting unit: item / box / pack"}</FormLabel>
+                    <Input {...form.register("salesUnit")} data-testid="input-sales-unit" placeholder={ar ? "غير معروفة" : "Unknown"} />
+                  </FormItem>
+                  <FormItem>
+                    <FormLabel>{ar ? "وصف التعبئة" : "Packaging label"}</FormLabel>
+                    <Input {...form.register("packLabel")} data-testid="input-pack-label" placeholder="Box of 12" />
+                  </FormItem>
+                  <FormItem>
+                    <FormLabel>{ar ? "عدد القطع في العبوة" : "Items per box / pack"}</FormLabel>
+                    <Input {...form.register("packQuantity")} dir="ltr" inputMode="numeric" data-testid="input-pack-quantity" placeholder={ar ? "غير معروف" : "Unknown"} />
+                    <Msg name="packQuantity" />
+                  </FormItem>
+                </div>
+                {(product?.variants ?? []).some(v => v.active) && <p className="text-xs text-amber-800">{ar ? "للمنتج عبوات متعددة؛ محتويات كل عبوة وباركودها وسعرها مستقلة. المخزون هنا مشترك على مستوى المنتج، وليس رصيدًا منفصلًا لكل عبوة؛ لا تجمع القطع والعبوات كوحدة واحدة." : "This product has multiple sales packs, each with its own contents, barcode and price. Stock here is shared at product level, not a separate balance per pack; do not combine items and packs as one unit."}</p>}
               </div>
               <FormItem>
                 <FormLabel>{ar ? "الوصف (اختياري)" : "Description (optional)"}</FormLabel>

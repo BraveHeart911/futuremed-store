@@ -22,6 +22,7 @@ import { getCategoryDisplay } from "@/lib/categories";
 import { Price, useTaxNote } from "@/components/ProductCard";
 import { FavoriteButton } from "@/components/store/FavoriteButton";
 import { MaintenancePanel } from "@/components/store/MaintenancePanel";
+import { PackagingInfo } from "@/components/PackagingInfo";
 
 export default function ProductDetail() {
   const preview=useDraftPreview();
@@ -65,14 +66,17 @@ export default function ProductDetail() {
   const hasPacks = packs.length > 0;
   const selectedPack = packs.find((v) => v.id === variantId) ?? null;
   const needsPack = hasPacks && selectedPack == null;
-  const available = hasPacks ? (selectedPack ? selectedPack.available : packs.some((v) => v.available)) : !!product?.inStock;
+  const stockUnknown = product?.inStock == null || product?.stockQty == null;
+  const available = !stockUnknown && product?.inStock === true && (product.stockQty ?? 0) > 0
+    && (!hasPacks || (selectedPack ? selectedPack.available : packs.some(v => v.available)));
   // Display only, from server fields. The server re-prices every cart line; the client never calculates tax.
   const knownUnitPrice = hasPacks ? selectedPack?.price : product?.price;
   const unitPrice = knownUnitPrice ?? 0; // Arithmetic only; unknown prices are never displayed or purchasable.
   const unitWithVat = hasPacks ? (selectedPack ? selectedPack.priceWithVat ?? null : null) : product?.priceWithVat ?? null;
   const unitVatRate = hasPacks ? selectedPack?.vatRate ?? null : product?.vatRate ?? null;
   const inclusiveBase = !hasPacks && product?.priceTaxInclusion === "inclusive";
-  const canBuy = !preview && knownUnitPrice != null && !!product && available && !needsPack && !isAdding;
+  const canBuy = !preview && knownUnitPrice != null && knownUnitPrice > 0 && unitWithVat != null && product?.purchasable === true
+    && available && !needsPack && !isAdding && quantity <= (product.stockQty ?? 0);
 
   const handleAddToCart = (directPurchase = false) => {
     if (preview || !product || !canBuy) return;
@@ -152,13 +156,18 @@ export default function ProductDetail() {
                   </div>
                   {other && other !== name && <p className="mt-1.5 text-start text-sm text-muted-foreground"><bdi>{other}</bdi></p>}
                   <div className="mt-3">
-                    {available ? (
+                    {stockUnknown ? (
+                      <span data-testid="status-stock-unknown"><StatusPill kind="unavailable">{L("المخزون أو التوفر غير معروف — الشراء معطل", "Stock / availability unknown — purchasing disabled")}</StatusPill></span>
+                    ) : available ? (
                       <span data-testid="status-available"><StatusPill kind="available">{L("متاح للطلب", "Available to order")}</StatusPill></span>
                     ) : (
                       <span data-testid="status-unavailable"><StatusPill kind="unavailable">{L("غير متاح حاليًا", "Currently unavailable")}</StatusPill></span>
                     )}
                   </div>
                 </div>
+                <PackagingInfo packLabel={selectedPack?.packLabel ?? (hasPacks ? null : product.packLabel)}
+                  packQuantity={selectedPack?.packQuantity ?? (hasPacks ? null : product.packQuantity)}
+                  salesUnit={selectedPack?.salesUnit ?? (hasPacks ? null : product.salesUnit)} />
 
                 <div className="overflow-hidden rounded-2xl border bg-white">
                   {hasPacks && <div className="border-b p-4 sm:p-5"><PackSelector packs={packs} value={variantId} onChange={setVariantId} lang={lang} inspectOnly={preview} /></div>}

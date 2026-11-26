@@ -85,6 +85,7 @@ const pub: [string, () => React.ReactNode][] = [
 function Router() {
   return (
     <Switch>
+      <Route path="/admin/login"><AdminGate><Redirect to="/admin/products" /></AdminGate></Route>
       <Route path="/admin/store-preview/*?"><AdminGate storefront><AdminStorePreview /></AdminGate></Route>
       {admin.map(([path, el]) => (
         <Route key={path} path={path}><AdminGate>{el()}</AdminGate></Route>

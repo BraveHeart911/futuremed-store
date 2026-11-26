@@ -40,14 +40,18 @@ export const PreviewListProductsResponseItem = zod.object({
   "name": zod.string(),
   "nameAr": zod.string().nullish(),
   "nameEn": zod.string().nullish(),
-  "sku": zod.string(),
+  "sku": zod.string().nullable(),
   "description": zod.string().nullish(),
   "price": zod.number().nullable(),
   "compareAtPrice": zod.number().nullish(),
   "categoryId": zod.number(),
   "categoryName": zod.string(),
   "imageUrl": zod.string().nullish(),
-  "inStock": zod.boolean(),
+  "inStock": zod.boolean().nullable(),
+  "salesUnit": zod.string().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "purchasable": zod.boolean().optional().describe('Commercial readiness only; Draft Preview always disables purchasing.'),
   "stockQty": zod.number().nullish(),
   "featured": zod.boolean().optional(),
   "tags": zod.string().nullish(),
@@ -101,14 +105,18 @@ export const PreviewGetProductResponse = zod.object({
   "name": zod.string(),
   "nameAr": zod.string().nullish(),
   "nameEn": zod.string().nullish(),
-  "sku": zod.string(),
+  "sku": zod.string().nullable(),
   "description": zod.string().nullish(),
   "price": zod.number().nullable(),
   "compareAtPrice": zod.number().nullish(),
   "categoryId": zod.number(),
   "categoryName": zod.string(),
   "imageUrl": zod.string().nullish(),
-  "inStock": zod.boolean(),
+  "inStock": zod.boolean().nullable(),
+  "salesUnit": zod.string().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "purchasable": zod.boolean().optional().describe('Commercial readiness only; Draft Preview always disables purchasing.'),
   "stockQty": zod.number().nullish(),
   "featured": zod.boolean().optional(),
   "tags": zod.string().nullish(),
@@ -392,14 +400,18 @@ export const ListProductsResponseItem = zod.object({
   "name": zod.string(),
   "nameAr": zod.string().nullish(),
   "nameEn": zod.string().nullish(),
-  "sku": zod.string(),
+  "sku": zod.string().nullable(),
   "description": zod.string().nullish(),
   "price": zod.number().nullable(),
   "compareAtPrice": zod.number().nullish(),
   "categoryId": zod.number(),
   "categoryName": zod.string(),
   "imageUrl": zod.string().nullish(),
-  "inStock": zod.boolean(),
+  "inStock": zod.boolean().nullable(),
+  "salesUnit": zod.string().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "purchasable": zod.boolean().optional().describe('Commercial readiness only; Draft Preview always disables purchasing.'),
   "stockQty": zod.number().nullish(),
   "featured": zod.boolean().optional(),
   "tags": zod.string().nullish(),
@@ -456,14 +468,18 @@ export const GetProductResponse = zod.object({
   "name": zod.string(),
   "nameAr": zod.string().nullish(),
   "nameEn": zod.string().nullish(),
-  "sku": zod.string(),
+  "sku": zod.string().nullable(),
   "description": zod.string().nullish(),
   "price": zod.number().nullable(),
   "compareAtPrice": zod.number().nullish(),
   "categoryId": zod.number(),
   "categoryName": zod.string(),
   "imageUrl": zod.string().nullish(),
-  "inStock": zod.boolean(),
+  "inStock": zod.boolean().nullable(),
+  "salesUnit": zod.string().nullish(),
+  "packLabel": zod.string().nullish(),
+  "packQuantity": zod.number().nullish(),
+  "purchasable": zod.boolean().optional().describe('Commercial readiness only; Draft Preview always disables purchasing.'),
   "stockQty": zod.number().nullish(),
   "featured": zod.boolean().optional(),
   "tags": zod.string().nullish(),
@@ -901,6 +917,8 @@ export const AdminListProductsResponseItem = zod.object({
 })),
   "missingFields": zod.array(zod.string()),
   "readyToPublish": zod.boolean(),
+  "purchaseMissingFields": zod.array(zod.string()).optional(),
+  "readyToPurchase": zod.boolean().optional(),
   "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
   "salesUnit": zod.string().nullish(),
   "packLabel": zod.string().nullish(),
@@ -927,6 +945,11 @@ export const AdminListProductsResponse = zod.array(AdminListProductsResponseItem
 /**
  * @summary Admin - create a product
  */
+export const adminCreateProductBodySalesUnitMax = 100;
+
+export const adminCreateProductBodyPackLabelMax = 200;
+
+
 export const adminCreateProductBodyBarcodeMax = 64;
 
 export const adminCreateProductBodyCostMin = 0;
@@ -949,6 +972,9 @@ export const adminCreateProductBodyMediaItemOrderMin = 0;
 
 
 export const AdminCreateProductBody = zod.object({
+  "salesUnit": zod.string().max(adminCreateProductBodySalesUnitMax).nullish(),
+  "packLabel": zod.string().max(adminCreateProductBodyPackLabelMax).nullish(),
+  "packQuantity": zod.number().min(1).nullish(),
   "barcode": zod.string().max(adminCreateProductBodyBarcodeMax).nullish(),
   "currency": zod.union([zod.literal('SAR'),zod.literal(null)]).nullish(),
   "cost": zod.number().min(adminCreateProductBodyCostMin).nullish(),
@@ -1021,6 +1047,8 @@ export const AdminCreateProductResponse = zod.object({
 })),
   "missingFields": zod.array(zod.string()),
   "readyToPublish": zod.boolean(),
+  "purchaseMissingFields": zod.array(zod.string()).optional(),
+  "readyToPurchase": zod.boolean().optional(),
   "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
   "salesUnit": zod.string().nullish(),
   "packLabel": zod.string().nullish(),
@@ -1050,6 +1078,11 @@ export const AdminUpdateProductParams = zod.object({
   "id": zod.coerce.number()
 })
 
+export const adminUpdateProductBodySalesUnitMax = 100;
+
+export const adminUpdateProductBodyPackLabelMax = 200;
+
+
 export const adminUpdateProductBodyBarcodeMax = 64;
 
 export const adminUpdateProductBodyCostMin = 0;
@@ -1068,6 +1101,9 @@ export const adminUpdateProductBodyMediaItemOrderMin = 0;
 
 
 export const AdminUpdateProductBody = zod.object({
+  "salesUnit": zod.string().max(adminUpdateProductBodySalesUnitMax).nullish(),
+  "packLabel": zod.string().max(adminUpdateProductBodyPackLabelMax).nullish(),
+  "packQuantity": zod.number().min(1).nullish(),
   "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
   "barcode": zod.string().max(adminUpdateProductBodyBarcodeMax).nullish(),
   "currency": zod.union([zod.literal('SAR'),zod.literal(null)]).nullish(),
@@ -1141,6 +1177,8 @@ export const AdminUpdateProductResponse = zod.object({
 })),
   "missingFields": zod.array(zod.string()),
   "readyToPublish": zod.boolean(),
+  "purchaseMissingFields": zod.array(zod.string()).optional(),
+  "readyToPurchase": zod.boolean().optional(),
   "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
   "salesUnit": zod.string().nullish(),
   "packLabel": zod.string().nullish(),
@@ -1221,6 +1259,8 @@ export const AdminPublishProductResponse = zod.object({
 })),
   "missingFields": zod.array(zod.string()),
   "readyToPublish": zod.boolean(),
+  "purchaseMissingFields": zod.array(zod.string()).optional(),
+  "readyToPurchase": zod.boolean().optional(),
   "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
   "salesUnit": zod.string().nullish(),
   "packLabel": zod.string().nullish(),
@@ -1291,6 +1331,8 @@ export const AdminUnpublishProductResponse = zod.object({
 })),
   "missingFields": zod.array(zod.string()),
   "readyToPublish": zod.boolean(),
+  "purchaseMissingFields": zod.array(zod.string()).optional(),
+  "readyToPurchase": zod.boolean().optional(),
   "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
   "salesUnit": zod.string().nullish(),
   "packLabel": zod.string().nullish(),
@@ -1361,6 +1403,8 @@ export const AdminArchiveProductResponse = zod.object({
 })),
   "missingFields": zod.array(zod.string()),
   "readyToPublish": zod.boolean(),
+  "purchaseMissingFields": zod.array(zod.string()).optional(),
+  "readyToPurchase": zod.boolean().optional(),
   "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
   "salesUnit": zod.string().nullish(),
   "packLabel": zod.string().nullish(),
@@ -1431,6 +1475,8 @@ export const AdminRestoreProductResponse = zod.object({
 })),
   "missingFields": zod.array(zod.string()),
   "readyToPublish": zod.boolean(),
+  "purchaseMissingFields": zod.array(zod.string()).optional(),
+  "readyToPurchase": zod.boolean().optional(),
   "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
   "salesUnit": zod.string().nullish(),
   "packLabel": zod.string().nullish(),
@@ -1513,6 +1559,8 @@ export const AdminSetProductPriceResponse = zod.object({
 })),
   "missingFields": zod.array(zod.string()),
   "readyToPublish": zod.boolean(),
+  "purchaseMissingFields": zod.array(zod.string()).optional(),
+  "readyToPurchase": zod.boolean().optional(),
   "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
   "salesUnit": zod.string().nullish(),
   "packLabel": zod.string().nullish(),
@@ -1595,6 +1643,8 @@ export const AdminSetVariantPriceResponse = zod.object({
 })),
   "missingFields": zod.array(zod.string()),
   "readyToPublish": zod.boolean(),
+  "purchaseMissingFields": zod.array(zod.string()).optional(),
+  "readyToPurchase": zod.boolean().optional(),
   "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
   "salesUnit": zod.string().nullish(),
   "packLabel": zod.string().nullish(),
@@ -1693,6 +1743,8 @@ export const AdminUploadProductMediaResponse = zod.object({
 })),
   "missingFields": zod.array(zod.string()),
   "readyToPublish": zod.boolean(),
+  "purchaseMissingFields": zod.array(zod.string()).optional(),
+  "readyToPurchase": zod.boolean().optional(),
   "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
   "salesUnit": zod.string().nullish(),
   "packLabel": zod.string().nullish(),

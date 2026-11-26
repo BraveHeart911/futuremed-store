@@ -11,21 +11,22 @@ import { parseProductListQuery } from "../lib/product-query";
 import { loadVariants, publicVariant, unitPriceWithVat } from "../lib/variant-data";
 import type { ProductVariant } from "@workspace/db";
 import { protectedProductMedia } from "../lib/catalog-media";
+import { purchaseMissing } from "../lib/product-publication";
 
 /** Pack products show their lowest saleable pack price; parent price stays NULL in the database. */
-type PublicRow = { price: string | null; vatRate: string | null; priceTaxInclusion: string; identityReview: string | null; productManufacturer: string | null; partNumber: string | null };
+type PublicRow = { sku: string | null; barcode: string | null; stockQty: number | null; inStock: boolean | null; currency: string | null; price: string | null; vatRate: string | null; priceTaxInclusion: "unspecified" | "inclusive" | "exclusive"; identityReview: string | null; productManufacturer: string | null; partNumber: string | null };
 function publicPricing(r: PublicRow, variants: ProductVariant[] | undefined) {
   const active = (variants ?? []).filter(v => v.active);
   // Identity fields are public only once the identity has no open review; unknown stays null.
   const identity = { productManufacturer: r.identityReview ? null : r.productManufacturer, partNumber: r.identityReview ? null : r.partNumber };
-  const tax = { priceTaxInclusion: r.priceTaxInclusion };
+  const tax = { priceTaxInclusion: r.priceTaxInclusion, purchasable: purchaseMissing(r, active).length === 0 };
   if (!active.length) return { ...identity, ...tax, price: r.price == null ? null : Number(r.price), vatRate: r.vatRate == null ? null : Number(r.vatRate), priceWithVat: unitPriceWithVat(r.price, r.vatRate, r.priceTaxInclusion), variants: [] as ReturnType<typeof publicVariant>[] };
   const pub = active.map(v => publicVariant(v, r.priceTaxInclusion));
   const prices = pub.filter(v => v.available && v.price != null).map(v => v.price!);
   const known = pub.filter(v => v.price != null).map(v => v.price!);
   return { ...identity, ...tax, price: known.length ? Math.min(...known) : null, vatRate: null, priceWithVat: null, variants: pub };
 }
-const stripInternal = <T extends PublicRow>({ vatRate: _v, priceTaxInclusion: _t, identityReview: _i, productManufacturer: _m, partNumber: _p, ...rest }: T) => rest;
+const stripInternal = <T extends PublicRow>({ barcode: _b, currency: _c, vatRate: _v, priceTaxInclusion: _t, identityReview: _i, productManufacturer: _m, partNumber: _p, ...rest }: T) => rest;
 
 export function createProductsRouter(preview = false) {
 const router = Router();
@@ -73,6 +74,11 @@ router.get("/products", async (req, res): Promise<void> => {
         nameAr: productsTable.nameAr,
         nameEn: productsTable.nameEn,
         sku: productsTable.sku,
+        barcode: productsTable.barcode,
+        currency: productsTable.currency,
+        salesUnit: productsTable.salesUnit,
+        packLabel: productsTable.packLabel,
+        packQuantity: productsTable.packQuantity,
         description: productsTable.description,
         price: productsTable.price,
         compareAtPrice: productsTable.compareAtPrice,
@@ -143,6 +149,11 @@ router.get("/products/:id", async (req, res): Promise<void> => {
         nameAr: productsTable.nameAr,
         nameEn: productsTable.nameEn,
         sku: productsTable.sku,
+        barcode: productsTable.barcode,
+        currency: productsTable.currency,
+        salesUnit: productsTable.salesUnit,
+        packLabel: productsTable.packLabel,
+        packQuantity: productsTable.packQuantity,
         description: productsTable.description,
         price: productsTable.price,
         compareAtPrice: productsTable.compareAtPrice,

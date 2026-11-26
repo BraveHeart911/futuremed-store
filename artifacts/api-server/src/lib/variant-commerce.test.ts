@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { computeOrderTax, effectiveTaxInclusion, LineError, priceLine, variantPublicationMissing, type ProductCommerce, type VariantCommerce } from "./variant-commerce";
-import { publicationMissing } from "./product-publication";
+import { publicationMissing, purchaseMissing } from "./product-publication";
 import { buildErpPreview, type ErpSourceLine } from "./erp-preview";
 
 const parent: ProductCommerce = {
@@ -58,7 +58,7 @@ test("publication: saleable packs replace parent price/barcode, which must stay 
   assert.ok(variantPublicationMissing(parent, [v({ vatRate: "15" })]).includes("taxInclusion"));
   const ready = { nameAr: "مقياس", nameEn: "Gauge", sku: "DG-15", price: null, categoryId: 1, stockQty: 5, inStock: true, imageUrl: "https://example.com/a.png", barcode: null, priceTaxInclusion: "unspecified" as const };
   assert.deepEqual(publicationMissing(ready, [], true, true, packs), []);
-  assert.ok(publicationMissing({ ...ready, price: "1", vatRate: "15", currency: "SAR" }, [], true, true, []).includes("taxInclusion"));
+  assert.ok(purchaseMissing({ ...ready, price: "1", vatRate: "15", currency: "SAR" }, []).includes("taxInclusion"));
   assert.deepEqual(publicationMissing({ ...ready, price: "1", vatRate: "0", currency: "SAR" }, [], true, true, []), []);
 });
 

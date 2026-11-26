@@ -1,7 +1,7 @@
 import type { Product, ProductMedia } from "@workspace/db";
 import { mediaFileIdFromUrl } from "./media-files";
 import { bundledProductImages } from "./bundled-product-images";
-import { effectiveTaxInclusion, variantPublicationMissing, type VariantCommerce } from "./variant-commerce";
+import { effectiveTaxInclusion, variantPublicationMissing, validBarcode, type VariantCommerce } from "./variant-commerce";
 
 export function imageCandidate(product: Pick<Product, "imageUrl">, media: Pick<ProductMedia, "type" | "url" | "publication">[]) {
   // A legacy image must not circumvent deliberately unpublished relational media.
@@ -13,10 +13,9 @@ type PublicationProduct = Pick<Product, "nameAr" | "nameEn" | "sku" | "price" | 
   & Partial<Pick<Product, "barcode" | "vatRate" | "currency" | "priceTaxInclusion">>;
 
 /**
- * Commercial rules: a product WITHOUT variants needs its own price, SAR currency and a known VAT rate.
- * A product WITH variants satisfies price/VAT through valid saleable packs and must keep parent price/barcode NULL.
- * Any VAT > 0 requires an explicit Admin tax-inclusion setting; it is never guessed.
- * Callers that do not pass `variants` (legacy unit tests) only get the original checks plus VAT checks when supplied.
+ * Catalog visibility only. Stock, pricing and VAT readiness are separate purchase gates.
+ * A SKU or valid internal barcode identifies a product; pack barcodes identify pack products.
+ * Uniqueness across products/packs is checked transactionally by the admin route.
  */
 export function publicationMissing(
   product: PublicationProduct,
@@ -28,8 +27,25 @@ export function publicationMissing(
   const missing: string[] = [];
   if (requireNames && !product.nameAr?.trim()) missing.push("nameAr");
   if (requireNames && !product.nameEn?.trim()) missing.push("nameEn");
-  if (!product.sku?.trim()) missing.push("sku");
   const hasVariants = !!variants?.some(v => v.active);
+  if (!product.sku?.trim() && !(hasVariants
+    ? variants!.filter(v => v.active).every(v => validBarcode(v.barcode))
+    : validBarcode(product.barcode))) missing.push("identifier");
+  if (hasVariants && product.price != null) missing.push("parentPriceWithVariants");
+  if (hasVariants && product.barcode != null) missing.push("parentBarcodeWithVariants");
+  if (!product.categoryId || !categoryExists) missing.push("categoryId");
+  const image = imageCandidate(product, media);
+  if (!image || !isImageUrl(image)) missing.push("image");
+  return missing;
+}
+
+/** Commercial readiness, not permission to publish or to buy a Draft. Unknown stays unknown. */
+export function purchaseMissing(product: Omit<PublicationProduct, "nameAr" | "nameEn" | "categoryId" | "imageUrl">, variants?: VariantCommerce[]) {
+  const missing: string[] = [];
+  const hasVariants = !!variants?.some(v => v.active);
+  if (!product.sku?.trim() && !(hasVariants
+    ? variants!.filter(v => v.active).every(v => validBarcode(v.barcode))
+    : validBarcode(product.barcode))) missing.push("identifier");
   if (hasVariants) {
     missing.push(...variantPublicationMissing({ price: product.price, barcode: product.barcode ?? null, priceTaxInclusion: product.priceTaxInclusion ?? "unspecified" }, variants!));
   } else {
@@ -40,13 +56,11 @@ export function publicationMissing(
       else if (Number(product.vatRate) > 0 && effectiveTaxInclusion({ priceTaxInclusion: product.priceTaxInclusion ?? "unspecified" }) === "unspecified") missing.push("taxInclusion");
     }
   }
-  if (!product.categoryId || !categoryExists) missing.push("categoryId");
   if (product.stockQty == null || !Number.isInteger(product.stockQty) || product.stockQty < 0) missing.push("stockQty");
   if (typeof product.inStock !== "boolean") missing.push("inStock");
   if (product.inStock === true && (product.stockQty ?? 0) <= 0) missing.push("stockAvailability");
-  const image = imageCandidate(product, media);
-  if (!image || !isImageUrl(image)) missing.push("image");
-  return missing;
+  if (product.inStock === false || product.stockQty === 0) missing.push("outOfStock");
+  return [...new Set(missing)];
 }
 
 export function isImageUrl(raw: string): boolean {

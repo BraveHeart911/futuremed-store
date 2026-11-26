@@ -224,3 +224,45 @@ mtime_ms = 1795699891629
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/adb9886a-dc0b-4faa-b97b-6d11c112d0c3/0f2b1558-f863-41a5-9e04-3832a9c93d72"
 storage_version_token = "1795699918138834"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "7QusWOe9OzlMIAbKyOMCi"
+uri = "file://generated-artifacts/catalog-gallery/acceptance-report.html"
+type = "html"
+title = "Futuremed gallery and catalog acceptance report"
+description = "Implemented changes, browser results, original-image verification, data integrity and safety boundaries."
+logical_id = "21cd437d-3f86-4560-bd14-ae55210b9b1f"
+content_hash = "sha256:8fc082536f00c35d97b6dfe1c991459ba5f6913b4fc8f805a13867904a24c19a"
+size = 783086
+mtime_ms = 1795702292949
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/21cd437d-3f86-4560-bd14-ae55210b9b1f/95ad6813-b6d6-4b40-b178-a403bd04a2f4"
+storage_version_token = "1795702325244306"
+content_type = "text/html"
+
+[[outputs]]
+id = "uDJ7c77Pslpr3A5wY7Zdm"
+uri = "file://generated-artifacts/catalog-gallery/Futuremed_Gallery_Catalog_Evidence.zip"
+type = "unspecified"
+title = "Browser screenshots and test evidence"
+description = "Actual gallery screenshots, 42 passing unit tests, 31 passing isolated integration tests, and integrity reports."
+logical_id = "78c70a2d-7ff3-4fda-bd40-3d93b2d97ad3"
+content_hash = "sha256:49e100ca96acb64b3eb9a0a24448dfcb9ba0cffbf0e01ffd639bdf0d133cbdc4"
+size = 1830885
+mtime_ms = 1795702293029
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/78c70a2d-7ff3-4fda-bd40-3d93b2d97ad3/f3a6e3a9-b428-4632-afa2-3f20c4fb9cdd"
+storage_version_token = "1795702326502986"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "-i3BFMIGUxOGnqZvpkJnh"
+uri = "file://generated-artifacts/catalog-gallery/browser/01-admin-selected-secondary-photo.png"
+type = "image"
+title = "Admin gallery selecting an original product photograph"
+description = "Clarity II pre-publication preview with a selected secondary image and existing Box of 12 packaging."
+logical_id = "684ef713-7542-4626-b069-e46d2fe9c944"
+content_hash = "sha256:47c8713c38d7830fa5703f56f562c418d675f90a1a7e8f71809dfeb3ee781ccb"
+size = 224914
+mtime_ms = 1795701874433
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/684ef713-7542-4626-b069-e46d2fe9c944/cb1342ab-fb26-4546-a0aa-f7de226bdc84"
+storage_version_token = "1795702327288086"
+content_type = "image/png"

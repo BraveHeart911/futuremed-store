@@ -196,3 +196,31 @@ mtime_ms = 1795692261718
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/5c876137-0855-4273-a999-d31bd5cac655/a86c2f8c-7f58-4b5f-9d83-474ed4e52742"
 storage_version_token = "1795692625023496"
 content_type = "image/png"
+
+[[outputs]]
+id = "UTY8WHc3IZeZHgch_jtIc"
+uri = "file://artifacts/fmc-store/public/media/hero-corrected-20261126/fmc-hero-corrected-1080.mp4"
+type = "video"
+title = "فيديو الواجهة المصحح — MP4 Full HD"
+description = "النسخة الخفيفة للمراجعة، 20.17 ثانية، أربعة مشاهد بالترتيب المطلوب."
+logical_id = "3eba74d2-438c-4183-841b-09009f4904c8"
+content_hash = "sha256:a45016f2d8bf04a9ccee40da7f891600ebb369de9723b0c1dc46b69a29d774b8"
+size = 13383262
+mtime_ms = 1795699513440
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/3eba74d2-438c-4183-841b-09009f4904c8/eff96a52-ebdb-4271-a0e6-b1953c02fe51"
+storage_version_token = "1795699904447515"
+content_type = "video/mp4"
+
+[[outputs]]
+id = "1-CjjL3-8rCH1-3Xvyvfn"
+uri = "file://generated-artifacts/hero-correction/hero-test-evidence.zip"
+type = "unspecified"
+title = "نتائج الفحص ولقطات الشاشات"
+description = "تقرير القبول، بصمات SHA-256، ولقطات سطح المكتب والتابلت والهاتف."
+logical_id = "adb9886a-dc0b-4faa-b97b-6d11c112d0c3"
+content_hash = "sha256:1b416631481afc49462b5a7d4f847a48d90cc9a4e43ee3c8b56de8706be8dca4"
+size = 1433480
+mtime_ms = 1795699891629
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/adb9886a-dc0b-4faa-b97b-6d11c112d0c3/0f2b1558-f863-41a5-9e04-3832a9c93d72"
+storage_version_token = "1795699918138834"
+content_type = "application/octet-stream"

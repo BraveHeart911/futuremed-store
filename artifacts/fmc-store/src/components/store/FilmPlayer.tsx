@@ -15,6 +15,14 @@ export const film = {
   webm_1080: `${HERO_BASE}fmc-hero-final-v1-1080.webm`,
   poster: `${HERO_BASE}fmc-hero-final-v1-poster.jpg`,
 };
+// Homepage-only corrected film. Other pages retain their approved original film.
+const CORRECTED_BASE = `${import.meta.env.BASE_URL}media/hero-corrected-20261126/`;
+export const correctedHeroFilm = {
+  mp4_1080: `${CORRECTED_BASE}fmc-hero-corrected-1080.mp4`,
+  mp4_720: `${CORRECTED_BASE}fmc-hero-corrected-720.mp4`,
+  webm_1080: `${CORRECTED_BASE}fmc-hero-corrected-1080.webm`,
+  poster: `${CORRECTED_BASE}fmc-hero-corrected-poster.jpg`,
+};
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(true);
@@ -34,7 +42,8 @@ function useReducedMotion() {
  * sequence); the file itself is never cut or re-encoded. Pauses off-screen and in background tabs; reduced motion
  * shows the still `poster` with no motion control.
  */
-export function FilmPlayer({ startAt = 0, poster = film.poster, alt, label, testId, videoTestId, controlTestId, className = "", eager = false }: {
+export function FilmPlayer({ startAt = 0, sources = film, poster = sources.poster, alt, label, testId, videoTestId, controlTestId, className = "", eager = false }: {
+  sources?: typeof film;
   startAt?: number; poster?: string; alt: string; label: string; testId?: string; videoTestId?: string; controlTestId?: string; className?: string; eager?: boolean;
 }) {
   const L = useL();
@@ -88,9 +97,9 @@ export function FilmPlayer({ startAt = 0, poster = film.poster, alt, label, test
           // A <source> skipped for its media query also fires "error"; only fall back once no source is playable.
           onError={(e) => { const el = e.currentTarget; if (el.error || el.networkState === HTMLMediaElement.NETWORK_NO_SOURCE) setFailed(true); }}
           data-testid={videoTestId}>
-          <source src={film.mp4_720 + frag} media="(max-width: 767px)" type='video/mp4; codecs="avc1.4D401F"' />
-          <source src={film.mp4_1080 + frag} type='video/mp4; codecs="avc1.4D4028"' />
-          <source src={film.webm_1080 + frag} type='video/webm; codecs="vp9"' />
+          <source src={sources.mp4_720 + frag} media="(max-width: 767px)" type='video/mp4; codecs="avc1.4D401F"' />
+          <source src={sources.mp4_1080 + frag} type='video/mp4; codecs="avc1.4D4028"' />
+          <source src={sources.webm_1080 + frag} type='video/webm; codecs="vp9"' />
         </video>
       )}
       {!still && (

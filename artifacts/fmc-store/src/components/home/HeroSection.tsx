@@ -2,7 +2,7 @@ import { Link } from "wouter";
 import { ShoppingCart, Wrench } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useL } from "@/lib/l";
-import { FilmPlayer } from "@/components/store/FilmPlayer";
+import { FilmPlayer, correctedHeroFilm } from "@/components/store/FilmPlayer";
 
 /**
  * Complete approved 16:9 film, without a crop or text overlay.
@@ -16,7 +16,7 @@ export function HeroSection() {
     <section className="fm-dark w-full" aria-label={L("مقدمة", "Introduction")} data-testid="section-hero">
       <div className="mx-auto grid w-full max-w-[80rem] items-center lg:min-h-[400px] lg:grid-cols-[minmax(0,37fr)_minmax(0,63fr)] lg:gap-8 lg:px-6 lg:py-7 xl:gap-10 xl:px-8">
         <div className="min-w-0 lg:order-2" data-testid="hero-media-frame">
-          <FilmPlayer eager videoTestId="video-hero" controlTestId="button-hero-motion"
+          <FilmPlayer sources={correctedHeroFilm} eager videoTestId="video-hero" controlTestId="button-hero-motion"
             label={L("فيلم تعريفي لشركة مستقبل الطب", "Future Med Company introduction film")}
             alt={lang === "ar" ? "أخصائي يستخدم جهاز ليزر في عيادة، ومستلزمات ليزر، وفني صيانة شركة مستقبل الطب" : "Clinician using a laser device, laser supplies, and a Future Med Company service engineer"} />
         </div>

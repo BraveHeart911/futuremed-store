@@ -61,6 +61,13 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: true,
+      // This preview shares the workspace; never expose backups or staging via /@fs.
+      deny: [
+        ".env", ".env.*", "*.{crt,pem}", "**/.git/**",
+        "**/db-backups/**", "**/integration-staging/**",
+        "**/generated-artifacts/**", "**/attached_assets/**",
+        "**/.local/**", "**/.agents/**",
+      ],
     },
   },
   preview: {

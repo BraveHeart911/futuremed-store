@@ -57,7 +57,7 @@ export function ProductGallery({ product, name }: { product: Product; name: stri
 
   if (!images.length) {
     return (
-      <div className="grid aspect-square place-items-center rounded-3xl border bg-[hsl(100_16%_96.5%)] text-muted-foreground" data-testid="status-no-image">
+      <div className="fm-plate grid aspect-[4/3] place-items-center rounded-2xl border text-muted-foreground md:aspect-[5/4]" data-testid="status-no-image">
         <div className="flex flex-col items-center gap-3"><Package className="h-14 w-14 opacity-25" /><span className="text-sm">{L("لا توجد صورة منشورة", "No published image")}</span></div>
       </div>
     );
@@ -66,25 +66,25 @@ export function ProductGallery({ product, name }: { product: Product; name: stri
   const cur = images[idx];
   return (
     <div className="flex flex-col gap-3">
-      <div className="relative aspect-square overflow-hidden rounded-3xl border bg-[hsl(100_16%_96.5%)] touch-pan-y" {...swipe} data-testid="gallery-main">
+      <div className="fm-corners-md -mx-4 sm:mx-0"><div className="relative aspect-[4/3] overflow-hidden border-y border-border/70 bg-white touch-pan-y sm:rounded-2xl sm:border md:aspect-[5/4]" {...swipe} data-testid="gallery-main">
         <button type="button" onClick={() => setOpen(true)} className="h-full w-full cursor-zoom-in" aria-label={L("تكبير الصورة", "Enlarge image")} data-testid="button-open-lightbox">
-          <img src={cur.url} alt={cur.alt} loading="lazy" className="h-full w-full object-contain p-6 sm:p-10" />
+          <img src={cur.url} alt={cur.alt} className="h-full w-full object-contain p-[3%]" />
         </button>
-        <span className="pointer-events-none absolute top-3 end-3 grid h-9 w-9 place-items-center rounded-full bg-background/90 border text-primary"><Expand className="h-4 w-4" /></span>
+        <span className="pointer-events-none absolute top-3 end-3 grid h-9 w-9 place-items-center rounded-full border bg-white/90 text-primary"><Expand className="h-4 w-4" /></span>
         {images.length > 1 && (
           <>
-            <button type="button" onClick={() => go(-1)} aria-label={L("السابق", "Previous")} className="absolute top-1/2 start-3 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full border bg-background/90 hover:bg-background" data-testid="button-gallery-prev"><Prev className="h-5 w-5" /></button>
-            <button type="button" onClick={() => go(1)} aria-label={L("التالي", "Next")} className="absolute top-1/2 end-3 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full border bg-background/90 hover:bg-background" data-testid="button-gallery-next"><Next className="h-5 w-5" /></button>
-            <span className="absolute bottom-3 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 rounded-full bg-background/90 border px-2.5 py-0.5 font-mono text-xs" dir="ltr">{idx + 1} / {images.length}</span>
+            <button type="button" onClick={() => go(-1)} aria-label={L("السابق", "Previous")} className="absolute top-1/2 start-3 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full border bg-white/90 shadow-sm hover:bg-white" data-testid="button-gallery-prev"><Prev className="h-5 w-5" /></button>
+            <button type="button" onClick={() => go(1)} aria-label={L("التالي", "Next")} className="absolute top-1/2 end-3 -translate-y-1/2 grid h-11 w-11 place-items-center rounded-full border bg-white/90 shadow-sm hover:bg-white" data-testid="button-gallery-next"><Next className="h-5 w-5" /></button>
+            <span className="fm-num absolute bottom-3 start-1/2 -translate-x-1/2 rtl:translate-x-1/2 rounded-full border bg-white/90 px-2.5 py-0.5 text-xs" dir="ltr">{String(idx + 1).padStart(2, "0")} / {String(images.length).padStart(2, "0")}</span>
           </>
         )}
-      </div>
+      </div></div>
       {images.length > 1 && (
-        <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1" role="tablist" aria-label={L("صور المنتج", "Product images")}>
+        <div className="flex gap-2 overflow-x-auto hide-scrollbar pb-1 pt-1" role="tablist" aria-label={L("صور المنتج", "Product images")}>
           {images.map((im, i) => (
             <button key={im.url + i} type="button" role="tab" aria-selected={i === idx} onClick={() => setIdx(i)} data-testid={`button-thumb-${i}`}
-              className={`h-16 w-16 sm:h-20 sm:w-20 shrink-0 overflow-hidden rounded-xl border-2 bg-[hsl(100_16%_96.5%)] transition-opacity ${i === idx ? "border-primary" : "border-transparent opacity-60 hover:opacity-100"}`}>
-              <img src={im.url} alt={im.alt} loading="lazy" className="h-full w-full object-contain p-1.5" />
+              className={`bg-white h-16 w-16 shrink-0 overflow-hidden rounded-xl border-2 transition-all sm:h-[76px] sm:w-[76px] ${i === idx ? "border-primary" : "border-transparent opacity-70 hover:opacity-100"}`}>
+              <img src={im.url} alt={im.alt} loading="lazy" className="h-full w-full object-contain p-1.5 mix-blend-multiply" />
             </button>
           ))}
         </div>
@@ -94,7 +94,7 @@ export function ProductGallery({ product, name }: { product: Product; name: stri
         <DialogContent className="max-w-[min(96vw,1100px)] w-full p-0 bg-background border-0 overflow-hidden [&>button]:hidden">
           <DialogTitle className="sr-only">{name}</DialogTitle>
           <DialogDescription className="sr-only">{L(`صورة ${idx + 1} من ${images.length}`, `Image ${idx + 1} of ${images.length}`)}</DialogDescription>
-          <div className="relative h-[80dvh] overflow-hidden bg-[hsl(100_16%_96.5%)] touch-pan-y" {...swipe}>
+          <div className="relative h-[80dvh] bg-white overflow-hidden touch-pan-y" {...swipe}>
             <img src={cur.url} alt={cur.alt} data-testid="img-lightbox"
               onClick={(e) => { const r = e.currentTarget.getBoundingClientRect(); setOrigin(`${((e.clientX - r.left) / r.width) * 100}% ${((e.clientY - r.top) / r.height) * 100}%`); setZoom((z) => !z); }}
               style={{ transformOrigin: origin }}

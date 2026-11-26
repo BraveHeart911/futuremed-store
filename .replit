@@ -15,9 +15,7 @@ runButton = "Project"
 stack = "PNPM_WORKSPACE"
 expertMode = true
 
-[postMerge]
-path = "scripts/post-merge.sh"
-timeoutMs = 20000
+ # Automatic post-merge schema sync disabled for controlled integration.
 
 [nix]
 channel = "stable-25_05"

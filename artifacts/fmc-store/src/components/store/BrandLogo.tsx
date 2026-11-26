@@ -6,17 +6,15 @@ export const logoHorizontal = `${base}brand/fmc_logo_horizontal.png`;
 export const logoWordmark = `${base}brand/fmc_logo_horizontal.png`.replace("fmc_logo_horizontal", "fmc_wordmark");
 
 /**
- * Responsive brand lockup. Narrow phones show the text wordmark (Arabic + English) at a readable size;
- * from 430px the full lockup with the mark is shown.
+ * The authentic FMC lockup (circular heartbeat-and-arrow mark + Arabic/English name) at every width; it is never
+ * reduced to text only. Phones size it to the space left by the header controls.
  */
 export function BrandLogo({ variant = "responsive", className = "" }: { variant?: "responsive" | "full"; className?: string }) {
   const L = useL();
   const alt = L("شركة مستقبل الطب التجارية — Future Med Company", "Future Med Company — شركة مستقبل الطب التجارية");
   if (variant === "full") return <img src={logoHorizontal} alt={alt} className={`w-auto object-contain ${className}`} width={970} height={160} />;
   return (
-    <picture className={`block ${className}`}>
-      <source media="(min-width: 430px)" srcSet={logoHorizontal} width={970} height={160} />
-      <img src={logoWordmark} alt={alt} width={703} height={120} className="h-[30px] w-auto max-w-full object-contain min-[430px]:h-[38px] md:h-[44px]" />
-    </picture>
+    <img src={logoHorizontal} alt={alt} width={970} height={160}
+      className={`block h-auto max-h-[34px] w-auto max-w-full object-contain min-[380px]:max-h-[38px] md:max-h-[44px] ${className}`} />
   );
 }

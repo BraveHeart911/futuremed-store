@@ -1,24 +1,34 @@
 import { Link } from "wouter";
-import { CheckCircle2, Clock, Wrench } from "lucide-react";
+import { Wrench } from "lucide-react";
 import { useL } from "@/lib/l";
+import { StatusPill } from "@/components/store/kit";
 
-/** Same three systems as the Maintenance page; Clarity II is shown as Coming Soon and is never bookable. */
+/**
+ * Single source for the approved maintenance scope. Clarity II is Coming Soon and is never bookable.
+ * `service` is the id accepted by POST /api/maintenance-requests; null means not bookable.
+ */
+const STILLS = `${import.meta.env.BASE_URL}media/maintenance/`;
+/**
+ * `image` stills are frames of the approved FMC film (see public/media/maintenance/README.md): the GentleLase Pro
+ * and the Spectra XT exactly as they appear in it. No approved Clarity II image exists, so it has none.
+ */
 export function useMaintenanceSystems() {
   const L = useL();
   return [
-    { id: "candela-gentle", brand: "Candela", name: L("جميع طرازات Gentle", "All Gentle models"), available: true },
-    { id: "lutronic-spectra", brand: "Lutronic", name: "Spectra", available: true },
-    { id: "clarity-ii", brand: "Lutronic", name: "Clarity II", available: false },
+    { id: "candela-gentle", service: "candela-gentle" as const, brand: "Candela", name: "Gentle", models: L("جميع الطرازات", "All models"), pictured: "GentleLase Pro", image: `${STILLS}candela-gentlelase-pro-still.webp`, available: true },
+    { id: "lutronic-spectra", service: "lutronic-spectra" as const, brand: "Lutronic", name: "Spectra · Spectra XT", models: L("يشمل Spectra XT", "Including Spectra XT"), pictured: "Spectra XT", image: `${STILLS}lutronic-spectra-xt-still.webp`, available: true },
+    { id: "clarity-ii", service: null, brand: "Lutronic", name: "Clarity II", models: L("الحجز غير متاح حتى إطلاق الخدمة", "Booking opens when the service launches"), pictured: null, image: null, available: false },
   ] as const;
 }
 
+/** Compact maintenance cross-link used on product pages and the Admin store preview. */
 export function MaintenancePanel({ linkless = false }: { linkless?: boolean }) {
   const L = useL();
   const systems = useMaintenanceSystems();
   return (
     <section className="rounded-2xl border bg-white p-4 sm:p-5" aria-labelledby="maint-panel-title" data-testid="panel-maintenance">
       <div className="flex items-center gap-3">
-        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary"><Wrench className="h-5 w-5" /></span>
+        <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[10px] bg-secondary text-primary"><Wrench className="h-5 w-5" /></span>
         <div className="min-w-0">
           <h2 id="maint-panel-title" className="font-display font-semibold">{L("خدمة الصيانة", "Maintenance service")}</h2>
           <p className="text-xs text-muted-foreground">{L("صيانة الأجهزة المدعومة عبر فريقنا الفني", "Service for supported systems by our technical team")}</p>
@@ -27,19 +37,15 @@ export function MaintenancePanel({ linkless = false }: { linkless?: boolean }) {
       <ul className="mt-4 divide-y rounded-xl border">
         {systems.map((s) => (
           <li key={s.id} className="flex items-center justify-between gap-3 px-3 py-2.5" data-testid={`row-maint-${s.id}`}>
-            <span className="min-w-0 text-sm"><span className="text-xs text-muted-foreground" dir="ltr">{s.brand}</span> <span className="font-medium">{s.name}</span></span>
-            {s.available ? (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-accent px-2.5 py-0.5 text-[11px] font-semibold text-accent-foreground"><CheckCircle2 className="h-3 w-3" />{L("متاحة", "Available")}</span>
-            ) : (
-              <span className="inline-flex shrink-0 items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-[11px] font-semibold text-amber-900"><Clock className="h-3 w-3" />{L("قريبًا", "Coming soon")}</span>
-            )}
+            <span className="min-w-0 text-sm"><span className="fm-num text-[11px] text-muted-foreground" dir="ltr">{s.brand}</span> <span className="font-medium">{s.name}</span></span>
+            {s.available ? <StatusPill kind="available">{L("متاحة", "Available")}</StatusPill> : <StatusPill kind="soon">{L("قريبًا", "Coming soon")}</StatusPill>}
           </li>
         ))}
       </ul>
       {linkless ? (
-        <span className="mt-4 flex h-11 w-full items-center justify-center rounded-xl border text-sm font-semibold text-muted-foreground">{L("طلب صيانة", "Request service")}</span>
+        <span className="mt-4 flex h-11 w-full items-center justify-center rounded-[10px] border text-sm font-semibold text-muted-foreground">{L("طلب صيانة", "Request service")}</span>
       ) : (
-        <Link href="/maintenance" className="mt-4 flex h-11 w-full items-center justify-center gap-2 rounded-xl border border-primary/30 text-sm font-semibold text-primary hover:bg-secondary" data-testid="link-panel-maintenance">
+        <Link href="/maintenance" className="fm-btn fm-btn-outline mt-4 w-full text-sm" data-testid="link-panel-maintenance">
           <Wrench className="h-4 w-4" />{L("طلب صيانة", "Request service")}
         </Link>
       )}

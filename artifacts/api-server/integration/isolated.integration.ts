@@ -121,6 +121,9 @@ test("filters: only verified compatibility is public", async () => {
   await DB.query("UPDATE product_compatibility SET state='verified' WHERE model_id=$1", [md]);
   assert.equal((await call("/api/catalog-filters")).json.deviceModels.length, 1);
   assert.equal((await call(`/api/products?deviceManufacturerId=${mf}`)).json.length, 1);
+  const card = (await call(`/api/products?deviceManufacturerId=${mf}`)).json.find((p: any) => p.id === productId);
+  assert.deepEqual(card.compatibleDevices, [{ manufacturerEn: "ItMaker", manufacturerAr: "ItMaker", modelEn: "ItModel", modelAr: "ItModel" }],
+    "refined cards expose verified compatibility only");
 });
 
 test("coupons: created inactive, validated server-side, snapshotted, limits enforced", async () => {

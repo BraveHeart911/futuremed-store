@@ -96,10 +96,22 @@ router.get("/products", async (req, res): Promise<void> => {
     const media = await findProductMedia(rows.map((row) => row.id), true);
     const mediaByProductId = groupProductMedia(media);
     const variantsByProduct = await loadVariants(rows.map(r => r.id));
+    // Verified compatibility only (same rule as the detail endpoint), so cards can show which systems a part fits.
+    const compatByProduct = new Map<number, unknown[]>();
+    if (rows.length) {
+      const compat = await db.execute(sql`SELECT pc.product_id AS "productId", dmf.name_en AS "manufacturerEn", dmf.name_ar AS "manufacturerAr", dm.name_en AS "modelEn", dm.name_ar AS "modelAr"
+        FROM product_compatibility pc JOIN device_models dm ON dm.id = pc.model_id JOIN device_manufacturers dmf ON dmf.id = dm.manufacturer_id
+        WHERE pc.state = 'verified' AND pc.product_id IN (${sql.join(rows.map(r => sql`${r.id}`), sql`, `)}) ORDER BY dmf.name_en, dm.name_en`);
+      for (const c of compat.rows as { productId: number }[]) {
+        const { productId, ...device } = c;
+        compatByProduct.set(productId, [...(compatByProduct.get(productId) ?? []), device]);
+      }
+    }
 
     res.json(rows.map(r => ({
       ...stripInternal(r),
       ...publicPricing(r, variantsByProduct.get(r.id)),
+      compatibleDevices: compatByProduct.get(r.id) ?? [],
       compareAtPrice: r.compareAtPrice ? Number(r.compareAtPrice) : null,
       createdAt: r.createdAt.toISOString(),
       categoryName: r.categoryName ?? "",

@@ -44,7 +44,8 @@ test("guest: menu, search, filters, favorites, honest empty states (AR/EN, 320/3
       await page.waitForURL(/\/maintenance$/);
 
       // Header controls are 44px targets
-      for (const id of ["button-menu", "button-search", "link-favorites", "link-cart"]) {
+      // Favorites lives in the bottom tab bar on phones (the header keeps menu, search and cart beside the full logo).
+      for (const id of ["button-menu", "button-search", "link-cart", "tab-favorites"]) {
         const b = await page.getByTestId(id).boundingBox();
         assert.ok(b && b.width >= 44 && b.height >= 44, `${id} >= 44px`);
       }
@@ -128,6 +129,8 @@ test("admin: Store Design Preview shows Drafts only to Super Admin; purchase/fav
       await page.getByTestId("button-admin-login").click();
       await page.getByTestId("page-store-preview").waitFor({ timeout: 20000 });
       await page.getByTestId("status-store-preview-draft").waitFor();
+      // The counts render before the Admin product list finishes loading; wait for the loaded state instead of racing it.
+      await page.waitForFunction(() => /15/.test(document.querySelector('[data-testid="text-preview-counts"]')?.textContent ?? ""), null, { timeout: 15000 }).catch(() => {});
       const counts = await page.getByTestId("text-preview-counts").innerText();
       assert.match(counts, /15/); assert.match(counts, /69/); assert.match(counts, /9/);
 

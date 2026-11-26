@@ -362,8 +362,8 @@ test("customer login stays disabled; guest browsing works", async () => {
 
 test("guest checkout works without any account", { skip: MODE === "permanent" ? "would create an order in the real Development DB" : false }, async () => {
   const cat = (await DB.query("INSERT INTO categories(name,slug) VALUES('E2E','e2e-cat') RETURNING id")).rows[0].id;
-  const pid = (await DB.query(`INSERT INTO products(name,name_en,sku,price,currency,category_id,in_stock,stock_qty,status)
-    VALUES('E2E Item','E2E Item','E2E-1',100,'SAR',$1,true,5,'published') RETURNING id`, [cat])).rows[0].id;
+  const pid = (await DB.query(`INSERT INTO products(name,name_en,sku,price,currency,category_id,in_stock,stock_qty,status,vat_rate,price_tax_inclusion)
+    VALUES('E2E Item','E2E Item','E2E-1',100,'SAR',$1,true,5,'published',0,'exclusive') RETURNING id`, [cat])).rows[0].id;
   const sid = "guest-e2e-session-0001";
   assert.ok((await call("/api/cart/items", { method: "POST", body: { sessionId: sid, productId: pid, quantity: 1 } })).status < 300);
   const o = await call("/api/orders", { method: "POST", body: { sessionId: sid, customerName: "Guest", customerEmail: "guest@example.invalid", customerPhone: "0500000000", shippingAddress: "Riyadh" } });

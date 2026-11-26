@@ -98,3 +98,45 @@ mtime_ms = 1795687328494
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/c381f482-30a6-4691-ad7a-1794790d6b81/8c6ce2b8-57b0-42dc-85d8-40ff2f515e3c"
 storage_version_token = "1795687347947800"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "twiWwT7wAMvDMmHjjZrWs"
+uri = "file://generated-artifacts/hero-responsive/comparison-ar-1410.jpg"
+type = "image"
+title = "Futuremed HERO — قبل وبعد عند 1410×814"
+description = "المقارنة الفعلية من معاينة التطوير: الفيديو كاملًا في العمود الأيسر والنص يمينًا، والخدمات وعنوان الفئات في الشاشة الأولى."
+logical_id = "332ba22a-bd1c-4595-9977-c7eafeb914c8"
+content_hash = "sha256:9787f06dd767a0bcb3155540096b5964b85bbe743b11f97c7647f9c6f792d141"
+size = 333977
+mtime_ms = 1795689774678
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/332ba22a-bd1c-4595-9977-c7eafeb914c8/5ec36a36-15c3-42dc-b7d1-11be72a368ed"
+storage_version_token = "1795689825398084"
+content_type = "image/jpeg"
+
+[[outputs]]
+id = "lxPPdiTBCiSouCDjjjS6r"
+uri = "file://generated-artifacts/hero-responsive/Futuremed_Hero_Review.html"
+type = "html"
+title = "تقرير تحسين الهيرو ونتائج الاختبارات"
+description = "لقطات عربية وإنجليزية لسطح المكتب والهاتف والآيباد، ونتائج التحقق وحدوده وفروق البيانات الموثقة."
+logical_id = "09346904-fb48-411c-99aa-0411f289c701"
+content_hash = "sha256:17515c7a72bfe99e1a95506473be3032031cc101d0a44260c8a5836a955e8776"
+size = 4286439
+mtime_ms = 1795689775182
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/09346904-fb48-411c-99aa-0411f289c701/46f2dc8a-7df3-46ad-b7d8-01d8c199339a"
+storage_version_token = "1795689826686755"
+content_type = "text/html"
+
+[[outputs]]
+id = "1NawC1aU6JEnxGNzU7kVh"
+uri = "file://generated-artifacts/hero-responsive/Futuremed_Hero_Evidence.zip"
+type = "unspecified"
+title = "لقطات الهيرو وملفات نتائج التحقق"
+description = "16.5 MB — جميع لقطات قبل وبعد، وقياسات المقاسات التسعة، وأدلة التفاعل وسلامة الوسائط. بلا نسخ قاعدة بيانات أو بيانات دخول."
+logical_id = "bf43164e-aa19-4f5f-b62b-7647614b2d50"
+content_hash = "sha256:91a6bd5339161b539537ab1a8584ac47c179252f278581b13f622c7e1df6e659"
+size = 16501902
+mtime_ms = 1795689776114
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/bf43164e-aa19-4f5f-b62b-7647614b2d50/a1df0e90-6de9-4f11-8b54-e16f7013ef0e"
+storage_version_token = "1795689828024360"
+content_type = "application/octet-stream"

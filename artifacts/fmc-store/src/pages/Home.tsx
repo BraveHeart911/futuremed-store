@@ -1,6 +1,7 @@
 import { Link } from "wouter";
+import { useCatalogProducts as useListProducts, useCatalogCategories as useListCategories } from "@/lib/catalog-hooks";
 import { BadgeCheck, FileText, Globe2, ReceiptText, ShieldCheck, Wrench } from "lucide-react";
-import { useListProducts, useListActiveOffers, useListCategories } from "@workspace/api-client-react";
+import { useListActiveOffers } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HeroSection } from "@/components/home/HeroSection";
 import { QuickServices } from "@/components/home/QuickServices";
@@ -46,7 +47,6 @@ export default function Home() {
             {products.isError
               ? L("تعذّر تحميل المنتجات حاليًا.", "Products could not be loaded right now.")
               : L("لا توجد منتجات منشورة حاليًا. الكتالوج قيد التجهيز.", "No products are published yet. The catalogue is being prepared.")}
-            {" "}<Link href="/quote" className="fm-link">{L("اطلب تسعيرة", "Request a quote")}</Link>
           </p>
         </div>
       )}

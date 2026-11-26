@@ -4,21 +4,23 @@ import type { Product } from "@workspace/api-client-react";
 import { Dialog, DialogContent, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { useI18n } from "@/lib/i18n";
 import { useL } from "@/lib/l";
+import { useDraftPreview } from "@/lib/draft-preview";
 
 type Img = { url: string; alt: string };
 
-export function galleryImages(product: Product, name: string): Img[] {
+export function galleryImages(product: Product, name: string, preview = false): Img[] {
   const media = (product.media ?? [])
-    .filter((m) => m.type === "image" && m.publication === "published")
+    .filter((m) => m.type === "image" && (preview || m.publication === "published"))
     .sort((a, b) => Number(b.primary) - Number(a.primary) || a.order - b.order);
   if (media.length) return media.map((m, i) => ({ url: m.url, alt: m.alt || `${name} ${i + 1}` }));
   return product.imageUrl ? [{ url: product.imageUrl, alt: name }] : [];
 }
 
 export function ProductGallery({ product, name }: { product: Product; name: string }) {
+  const preview=useDraftPreview();
   const { dir } = useI18n();
   const L = useL();
-  const images = useMemo(() => galleryImages(product, name), [product, name]);
+  const images = useMemo(() => galleryImages(product, name,preview), [product, name,preview]);
   const [idx, setIdx] = useState(0);
   const [open, setOpen] = useState(false);
   const [zoom, setZoom] = useState(false);

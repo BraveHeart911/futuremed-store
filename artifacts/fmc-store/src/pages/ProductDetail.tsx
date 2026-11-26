@@ -6,7 +6,9 @@ import { ProductGallery, galleryImages } from "@/components/ProductGallery";
 const ModelViewer = lazy(() => import("@/components/ModelViewer").then((m) => ({ default: m.ModelViewer })));
 import { useParams, Link, useLocation } from "wouter";
 import { PackSelector } from "@/components/PackSelector";
-import { useGetProduct, getGetProductQueryKey, useAddToCart, getGetCartQueryKey, useListProducts, getListProductsQueryKey } from "@workspace/api-client-react";
+import { getGetProductQueryKey, useAddToCart, getGetCartQueryKey, getListProductsQueryKey } from "@workspace/api-client-react";
+import { useCatalogProduct as useGetProduct, useCatalogProducts as useListProducts } from "@/lib/catalog-hooks";
+import { useDraftPreview } from "@/lib/draft-preview";
 import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSessionId } from "@/lib/session";
@@ -22,6 +24,7 @@ import { FavoriteButton } from "@/components/store/FavoriteButton";
 import { MaintenancePanel } from "@/components/store/MaintenancePanel";
 
 export default function ProductDetail() {
+  const preview=useDraftPreview();
   const { id } = useParams();
   const productId = parseInt(id || "0");
   const [, setLocation] = useLocation();
@@ -64,14 +67,15 @@ export default function ProductDetail() {
   const needsPack = hasPacks && selectedPack == null;
   const available = hasPacks ? (selectedPack ? selectedPack.available : packs.some((v) => v.available)) : !!product?.inStock;
   // Display only, from server fields. The server re-prices every cart line; the client never calculates tax.
-  const unitPrice = selectedPack?.price ?? product?.price ?? 0;
+  const knownUnitPrice = hasPacks ? selectedPack?.price : product?.price;
+  const unitPrice = knownUnitPrice ?? 0; // Arithmetic only; unknown prices are never displayed or purchasable.
   const unitWithVat = hasPacks ? (selectedPack ? selectedPack.priceWithVat ?? null : null) : product?.priceWithVat ?? null;
   const unitVatRate = hasPacks ? selectedPack?.vatRate ?? null : product?.vatRate ?? null;
   const inclusiveBase = !hasPacks && product?.priceTaxInclusion === "inclusive";
-  const canBuy = !!product && available && !needsPack && !isAdding;
+  const canBuy = !preview && knownUnitPrice != null && !!product && available && !needsPack && !isAdding;
 
   const handleAddToCart = (directPurchase = false) => {
-    if (!product || !canBuy) return;
+    if (preview || !product || !canBuy) return;
     addToCart({ data: { sessionId, productId: product.id, variantId, quantity } }, {
       onSuccess: () => {
         queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
@@ -116,16 +120,16 @@ export default function ProductDetail() {
         </nav>
 
         <div className="grid gap-5 md:grid-cols-[minmax(0,1.15fr)_minmax(0,0.85fr)] md:gap-10 lg:gap-14">
-          <div className={`min-w-0 ${product?.media?.some((m) => m.type === "model" && m.publication === "published") ? "" : "md:sticky md:top-28 md:self-start"}`}>
+          <div className={`min-w-0 ${product?.media?.some((m) => m.type === "model" && (preview || m.publication === "published")) ? "" : "md:sticky md:top-28 md:self-start"}`}>
             {isLoading ? <Skeleton className="aspect-[4/3] w-full rounded-2xl md:aspect-[5/4]" /> : product ? <ProductGallery product={product} name={name} /> : null}
             {product && (() => {
-              const model = (product.media ?? []).find((m) => m.type === "model" && m.publication === "published");
+              const model = (product.media ?? []).find((m) => m.type === "model" && (preview || m.publication === "published"));
               if (!model) return null;
               return (
                 <section className="mt-5" aria-label={L("عرض ثلاثي الأبعاد", "3D view")} data-testid="section-product-3d">
                   <h2 className="mb-2 flex items-center gap-2 text-sm font-semibold"><Box className="h-4 w-4 text-primary" />{L("عرض ثلاثي الأبعاد", "3D view")}</h2>
                   <Suspense fallback={<Skeleton className="aspect-square w-full rounded-2xl" />}>
-                    <ModelViewer src={model.url} alt={model.alt || name} fallback={galleryImages(product, name)[0]?.url ?? null} className="aspect-square w-full border" />
+                    <ModelViewer src={model.url} alt={model.alt || name} fallback={galleryImages(product, name,preview)[0]?.url ?? null} className="aspect-square w-full border" />
                   </Suspense>
                 </section>
               );
@@ -157,16 +161,19 @@ export default function ProductDetail() {
                 </div>
 
                 <div className="overflow-hidden rounded-2xl border bg-white">
-                  {hasPacks && <div className="border-b p-4 sm:p-5"><PackSelector packs={packs} value={variantId} onChange={setVariantId} lang={lang} /></div>}
+                  {hasPacks && <div className="border-b p-4 sm:p-5"><PackSelector packs={packs} value={variantId} onChange={setVariantId} lang={lang} inspectOnly={preview} /></div>}
 
                   {/* Price: server values only. Pre-VAT price, rate and VAT-inclusive total are shown separately. */}
                   <div className="p-4 sm:p-5" data-testid="panel-price">
+                    {preview && <p className="mb-4 rounded-lg bg-amber-50 p-3 text-xs text-amber-950" data-testid="text-preview-commerce">{L("مسودة — الشراء معطّل. المخزون: ", "Draft — purchasing disabled. Stock: ")}{product.stockQty == null ? L("غير معروف", "Unknown") : product.stockQty}{unitVatRate == null && (!hasPacks || selectedPack) ? L(" · الضريبة غير معروفة", " · VAT unknown") : ""}</p>}
                     {needsPack ? (
                       <div>
                         <p className="text-xs text-muted-foreground">{L("يبدأ من", "From")}</p>
-                        <Price amount={product.price} className="font-display text-[1.75rem] font-bold" />
+                        {product.price == null ? <span>{L("السعر غير معروف", "Price unknown")}</span> : <Price amount={product.price} className="font-display text-[1.75rem] font-bold" />}
                         <p className="mt-1 text-xs text-muted-foreground">{L("اختر العبوة لعرض السعر النهائي شامل الضريبة.", "Choose a pack to see the final VAT-inclusive price.")}</p>
                       </div>
+                    ) : knownUnitPrice == null ? (
+                      <p className="text-sm text-muted-foreground" data-testid="text-price-unknown">{L("السعر غير معروف", "Price unknown")}</p>
                     ) : unitWithVat != null ? (
                       <div>
                         <div className="flex flex-wrap items-end justify-between gap-2">
@@ -195,7 +202,7 @@ export default function ProductDetail() {
                         <p className="mt-1.5 text-xs text-muted-foreground" data-testid="text-vat-disclosure">{taxNote(product.priceTaxInclusion, unitVatRate)} · {L("تُحتسب ضريبة القيمة المضافة عند إتمام الطلب.", "VAT is calculated at checkout.")}</p>
                       </div>
                     )}
-                    {!hasPacks && product.compareAtPrice != null && product.compareAtPrice > product.price && (
+                    {!hasPacks && product.compareAtPrice != null && product.price != null && product.compareAtPrice > product.price && (
                       <p className="mt-1 text-sm text-muted-foreground line-through"><Price amount={product.compareAtPrice * quantity} /></p>
                     )}
 
@@ -279,8 +286,9 @@ export default function ProductDetail() {
           <div className="mx-auto flex max-w-6xl items-center gap-3">
             <div className="min-w-0 flex-1">
               {needsPack ? <span className="text-xs text-muted-foreground">{L("اختر العبوة", "Choose a pack")}</span>
+                : knownUnitPrice == null ? <span className="text-xs text-muted-foreground">{L("السعر غير معروف", "Price unknown")}</span>
                 : <Price amount={(unitWithVat ?? unitPrice) * quantity} className="block font-display text-lg font-bold text-primary" />}
-              {!needsPack && <span className="block text-[10px] text-muted-foreground">{unitWithVat != null ? L("شامل الضريبة", "Incl. VAT") : L("الضريبة عند الدفع", "VAT at checkout")}</span>}
+              {!needsPack && knownUnitPrice != null && <span className="block text-[10px] text-muted-foreground">{unitWithVat != null ? L("شامل الضريبة", "Incl. VAT") : preview && unitVatRate == null ? L("الضريبة غير معروفة", "VAT unknown") : L("الضريبة عند الدفع", "VAT at checkout")}</span>}
             </div>
             <button onClick={() => handleAddToCart(false)} disabled={!canBuy} data-testid="button-add-to-cart-mobile"
               className="fm-btn fm-btn-primary h-12 shrink-0 px-5 text-sm">

@@ -21,6 +21,7 @@ const device = () => (window.innerWidth < 768 ? "mobile" : window.innerWidth < 1
 
 /** Sends nothing unless the visitor granted consent. Only whitelisted, non-personal fields are sent. */
 export function track(name: string, extra: { productId?: number; categoryId?: number; searchText?: string } = {}) {
+  if(window.location.pathname.includes("/admin/store-preview"))return;
   if (consentState() !== "granted") return;
   const { visitorId, sessionId } = ids();
   const url = new URL(window.location.href);

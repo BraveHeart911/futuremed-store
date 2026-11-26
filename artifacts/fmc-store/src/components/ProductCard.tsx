@@ -10,13 +10,14 @@ import { getSessionId } from "@/lib/session";
 import { track } from "@/lib/analytics";
 import { useToast } from "@/hooks/use-toast";
 import { FavoriteButton } from "@/components/store/FavoriteButton";
+import { useDraftPreview } from "@/lib/draft-preview";
 
 export function Price({ amount, className = "" }: { amount: number; className?: string }) {
   return <bdi dir="ltr" className={`tabular-nums ${className}`}>{formatSAR(amount)}</bdi>;
 }
 
-export function getPrimaryImageUrl(product: Pick<Product, "media" | "imageUrl">): string | undefined {
-  const images = (product.media ?? []).filter((m) => m.type === "image" && m.publication === "published");
+export function getPrimaryImageUrl(product: Pick<Product, "media" | "imageUrl">, preview = false): string | undefined {
+  const images = (product.media ?? []).filter((m) => m.type === "image" && (preview || m.publication === "published"));
   if (images.length) return (images.find((m) => m.primary) ?? images[0]).url;
   return product.imageUrl || undefined;
 }
@@ -42,14 +43,15 @@ export function useTaxNote() {
 export type CardMode = { kind: "live" } | { kind: "preview"; onOpen: (id: number) => void };
 
 export function ProductCard({ product, mode = { kind: "live" } }: { product: Product; mode?: CardMode }) {
+  const protectedPreview=useDraftPreview();
   const { lang } = useI18n();
   const L = useL();
   const taxNote = useTaxNote();
-  const img = getPrimaryImageUrl(product);
+  const img = getPrimaryImageUrl(product,protectedPreview);
   const name = (lang === "ar" ? product.nameAr : product.nameEn) || product.name;
   const cat = getCategoryDisplay(product.categoryName);
   const { hasPacks, available, canQuickAdd } = purchaseState(product);
-  const preview = mode.kind === "preview";
+  const preview = mode.kind === "preview" || protectedPreview;
   const withVat = product.priceWithVat;
   const packCount = (product.variants ?? []).length;
 
@@ -58,6 +60,7 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
   const sessionId = getSessionId();
   const { mutate, isPending } = useAddToCart();
   const quickAdd = () => {
+    if(preview)return;
     mutate({ data: { sessionId, productId: product.id, quantity: 1 } }, {
       onSuccess: () => {
         track("cart_add", { productId: product.id });
@@ -80,7 +83,7 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
           <div className="grid h-full place-items-center text-muted-foreground/40" role="img" aria-label={L("لا توجد صورة", "No image")}><Package className="h-10 w-10" /></div>
         )}
         {!available && (
-          <span className="absolute bottom-2 start-2 rounded-md bg-white/95 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground shadow-sm ring-1 ring-border">{L("غير متاح حاليًا", "Unavailable")}</span>
+          <span className="absolute bottom-2 start-2 rounded-md bg-white/95 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground shadow-sm ring-1 ring-border">{protectedPreview && product.stockQty == null ? L("المخزون غير معروف", "Stock unknown") : L("غير متاح حاليًا", "Unavailable")}</span>
         )}
       </div>
       <div className="flex flex-1 flex-col border-t border-border/60 px-3 pt-2.5 sm:px-3.5">
@@ -116,7 +119,7 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
 
   return (
     <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-white transition-[box-shadow,border-color] duration-300 hover:border-primary/40 hover:shadow-[var(--shadow-md)]" data-testid={`card-product-${product.id}`}>
-      {preview ? (
+      {mode.kind === "preview" ? (
         <button type="button" onClick={() => mode.onOpen(product.id)} className="flex flex-1 flex-col text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" aria-label={L(`معاينة: ${name}`, `Preview: ${name}`)}>
           {Body}
         </button>
@@ -126,15 +129,15 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
         </Link>
       )}
       <div className="absolute top-1.5 end-1.5 sm:top-2 sm:end-2">
-        <FavoriteButton productId={product.id} name={name} disabled={preview} />
+        <FavoriteButton productId={product.id} name={name} disabled={mode.kind === "preview"} />
       </div>
       <div className="flex items-end justify-between gap-2 px-3 pb-3 pt-2.5 sm:px-3.5">
         <div className="min-w-0">
           {hasPacks && <span className="block text-[10.5px] text-muted-foreground">{L("يبدأ من", "From")}</span>}
-          {product.price > 0 || !hasPacks ? (
+          {product.price != null ? (
             <Price amount={product.price} className="block font-display text-base font-bold text-foreground sm:text-[17px]" />
           ) : (
-            <span className="block text-xs text-muted-foreground">{L("السعر عند اختيار العبوة", "Price on pack")}</span>
+            <span className="block text-xs text-muted-foreground">{hasPacks ? L("السعر عند اختيار العبوة", "Price on pack") : L("السعر غير معروف", "Price unknown")}</span>
           )}
           {!hasPacks && (
             <span className="mt-0.5 block truncate text-[10.5px] leading-tight text-muted-foreground" data-testid={`text-card-vat-${product.id}`}>

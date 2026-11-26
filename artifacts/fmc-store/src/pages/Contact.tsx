@@ -16,7 +16,6 @@ export default function Contact() {
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
   const routes = [
     { href: "/maintenance", icon: Wrench, t: L("طلب صيانة أو دعم فني", "Maintenance or technical support"), d: L("لأجهزة Candela Gentle وLutronic Spectra. يصل الطلب إلى الفريق الفني مباشرة.", "For Candela Gentle and Lutronic Spectra systems. The request goes straight to the technical team."), testId: "link-contact-maintenance" },
-    { href: "/quote", icon: Calculator, t: L("استفسار عن قطعة أو تسعيرة", "Ask about a part or a price"), d: L("اكتب اسم القطعة أو رقمها وطراز الجهاز، وسيعود إليك فريق المبيعات.", "Give the part name or number and the device model; the sales team will come back to you."), testId: "link-contact-quote" },
     { href: "/invoice-request", icon: FileText, t: L("فاتورة لطلب سابق", "Invoice for an existing order"), d: L("اطلب فاتورة مبدئية لطلب أرسلته من هذا المتصفح.", "Request a proforma for an order you sent from this browser."), testId: "link-contact-invoice" },
   ];
   return (

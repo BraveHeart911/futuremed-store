@@ -168,7 +168,8 @@ export interface Product {
   sku: string;
   /** @nullable */
   description?: string | null;
-  price: number;
+  /** @nullable */
+  price: number | null;
   /** @nullable */
   compareAtPrice?: number | null;
   categoryId: number;
@@ -176,7 +177,8 @@ export interface Product {
   /** @nullable */
   imageUrl?: string | null;
   inStock: boolean;
-  stockQty?: number;
+  /** @nullable */
+  stockQty?: number | null;
   featured?: boolean;
   /** @nullable */
   tags?: string | null;
@@ -838,6 +840,42 @@ export interface DashboardStats {
   quoteRequests: number;
 }
 
+export type PreviewListProductsParams = {
+/**
+ * @minimum 1
+ */
+categoryId?: number;
+search?: string;
+featured?: boolean;
+/**
+ * @minimum 1
+ * @maximum 100
+ */
+limit?: number;
+/**
+ * @minimum 0
+ */
+offset?: number;
+brand?: string;
+/**
+ * @minimum 1
+ */
+deviceManufacturerId?: number;
+/**
+ * @minimum 1
+ */
+deviceModelId?: number;
+};
+
+export type PreviewCatalogFilters200 = { [key: string]: unknown };
+
+export type GetCatalogImageSourceParams = {
+/**
+ * @maxLength 2000
+ */
+path: string;
+};
+
 export type AdminGetErpStatus200Ownership = {[key: string]: string};
 
 export type AdminGetErpStatus200 = {
@@ -870,6 +908,15 @@ limit?: number;
  * @minimum 0
  */
 offset?: number;
+brand?: string;
+/**
+ * @minimum 1
+ */
+deviceManufacturerId?: number;
+/**
+ * @minimum 1
+ */
+deviceModelId?: number;
 };
 
 export type GetCartParams = {

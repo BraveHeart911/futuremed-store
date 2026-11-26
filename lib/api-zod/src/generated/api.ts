@@ -8,6 +8,192 @@
 import * as zod from 'zod';
 
 
+/**
+ * @summary Authorized no-store draft catalog, using the normal storefront product shape
+ */
+
+export const previewListProductsQueryLimitMax = 100;
+
+export const previewListProductsQueryOffsetMin = 0;
+
+
+
+
+
+export const PreviewListProductsQueryParams = zod.object({
+  "categoryId": zod.coerce.number().min(1).optional(),
+  "search": zod.coerce.string().optional(),
+  "featured": zod.boolean().optional(),
+  "limit": zod.coerce.number().min(1).max(previewListProductsQueryLimitMax).optional(),
+  "offset": zod.coerce.number().min(previewListProductsQueryOffsetMin).optional(),
+  "brand": zod.coerce.string().optional(),
+  "deviceManufacturerId": zod.coerce.number().min(1).optional(),
+  "deviceModelId": zod.coerce.number().min(1).optional()
+})
+
+export const previewListProductsResponseMediaItemOrderMin = 0;
+
+
+
+export const PreviewListProductsResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "nameAr": zod.string().nullish(),
+  "nameEn": zod.string().nullish(),
+  "sku": zod.string(),
+  "description": zod.string().nullish(),
+  "price": zod.number().nullable(),
+  "compareAtPrice": zod.number().nullish(),
+  "categoryId": zod.number(),
+  "categoryName": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "inStock": zod.boolean(),
+  "stockQty": zod.number().nullish(),
+  "featured": zod.boolean().optional(),
+  "tags": zod.string().nullish(),
+  "createdAt": zod.string().optional(),
+  "media": zod.array(zod.object({
+  "id": zod.number(),
+  "type": zod.enum(['image', '360', 'model']),
+  "url": zod.string(),
+  "order": zod.number().min(previewListProductsResponseMediaItemOrderMin),
+  "primary": zod.boolean(),
+  "alt": zod.string().nullish(),
+  "poster": zod.string().nullish(),
+  "publication": zod.enum(['draft', 'published'])
+})),
+  "variants": zod.array(zod.object({
+  "id": zod.number(),
+  "packLabel": zod.string(),
+  "packQuantity": zod.number().nullish(),
+  "price": zod.number().nullable(),
+  "currency": zod.string().nullable(),
+  "salesUnit": zod.string().nullish(),
+  "available": zod.boolean(),
+  "vatRate": zod.number().nullish(),
+  "priceWithVat": zod.number().nullish()
+})).optional().describe('Purchasable packs. When non-empty a pack must be selected; price is the lowest pack price. Barcodes are never public.'),
+  "vatRate": zod.number().nullish().describe('VAT rate in percent for a non-pack product; null when not set (checkout then requires setup).'),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
+  "priceWithVat": zod.number().nullish().describe('Server-computed price the customer pays per unit including VAT (same rules as checkout). Null when VAT is unknown or treatment unspecified.'),
+  "productManufacturer": zod.string().nullish().describe('Only present when the product identity has no open review.'),
+  "partNumber": zod.string().nullish().describe('Only present when the product identity has no open review.'),
+  "compatibleDevices": zod.array(zod.object({
+  "manufacturerEn": zod.string(),
+  "manufacturerAr": zod.string(),
+  "modelEn": zod.string(),
+  "modelAr": zod.string()
+})).optional().describe('Verified compatibility only (detail endpoint). Unverified rows are never public.')
+})
+export const PreviewListProductsResponse = zod.array(PreviewListProductsResponseItem)
+
+
+export const PreviewGetProductParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const previewGetProductResponseMediaItemOrderMin = 0;
+
+
+
+export const PreviewGetProductResponse = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "nameAr": zod.string().nullish(),
+  "nameEn": zod.string().nullish(),
+  "sku": zod.string(),
+  "description": zod.string().nullish(),
+  "price": zod.number().nullable(),
+  "compareAtPrice": zod.number().nullish(),
+  "categoryId": zod.number(),
+  "categoryName": zod.string(),
+  "imageUrl": zod.string().nullish(),
+  "inStock": zod.boolean(),
+  "stockQty": zod.number().nullish(),
+  "featured": zod.boolean().optional(),
+  "tags": zod.string().nullish(),
+  "createdAt": zod.string().optional(),
+  "media": zod.array(zod.object({
+  "id": zod.number(),
+  "type": zod.enum(['image', '360', 'model']),
+  "url": zod.string(),
+  "order": zod.number().min(previewGetProductResponseMediaItemOrderMin),
+  "primary": zod.boolean(),
+  "alt": zod.string().nullish(),
+  "poster": zod.string().nullish(),
+  "publication": zod.enum(['draft', 'published'])
+})),
+  "variants": zod.array(zod.object({
+  "id": zod.number(),
+  "packLabel": zod.string(),
+  "packQuantity": zod.number().nullish(),
+  "price": zod.number().nullable(),
+  "currency": zod.string().nullable(),
+  "salesUnit": zod.string().nullish(),
+  "available": zod.boolean(),
+  "vatRate": zod.number().nullish(),
+  "priceWithVat": zod.number().nullish()
+})).optional().describe('Purchasable packs. When non-empty a pack must be selected; price is the lowest pack price. Barcodes are never public.'),
+  "vatRate": zod.number().nullish().describe('VAT rate in percent for a non-pack product; null when not set (checkout then requires setup).'),
+  "priceTaxInclusion": zod.enum(['unspecified', 'inclusive', 'exclusive']).optional(),
+  "priceWithVat": zod.number().nullish().describe('Server-computed price the customer pays per unit including VAT (same rules as checkout). Null when VAT is unknown or treatment unspecified.'),
+  "productManufacturer": zod.string().nullish().describe('Only present when the product identity has no open review.'),
+  "partNumber": zod.string().nullish().describe('Only present when the product identity has no open review.'),
+  "compatibleDevices": zod.array(zod.object({
+  "manufacturerEn": zod.string(),
+  "manufacturerAr": zod.string(),
+  "modelEn": zod.string(),
+  "modelAr": zod.string()
+})).optional().describe('Verified compatibility only (detail endpoint). Unverified rows are never public.')
+})
+
+
+export const PreviewListCategoriesResponseItem = zod.object({
+  "id": zod.number(),
+  "name": zod.string(),
+  "slug": zod.string(),
+  "icon": zod.string(),
+  "description": zod.string().nullish(),
+  "productCount": zod.number().optional()
+})
+export const PreviewListCategoriesResponse = zod.array(PreviewListCategoriesResponseItem)
+
+
+export const PreviewCatalogFiltersResponse = zod.record(zod.string(), zod.unknown())
+
+
+export const GetCatalogMediaParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetCatalogMediaResponse = zod.unknown()
+
+
+export const GetCatalogMediaPosterParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetCatalogMediaPosterResponse = zod.unknown()
+
+
+export const GetLegacyCatalogImageParams = zod.object({
+  "id": zod.coerce.number()
+})
+
+export const GetLegacyCatalogImageResponse = zod.unknown()
+
+
+export const getCatalogImageSourceQueryPathMax = 2000;
+
+
+
+export const GetCatalogImageSourceQueryParams = zod.object({
+  "path": zod.coerce.string().max(getCatalogImageSourceQueryPathMax)
+})
+
+export const GetCatalogImageSourceResponse = zod.unknown()
+
+
 export const adminListMaintenanceResponseOneNameMin = 2;
 export const adminListMaintenanceResponseOneNameMax = 120;
 
@@ -184,12 +370,17 @@ export const listProductsQueryOffsetMin = 0;
 
 
 
+
+
 export const ListProductsQueryParams = zod.object({
   "categoryId": zod.coerce.number().min(1).optional(),
   "search": zod.coerce.string().optional(),
   "featured": zod.boolean().optional(),
   "limit": zod.coerce.number().min(1).max(listProductsQueryLimitMax).optional(),
-  "offset": zod.coerce.number().min(listProductsQueryOffsetMin).optional()
+  "offset": zod.coerce.number().min(listProductsQueryOffsetMin).optional(),
+  "brand": zod.coerce.string().optional(),
+  "deviceManufacturerId": zod.coerce.number().min(1).optional(),
+  "deviceModelId": zod.coerce.number().min(1).optional()
 })
 
 export const listProductsResponseMediaItemOrderMin = 0;
@@ -203,13 +394,13 @@ export const ListProductsResponseItem = zod.object({
   "nameEn": zod.string().nullish(),
   "sku": zod.string(),
   "description": zod.string().nullish(),
-  "price": zod.number(),
+  "price": zod.number().nullable(),
   "compareAtPrice": zod.number().nullish(),
   "categoryId": zod.number(),
   "categoryName": zod.string(),
   "imageUrl": zod.string().nullish(),
   "inStock": zod.boolean(),
-  "stockQty": zod.number().optional(),
+  "stockQty": zod.number().nullish(),
   "featured": zod.boolean().optional(),
   "tags": zod.string().nullish(),
   "createdAt": zod.string().optional(),
@@ -267,13 +458,13 @@ export const GetProductResponse = zod.object({
   "nameEn": zod.string().nullish(),
   "sku": zod.string(),
   "description": zod.string().nullish(),
-  "price": zod.number(),
+  "price": zod.number().nullable(),
   "compareAtPrice": zod.number().nullish(),
   "categoryId": zod.number(),
   "categoryName": zod.string(),
   "imageUrl": zod.string().nullish(),
   "inStock": zod.boolean(),
-  "stockQty": zod.number().optional(),
+  "stockQty": zod.number().nullish(),
   "featured": zod.boolean().optional(),
   "tags": zod.string().nullish(),
   "createdAt": zod.string().optional(),

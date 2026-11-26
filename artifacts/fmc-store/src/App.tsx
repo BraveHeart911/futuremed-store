@@ -1,4 +1,4 @@
-import { Switch, Route, Router as WouterRouter } from "wouter";
+import { Switch, Route, Redirect, Router as WouterRouter } from "wouter";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -59,7 +59,6 @@ const admin: [string, () => React.ReactNode][] = [
   ["/admin/promotions", () => <AdminPromotions />],
   ["/admin/referrals", () => <AdminReferrals />],
   ["/admin/analytics", () => <AdminAnalytics />],
-  ["/admin/store-preview", () => <AdminStorePreview />],
 ];
 
 const pub: [string, () => React.ReactNode][] = [
@@ -74,7 +73,7 @@ const pub: [string, () => React.ReactNode][] = [
   ["/cart", () => <Cart />],
   ["/checkout", () => <Checkout />],
   ["/orders/:id", () => <OrderConfirmation />],
-  ["/quote", () => <Quote />],
+  ["/quote", () => <Redirect to="/shop" />],
   ["/maintenance", () => <Maintenance />],
   ["/invoice-request", () => <InvoiceRequest />],
   ["/tasks", () => <PublicTasks />],
@@ -86,6 +85,7 @@ const pub: [string, () => React.ReactNode][] = [
 function Router() {
   return (
     <Switch>
+      <Route path="/admin/store-preview/*?"><AdminGate storefront><AdminStorePreview /></AdminGate></Route>
       {admin.map(([path, el]) => (
         <Route key={path} path={path}><AdminGate>{el()}</AdminGate></Route>
       ))}

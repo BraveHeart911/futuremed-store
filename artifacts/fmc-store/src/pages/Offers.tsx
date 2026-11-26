@@ -51,10 +51,9 @@ export default function Offers() {
           <div className="rounded-3xl border border-dashed p-10 text-center" data-testid="status-offers-empty">
             <Tag className="mx-auto h-8 w-8 text-primary/50 mb-3" />
             <h2 className="font-display text-xl font-semibold">{L("لا توجد عروض فعّالة الآن", "No active offers right now")}</h2>
-            <p className="mt-2 text-sm text-muted-foreground">{L("تصفح الكتالوج الكامل أو اطلب تسعيرة لكميات العيادات.", "Browse the full catalogue or request a quote for clinic quantities.")}</p>
+            <p className="mt-2 text-sm text-muted-foreground">{L("تصفح كتالوج المنتجات والعروض المتاحة.", "Browse the catalogue for available products and offers.")}</p>
             <div className="mt-5 flex justify-center gap-2">
               <Link href="/shop" className="rounded-full bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground">{L("المتجر", "Shop")}</Link>
-              <Link href="/quote" className="rounded-full border px-5 py-2.5 text-sm font-medium">{L("طلب تسعيرة", "Request a quote")}</Link>
             </div>
           </div>
         ) : (

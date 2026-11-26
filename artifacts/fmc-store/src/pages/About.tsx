@@ -50,7 +50,6 @@ export default function About() {
           <div className="grid gap-3 sm:grid-cols-3">
             {[
               { href: "/maintenance", icon: Wrench, t: L("طلب صيانة", "Request service") },
-              { href: "/quote", icon: Calculator, t: L("طلب تسعيرة", "Request a quote") },
               { href: "/contact", icon: Headset, t: L("الدعم الفني والتواصل", "Technical support & contact") },
             ].map((x) => (
               <Link key={x.href} href={x.href} className="group flex items-center gap-3 rounded-2xl border bg-white p-5 font-semibold transition-colors hover:border-primary/50">

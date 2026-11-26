@@ -27,6 +27,98 @@ tags:
     description: Merchandising offers
 
 paths:
+  /admin/store-preview/products:
+    get:
+      operationId: previewListProducts
+      summary: Authorized no-store draft catalog, using the normal storefront product shape
+      tags: [products]
+      parameters:
+        - { $ref: "#/paths/~1products/get/parameters/0" }
+        - { $ref: "#/paths/~1products/get/parameters/1" }
+        - { $ref: "#/paths/~1products/get/parameters/2" }
+        - { $ref: "#/paths/~1products/get/parameters/3" }
+        - { $ref: "#/paths/~1products/get/parameters/4" }
+        - { $ref: "#/paths/~1products/get/parameters/5" }
+        - { $ref: "#/paths/~1products/get/parameters/6" }
+        - { $ref: "#/paths/~1products/get/parameters/7" }
+      responses:
+        "200":
+          description: Draft products; Super Admin session required
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Product" }
+        "401": { description: Not authorized }
+  /admin/store-preview/products/{id}:
+    get:
+      operationId: previewGetProduct
+      tags: [products]
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200":
+          description: Authorized draft detail
+          content:
+            application/json:
+              schema: { $ref: "#/components/schemas/Product" }
+        "401": { description: Not authorized }
+        "404": { description: Not found }
+  /admin/store-preview/categories:
+    get:
+      operationId: previewListCategories
+      tags: [categories]
+      responses:
+        "200":
+          description: Categories with draft counts
+          content:
+            application/json:
+              schema:
+                type: array
+                items: { $ref: "#/components/schemas/Category" }
+        "401": { description: Not authorized }
+  /admin/store-preview/catalog-filters:
+    get:
+      operationId: previewCatalogFilters
+      responses:
+        "200":
+          description: Authorized draft filter options
+          content:
+            application/json:
+              schema: { type: object, additionalProperties: true }
+        "401": { description: Not authorized }
+  /catalog-media/{id}:
+    get:
+      operationId: getCatalogMedia
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: Image or model bytes; draft media requires Super Admin authorization }
+        "404": { description: Not found or unauthorized }
+  /catalog-media/{id}/poster:
+    get:
+      operationId: getCatalogMediaPoster
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: "Model poster bytes, authorized by the same product/media rules" }
+        "404": { description: Not found or unauthorized }
+  /catalog-media/product/{id}:
+    get:
+      operationId: getLegacyCatalogImage
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer } }
+      responses:
+        "200": { description: "Original legacy image bytes, never a replacement image" }
+        "404": { description: Not found or unauthorized }
+  /catalog-image-source:
+    get:
+      operationId: getCatalogImageSource
+      parameters:
+        - { name: path, in: query, required: true, schema: { type: string, maxLength: 2000 } }
+      responses:
+        "200": { description: Resolves only a stored catalog image URL and rechecks product authorization }
+        "404": { description: Not found or unauthorized }
   /admin/maintenance:
     get:
       operationId: adminListMaintenance
@@ -205,6 +297,9 @@ paths:
           schema:
             type: integer
             minimum: 0
+        - { name: brand, in: query, schema: { type: string } }
+        - { name: deviceManufacturerId, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: deviceModelId, in: query, schema: { type: integer, minimum: 1 } }
       responses:
         "200":
           description: List of products
@@ -998,7 +1093,7 @@ components:
         description:
           type: ["string", "null"]
         price:
-          type: number
+          type: ["number", "null"]
         compareAtPrice:
           type: ["number", "null"]
         categoryId:
@@ -1010,7 +1105,7 @@ components:
         inStock:
           type: boolean
         stockQty:
-          type: integer
+          type: ["integer", "null"]
         featured:
           type: boolean
         tags:

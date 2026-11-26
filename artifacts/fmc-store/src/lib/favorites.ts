@@ -1,4 +1,5 @@
-import { useSyncExternalStore } from "react";
+import { useContext, useSyncExternalStore } from "react";
+import { DraftPreviewContext } from "./draft-preview";
 
 /**
  * Guest favorites, stored only on this device (localStorage) as a list of public product ids.
@@ -33,7 +34,9 @@ if (typeof window !== "undefined") {
 const subscribe = (l: () => void) => { listeners.add(l); return () => listeners.delete(l); };
 
 export function useFavorites() {
+  const preview=useContext(DraftPreviewContext);
   const ids = useSyncExternalStore(subscribe, read, () => [] as number[]);
+  if(preview.active)return {ids:preview.favorites,count:preview.favorites.length,has:(id:number)=>preview.favorites.includes(id),toggle:preview.toggleFavorite,remove:preview.removeFavorite,prune:(_keep:number[])=>{}};
   return {
     ids,
     count: ids.length,

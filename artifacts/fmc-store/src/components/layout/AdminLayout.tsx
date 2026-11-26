@@ -118,8 +118,10 @@ export function AdminLayout({ children }: { children: React.ReactNode }) {
               <SidebarContent />
             </SheetContent>
           </Sheet>
-          <div className="w-full flex-1">
-            {/* Header search or title could go here */}
+          <div className="flex w-full flex-1 justify-end">
+            <Link href="/admin/store-preview" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground" data-testid="link-open-draft-storefront">
+              <MonitorSmartphone className="h-4 w-4" />{lang === "ar" ? "معاينة المتجر والمسودات" : "Preview storefront & drafts"}
+            </Link>
           </div>
         </header>
         <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-8 bg-background">

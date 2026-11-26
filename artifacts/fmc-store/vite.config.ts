@@ -29,6 +29,26 @@ if (!basePath) {
 export default defineConfig({
   base: basePath,
   plugins: [
+    {
+      name: "private-product-source-files",
+      configureServer(server) {
+        server.middlewares.use((req,res,next)=>{
+          // Product files are served ONLY by the API's per-record authorization route.
+          let pathname: string;
+          try { pathname=decodeURIComponent(new URL(req.url ?? "/", "http://dev.invalid").pathname); }
+          catch { res.statusCode=404;res.end();return; }
+          if (pathname.includes("/product-images/")) {
+            const raw=new URL(req.url ?? "/", "http://dev.invalid").pathname;
+            const source=raw.slice(raw.indexOf("/product-images/"));
+            res.statusCode=302;res.setHeader("Cache-Control","no-store");
+            res.setHeader("Location",`${basePath}api/catalog-image-source?path=${encodeURIComponent(source)}`);
+            res.end();return;
+          }
+          if (pathname.includes("/admin/store-preview")) { res.setHeader("Cache-Control","private, no-store");res.setHeader("X-Robots-Tag","noindex, nofollow, noarchive"); }
+          next();
+        });
+      },
+    },
     react(),
     tailwindcss(),
     runtimeErrorOverlay(),
@@ -71,6 +91,7 @@ export default defineConfig({
         "**/db-backups/**", "**/integration-staging/**",
         "**/generated-artifacts/**", "**/attached_assets/**",
         "**/.local/**", "**/.agents/**",
+        "**/product-images/**",
       ],
     },
   },

@@ -20,7 +20,8 @@ export interface Product {
   sku: string;
   /** @nullable */
   description?: string | null;
-  price: number;
+  /** @nullable */
+  price: number | null;
   /** @nullable */
   compareAtPrice?: number | null;
   categoryId: number;
@@ -28,7 +29,8 @@ export interface Product {
   /** @nullable */
   imageUrl?: string | null;
   inStock: boolean;
-  stockQty?: number;
+  /** @nullable */
+  stockQty?: number | null;
   featured?: boolean;
   /** @nullable */
   tags?: string | null;

@@ -7,21 +7,19 @@ import { apiBase, useL } from "@/lib/l";
 import { useFavorites } from "@/lib/favorites";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ProductCard } from "@/components/ProductCard";
+import { catalogFetch,useDraftPreview } from "@/lib/draft-preview";
 
 /**
  * Guest favorites. Ids live only on this device; every card is rebuilt from the public catalogue, so an id
  * that is not published is never rendered and is pruned from storage.
  */
 export default function Favorites() {
+  const preview=useDraftPreview();
   const L = useL();
   const fav = useFavorites();
   const { data, isLoading, isError, refetch } = useQuery({
-    queryKey: ["products", "favorites-source"],
-    queryFn: async () => {
-      const r = await fetch(`${apiBase}/api/products`, { headers: { Accept: "application/json" } });
-      if (!r.ok) throw new Error(String(r.status));
-      return (await r.json()) as Product[];
-    },
+    queryKey: ["products", "favorites-source",preview],
+    queryFn: () => catalogFetch<Product[]>("/products",preview),
     enabled: fav.count > 0,
   });
   useEffect(() => { if (data) fav.prune(data.map((p) => p.id)); }, [data]); // eslint-disable-line react-hooks/exhaustive-deps

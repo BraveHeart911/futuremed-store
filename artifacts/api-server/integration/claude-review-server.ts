@@ -26,6 +26,7 @@ await db.query(`INSERT INTO referral_settings(id) VALUES(1);
   INSERT INTO analytics_settings(id) VALUES(1);
   INSERT INTO erp_settings(id,ownership) VALUES(1,'{}');`);
 const slugs = ["laser-safety-eyewear","cryogen-cooling","distance-gauges","handpiece-accessories","laser-optical","water-filtration-di"];
+if (process.env.CLONE_CATALOG !== "1") {
 for (let n=0;n<6;n++) await db.query("INSERT INTO categories(id,name,slug) VALUES($1,$2,$3)", [9+n,`Fixture category ${n+1}`,slugs[n]]);
 for (let n=0;n<15;n++) {
   const id=34+n, gauge=n<5;
@@ -40,6 +41,7 @@ for (let n=0;n<15;n++) {
     VALUES($1,$2,$3,$4,$5,'SAR',15,'exclusive',true,true,$6)`,[id,`Set of ${j?10:5}`,j?10:5,`000FIX${id}${j}`,j?150:100,j]);
 }
 await db.query("SELECT setval(pg_get_serial_sequence('products','id'),48); SELECT setval(pg_get_serial_sequence('categories','id'),14);");
+}
 const api = spawn("node",[path.join(root,"artifacts/api-server/dist/index.mjs")],{
   env:{PATH:process.env.PATH!,HOME:process.env.HOME!,NODE_ENV:"development",PORT:"18932",DATABASE_URL:url,
     ADMIN_PRIMARY_EMAIL:email,ADMIN_PRIMARY_PASSWORD:password,ADMIN_SECONDARY_EMAIL:secondary,ADMIN_SECONDARY_PASSWORD:secondaryPassword,
@@ -47,6 +49,16 @@ const api = spawn("node",[path.join(root,"artifacts/api-server/dist/index.mjs")]
   stdio:["ignore","ignore","inherit"]
 });
 const app=express();
+app.use((req,res,next)=>{
+  // Match Development's protection of original static product paths.
+  if(req.path.includes("/product-images/")){
+    const source=req.path.slice(req.path.indexOf("/product-images/"));
+    res.setHeader("Cache-Control","no-store");
+    res.redirect(302,`/api/catalog-image-source?path=${encodeURIComponent(source)}`);return;
+  }
+  if(req.path.includes("/admin/store-preview")){res.setHeader("Cache-Control","private, no-store");res.setHeader("X-Robots-Tag","noindex, nofollow, noarchive");}
+  next();
+});
 app.use("/api",(req,res)=>{
   const upstream=http.request({hostname:"127.0.0.1",port:18932,path:"/api"+req.url,method:req.method,
     headers:{...req.headers,"x-forwarded-proto":"http"}},r=>{res.writeHead(r.statusCode??502,r.headers);r.pipe(res);});

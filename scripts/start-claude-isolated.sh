@@ -16,11 +16,18 @@ pg_ctl -D "$T/data" -o "-p 55444 -k $T -c listen_addresses=''" -l "$T/pg.log" -w
 createdb -h "$T" -p 55444 -U fixture fixture
 TEST_DB="postgresql://fixture@localhost/fixture?host=$T&port=55444"
 pg_dump --schema-only --no-owner --no-acl "$DATABASE_URL" | psql -v ON_ERROR_STOP=1 -q "$TEST_DB" >/dev/null
+if [ "${CLONE_CATALOG:-0}" = 1 ]; then
+  # Read-only snapshot of catalog/media only. Never copy admins, sessions, customers or orders.
+  pg_dump --data-only --no-owner --no-acl --disable-triggers \
+    -t categories -t device_manufacturers -t device_models -t products \
+    -t product_compatibility -t product_media -t product_variants -t media_files \
+    "$DATABASE_URL" | psql -v ON_ERROR_STOP=1 -q "$TEST_DB" >/dev/null
+fi
 pnpm --filter @workspace/api-server run build
 (cd artifacts/fmc-store && PORT=5099 BASE_PATH=/ pnpm exec vite build --outDir "$T/web" --emptyOutDir)
 # No owner's credentials are passed to the isolated harness or its API.
 env -u ADMIN_PRIMARY_EMAIL -u ADMIN_PRIMARY_PASSWORD -u ADMIN_SECONDARY_EMAIL -u ADMIN_SECONDARY_PASSWORD \
-  DATABASE_URL="$TEST_DB" E2E_WEB_DIR="$T/web" \
+  DATABASE_URL="$TEST_DB" E2E_WEB_DIR="$T/web" CLONE_CATALOG="${CLONE_CATALOG:-0}" \
   pnpm --filter @workspace/api-server exec tsx integration/claude-review-server.ts &
 SRV=$!
 wait "$SRV"

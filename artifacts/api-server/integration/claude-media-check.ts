@@ -2,7 +2,7 @@
 import { chromium } from "playwright-core";
 import assert from "node:assert/strict";
 import { mkdirSync, writeFileSync } from "node:fs";
-const out="/home/runner/workspace/generated-artifacts/claude-integration";
+const out=process.env.HERO_EVIDENCE_DIR ?? "/home/runner/workspace/generated-artifacts/claude-integration";
 mkdirSync(out,{recursive:true});
 const b=await chromium.launch({executablePath:"/repl/tools/bin/chromium",args:["--no-sandbox","--autoplay-policy=no-user-gesture-required"]});
 const result:unknown[]=[];

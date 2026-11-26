@@ -21,15 +21,12 @@ router.get("/admin/catalog-review", async (_req, res) => {
       p.price_tax_inclusion AS "priceTaxInclusion", p.vat_rate::float AS "vatRate", p.sales_unit AS "salesUnit",
       (SELECT count(*)::int FROM product_media m WHERE m.product_id = p.id) AS "mediaCount",
       ARRAY_REMOVE(ARRAY[
-        CASE WHEN p.sku IS NULL THEN 'sku' END,
-        CASE WHEN p.barcode IS NULL AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.active) THEN 'barcode' END,
+        CASE WHEN p.sku IS NULL AND p.barcode IS NULL AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.active AND v.barcode IS NOT NULL) THEN 'identifier' END,
         CASE WHEN p.price IS NULL AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.active) THEN 'price' END,
         CASE WHEN p.currency IS NULL AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.active) THEN 'currency' END,
         CASE WHEN p.stock_qty IS NULL THEN 'stock' END, CASE WHEN p.in_stock IS NULL THEN 'availability' END,
         CASE WHEN p.vat_rate IS NULL AND NOT EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.active) THEN 'vat' END,
-        CASE WHEN EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.active AND v.available_for_sale IS NULL) THEN 'variantAvailability' END,
-        CASE WHEN p.part_number IS NULL THEN 'partNumber' END,
-        CASE WHEN p.product_manufacturer IS NULL THEN 'manufacturer' END, CASE WHEN p.description IS NULL THEN 'description' END
+        CASE WHEN EXISTS (SELECT 1 FROM product_variants v WHERE v.product_id = p.id AND v.active AND v.available_for_sale IS NULL) THEN 'variantAvailability' END
       ], NULL) AS "missingFields"
     FROM products p LEFT JOIN categories c ON c.id = p.category_id ORDER BY p.id`),
     pool.query(`SELECT v.id, v.product_id AS "productId", v.pack_label AS "packLabel", v.pack_quantity AS "packQuantity", v.barcode,

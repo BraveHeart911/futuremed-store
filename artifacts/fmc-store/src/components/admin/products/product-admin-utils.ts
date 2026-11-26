@@ -13,6 +13,9 @@ const MISSING_LABELS: Record<string, { ar: string; en: string }> = {
   nameAr: { ar: "الاسم العربي", en: "Arabic name" },
   nameEn: { ar: "الاسم الإنجليزي", en: "English name" },
   sku: { ar: "رمز SKU", en: "SKU" },
+  identifier: { ar: "SKU أو باركود صالح وفريد للمنتج/العبوات", en: "SKU or valid unique product/pack barcode" },
+  barcode: { ar: "باركود صالح وفريد", en: "Valid unique barcode" },
+  outOfStock: { ar: "غير متاح للبيع حاليًا", en: "Currently unavailable for sale" },
   price: { ar: "السعر", en: "Price" },
   categoryId: { ar: "الفئة", en: "Category" },
   stockQty: { ar: "كمية المخزون", en: "Stock quantity" },
@@ -35,7 +38,7 @@ export function missingLabel(key: string, lang: Lang): string {
   return lang === "ar" ? l.ar : l.en;
 }
 
-export const TOTAL_CHECKS = 9;
+export const TOTAL_CHECKS = 5;
 
 export function completeness(p: AdminProduct): number {
   const missing = new Set(p.missingFields ?? []).size;

@@ -204,7 +204,7 @@ let gaugeId = 0, setOf5 = 0, setOf10 = 0, taxedId = 0;
 const checkout = (sid: string, extra: Record<string, unknown> = {}) => call("/api/orders", { method: "POST", body: { sessionId: sid, customerName: "Test",
   customerEmail: "t@example.com", customerPhone: "0500000000", shippingAddress: "Riyadh", ...extra } });
 
-test("variants: draft pack product cannot publish until a pack is saleable; parent price/barcode stay NULL", async () => {
+test("variants: display publication is explicit and separate from pack saleability; parent price/barcode stay NULL", async () => {
   const s = await login(A1, "10.0.1.1");
   gaugeId = (await DB.query(`INSERT INTO products(name,name_en,name_ar,sku,category_id,in_stock,stock_qty,status,image_url)
     VALUES('IT Gauge','IT Gauge','مقياس','IT-DG',$1,true,40,'draft',$2) RETURNING id`, [categoryId, IMG])).rows[0].id;
@@ -215,10 +215,14 @@ test("variants: draft pack product cannot publish until a pack is saleable; pare
   // Admin preview (draft) exposes packs with exact barcodes; public never sees the draft.
   const admin = (await call("/api/admin/products", { cookie: s.cookie })).json.find((p: any) => p.id === gaugeId);
   assert.deepEqual(admin.variants.map((v: any) => v.barcode), ["00012345", "00067890"]);
-  assert.ok(admin.missingFields.includes("variantSaleable"));
+  assert.ok(admin.purchaseMissingFields.includes("variantSaleable"));
+  assert.equal(admin.readyToPublish, true);
   assert.equal((await call(`/api/products/${gaugeId}`)).status, 404);
-  const blocked = await call(`/api/admin/products/${gaugeId}/publish`, { method: "POST", cookie: s.cookie, csrf: s.csrf });
-  assert.equal(blocked.status, 422); assert.ok(blocked.json.missingFields.includes("variantSaleable"));
+  const display = await call(`/api/admin/products/${gaugeId}/publish`, { method: "POST", cookie: s.cookie, csrf: s.csrf });
+  assert.equal(display.status, 200);
+  assert.equal((await call(`/api/products/${gaugeId}`)).json.purchasable, false);
+  const blocked = await call("/api/cart/items", { method: "POST", body: { sessionId: "sess-pack-unconfirmed", productId: gaugeId, variantId: setOf5, quantity: 1 } });
+  assert.ok(blocked.status >= 400, "unconfirmed pack remains unpurchasable");
   const parentPrice = await call(`/api/admin/products/${gaugeId}`, { method: "PATCH", cookie: s.cookie, csrf: s.csrf, body: { price: 400 } });
   assert.equal(parentPrice.status, 422, "parent price rejected for pack product");
   await DB.query("UPDATE product_variants SET available_for_sale = true WHERE product_id = $1", [gaugeId]);
@@ -265,14 +269,14 @@ test("variants: public detail lists packs without barcodes; cart requires a pack
   await DB.query("UPDATE product_variants SET available_for_sale = true WHERE id = $1", [setOf10]);
 });
 
-test("tax: 15% item with unspecified treatment is blocked from publishing and checkout; exclusive VAT is added", async () => {
+test("tax: unspecified tax allows explicit catalog display but blocks checkout; exclusive VAT is added", async () => {
   const s = await login(A1, "10.0.1.2");
   taxedId = (await DB.query(`INSERT INTO products(name,name_en,name_ar,sku,price,currency,vat_rate,category_id,in_stock,stock_qty,status,image_url)
     VALUES('IT Taxed','IT Taxed','خاضع','IT-TX',900,'SAR',15,$1,true,10,'draft',$2) RETURNING id`, [categoryId, IMG])).rows[0].id;
-  const blocked = await call(`/api/admin/products/${taxedId}/publish`, { method: "POST", cookie: s.cookie, csrf: s.csrf });
-  assert.equal(blocked.status, 422); assert.deepEqual(blocked.json.missingFields, ["taxInclusion"]);
-  // Simulate a legacy published row to prove checkout also refuses it.
-  await DB.query("UPDATE products SET status = 'published' WHERE id = $1", [taxedId]);
+  const display = await call(`/api/admin/products/${taxedId}/publish`, { method: "POST", cookie: s.cookie, csrf: s.csrf });
+  assert.equal(display.status, 200);
+  assert.ok(display.json.purchaseMissingFields.includes("taxInclusion"));
+  assert.equal((await call(`/api/products/${taxedId}`)).json.purchasable, false);
   const sid = "sess-tax-aaaaaaaaa";
   await call("/api/cart/items", { method: "POST", body: { sessionId: sid, productId: taxedId, quantity: 1 } });
   const refused = await checkout(sid);
@@ -740,6 +744,60 @@ test("super admin uploads: images and GLB are draft and admin-only until publish
   await call(`/api/admin/products/${id}/unpublish`, { method: "POST", cookie: s.cookie, csrf: s.csrf });
   await call(`/api/admin/products/${id}`, { method: "DELETE", cookie: s.cookie, csrf: s.csrf });
   assert.equal((await DB.query("SELECT count(*)::int n FROM media_files")).rows[0].n, 0, "no fixture files left");
+});
+
+test("catalog visibility: barcode-only publication is explicit; unknown stock blocks purchases; packaging stays exact", async () => {
+  const s = catalogSession!;
+  const imageUrl = "/product-images/batch-1/05-distance-gauges-20-22-24mm-gentle-pro.png";
+  const create = await call("/api/admin/products", { method: "POST", ...s, body: {
+    nameAr: "منتج باركود معزول", nameEn: "Isolated barcode visibility", categoryId,
+    barcode: "000GALLERY-UNIQUE", sku: null, imageUrl, salesUnit: "حبة", packLabel: "Box of 12", packQuantity: 12,
+  } });
+  assert.equal(create.status, 201, create.text);
+  const id = create.json.id;
+  assert.equal(create.json.status, "draft");
+  assert.equal(create.json.sku, null);
+  assert.equal(create.json.readyToPublish, true);
+  assert.equal(create.json.readyToPurchase, false);
+  assert.ok(create.json.purchaseMissingFields.includes("stockQty"));
+  assert.equal((await call(`/api/products/${id}`)).status, 404);
+  const duplicate = await call("/api/admin/products", { method: "POST", ...s, body: {
+    nameAr: "مكرر معزول", nameEn: "Isolated duplicate", barcode: "000GALLERY-UNIQUE",
+  } });
+  assert.equal(duplicate.status, 409);
+  const published = await call(`/api/admin/products/${id}/publish`, { method: "POST", ...s });
+  assert.equal(published.status, 200, published.text);
+  const detail = (await call(`/api/products/${id}`)).json;
+  assert.equal(detail.sku, null);
+  assert.equal(detail.inStock, null);
+  assert.equal(detail.stockQty, null);
+  assert.equal(detail.purchasable, false);
+  assert.equal(detail.packLabel, "Box of 12");
+  assert.equal(detail.packQuantity, 12);
+  assert.equal(detail.salesUnit, "حبة");
+  assert.equal("barcode" in detail, false, "internal barcode is not leaked");
+  const add = () => call("/api/cart/items", { method: "POST", body: { sessionId: "sess-gallery-isolated", productId: id, quantity: 1 } });
+  assert.ok((await add()).status >= 400);
+  for (const body of [{ stockQty: 3, inStock: null }, { stockQty: null, inStock: true }]) {
+    assert.equal((await call(`/api/admin/products/${id}`, { method: "PATCH", ...s, body })).status, 200);
+    assert.ok((await add()).status >= 400, "neither half-known stock combination permits buying");
+  }
+  const ready = await call(`/api/admin/products/${id}`, { method: "PATCH", ...s, body: {
+    price: 25, currency: "SAR", vatRate: 0, priceTaxInclusion: "exclusive", stockQty: 3, inStock: true,
+  } });
+  assert.equal(ready.status, 200, ready.text);
+  assert.equal(ready.json.readyToPurchase, true);
+  assert.ok([200, 201].includes((await add()).status), "confirmed inventory can use a barcode without an SKU");
+  assert.equal((await DB.query("SELECT sku, barcode, pack_label, pack_quantity FROM products WHERE id=$1", [id])).rows[0].barcode, "000GALLERY-UNIQUE");
+  const v = (await DB.query(`INSERT INTO product_variants(product_id,pack_label,barcode,active)
+    VALUES($1,'Set of 5','000GALLERY-PACK',true) RETURNING id`, [productId])).rows[0].id;
+  const cross = await call("/api/admin/products", { method: "POST", ...s, body: {
+    nameAr: "تكرار عبوة معزول", nameEn: "Isolated pack collision", barcode: "000GALLERY-PACK",
+  } });
+  assert.equal(cross.status, 409, "product identifier cannot reuse a pack barcode");
+  await DB.query("DELETE FROM product_variants WHERE id=$1", [v]);
+  await call(`/api/admin/products/${id}/unpublish`, { method: "POST", ...s });
+  await call(`/api/admin/products/${id}`, { method: "DELETE", ...s });
 });
 
 test("ERP stays dry-run with no live writes", async () => {

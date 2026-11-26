@@ -4,6 +4,10 @@
  */
 import { toHalalas, toSar } from "./commerce-rules";
 
+// Smart Life uses internal text identifiers (leading zeros retained), not necessarily GTIN.
+export const validBarcode = (value: string | null | undefined): boolean =>
+  typeof value === "string" && /^[A-Za-z0-9][A-Za-z0-9._/-]{0,63}$/.test(value);
+
 export type TaxInclusion = "unspecified" | "inclusive" | "exclusive";
 
 export interface ProductCommerce {
@@ -82,7 +86,7 @@ export const lineName = (name: string, packLabel: string | null) => (packLabel ?
  */
 export function priceLine(product: ProductCommerce, variants: VariantCommerce[], variantId: number | null, quantity: number, opts: { deferTaxSetup?: boolean } = {}): LineSnapshot {
   if (product.status !== "published") throw new LineError("unavailable", `Product ${product.id} is unavailable`);
-  if (!product.sku || product.inStock !== true || product.stockQty == null || !Number.isInteger(quantity) || quantity < 1 || quantity > product.stockQty)
+  if (product.inStock !== true || product.stockQty == null || !Number.isInteger(product.stockQty) || !Number.isInteger(quantity) || quantity < 1 || quantity > product.stockQty)
     throw new LineError("unavailable", `Product ${product.id} is unavailable in the requested quantity`);
   const active = variants.filter(v => v.active);
   let source: { price: string | number | null; currency: string | null; vatRate: string | number | null; barcode: string | null; packLabel: string | null; packQuantity: number | null; salesUnit: string | null };
@@ -97,6 +101,8 @@ export function priceLine(product: ProductCommerce, variants: VariantCommerce[],
     source = variant;
   }
   const price = Number(source.price);
+  if (!product.sku?.trim() && !validBarcode(source.barcode))
+    throw new LineError("unavailable", `Product ${product.id} requires an identifier`);
   if (source.price == null || !Number.isFinite(price) || price < 0.01) throw new LineError("invalid_price", `Product ${product.id} has an invalid price`);
   if (source.currency !== "SAR") throw new LineError("invalid_price", `Product ${product.id} has no valid currency`);
   if ((source.vatRate == null || !Number.isFinite(Number(source.vatRate))) && !opts.deferTaxSetup) throw new LineError("tax_setup_required", `Tax setup required for product ${product.id}: VAT rate unknown`);
@@ -107,7 +113,7 @@ export function priceLine(product: ProductCommerce, variants: VariantCommerce[],
     throw new LineError("tax_setup_required", `Tax setup required for product ${product.id}: price tax inclusion is not configured`);
   const priceH = toHalalas(price);
   return {
-    productId: product.id, variantId: variant?.id ?? null, productName: product.name, productSku: product.sku,
+    productId: product.id, variantId: variant?.id ?? null, productName: product.name, productSku: product.sku ?? "",
     quantity, price: toSar(priceH), subtotal: toSar(priceH * quantity),
     barcode: source.barcode, packLabel: source.packLabel, packQuantity: source.packQuantity,
     currency: "SAR", vatRate, salesUnit: source.salesUnit, priceTaxInclusion: treatment,

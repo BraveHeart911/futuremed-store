@@ -10,6 +10,21 @@ import type { ProductMediaInput } from './productMediaInput';
 
 export interface ProductInput {
   /**
+     * @maxLength 100
+     * @nullable
+     */
+  salesUnit?: string | null;
+  /**
+     * @maxLength 200
+     * @nullable
+     */
+  packLabel?: string | null;
+  /**
+     * @minimum 1
+     * @nullable
+     */
+  packQuantity?: number | null;
+  /**
      * @maxLength 64
      * @nullable
      */

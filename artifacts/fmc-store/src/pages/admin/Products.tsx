@@ -62,7 +62,7 @@ export default function AdminProducts() {
     const q = search.toLowerCase();
     return (products ?? []).filter((p) =>
       (filter === "all" ? p.status !== "archived" : p.status === filter) &&
-      [p.name, p.nameAr, p.nameEn, p.sku].some((v) => (v ?? "").toLowerCase().includes(q)));
+      [p.name, p.nameAr, p.nameEn, p.sku, p.barcode, ...(p.variants ?? []).map(v => v.barcode)].some((v) => (v ?? "").toLowerCase().includes(q)));
   }, [products, search, filter]);
 
   const confirmDelete = () => {
@@ -142,7 +142,7 @@ export default function AdminProducts() {
               <TableHead>{ar ? "المنتج" : "Product"}</TableHead>
               <TableHead>{ar ? "الحالة" : "Status"}</TableHead>
               <TableHead>{ar ? "الاكتمال" : "Completeness"}</TableHead>
-              <TableHead>SKU</TableHead>
+              <TableHead>{ar ? "الباركود / المعرّف" : "Barcode / identifier"}</TableHead>
               <TableHead>{t("shop.categories")}</TableHead>
               <TableHead className="text-end">{t("product.price")}</TableHead>
               <TableHead className="text-center">{ar ? "المخزون" : "Stock"}</TableHead>
@@ -206,11 +206,11 @@ export default function AdminProducts() {
                       </p>
                     )}
                   </TableCell>
-                  <TableCell className="font-mono text-xs" dir="ltr">{p.sku || missingText}</TableCell>
+                  <TableCell className="font-mono text-xs" dir="ltr">{p.barcode || p.sku || (p.variants ?? []).filter(v => v.active && v.barcode).map(v => v.barcode).join(" · ") || missingText}</TableCell>
                   <TableCell>{p.categoryId == null ? missingText : ar ? getCategoryDisplay(p.categoryName).nameAr : getCategoryDisplay(p.categoryName).nameEn}</TableCell>
                   <TableCell className="text-end font-medium text-primary">{p.price == null ? missingText : formatSAR(p.price)}</TableCell>
                   <TableCell className="text-center text-xs">
-                    {p.inStock == null ? missingText : p.inStock
+                    {p.inStock == null || p.stockQty == null ? missingText : p.inStock
                       ? <span className="rounded-full px-2 py-0.5 bg-green-100 text-green-800">{ar ? "متوفر" : "Yes"}{p.stockQty != null ? ` (${p.stockQty})` : ""}</span>
                       : <span className="rounded-full px-2 py-0.5 bg-red-100 text-red-800">{ar ? "غير متوفر" : "No"}</span>}
                   </TableCell>

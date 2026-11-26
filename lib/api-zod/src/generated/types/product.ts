@@ -17,7 +17,8 @@ export interface Product {
   nameAr?: string | null;
   /** @nullable */
   nameEn?: string | null;
-  sku: string;
+  /** @nullable */
+  sku: string | null;
   /** @nullable */
   description?: string | null;
   /** @nullable */
@@ -28,7 +29,16 @@ export interface Product {
   categoryName: string;
   /** @nullable */
   imageUrl?: string | null;
-  inStock: boolean;
+  /** @nullable */
+  inStock: boolean | null;
+  /** @nullable */
+  salesUnit?: string | null;
+  /** @nullable */
+  packLabel?: string | null;
+  /** @nullable */
+  packQuantity?: number | null;
+  /** Commercial readiness only; Draft Preview always disables purchasing. */
+  purchasable?: boolean;
   /** @nullable */
   stockQty?: number | null;
   featured?: boolean;

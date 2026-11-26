@@ -1089,7 +1089,7 @@ components:
         nameEn:
           type: ["string", "null"]
         sku:
-          type: string
+          type: ["string", "null"]
         description:
           type: ["string", "null"]
         price:
@@ -1103,7 +1103,11 @@ components:
         imageUrl:
           type: ["string", "null"]
         inStock:
-          type: boolean
+          type: ["boolean", "null"]
+        salesUnit: { type: ["string", "null"] }
+        packLabel: { type: ["string", "null"] }
+        packQuantity: { type: ["integer", "null"] }
+        purchasable: { type: boolean, description: Commercial readiness only; Draft Preview always disables purchasing. }
         stockQty:
           type: ["integer", "null"]
         featured:
@@ -1214,6 +1218,10 @@ components:
           type: array
           items: { type: string }
         readyToPublish: { type: boolean }
+        purchaseMissingFields:
+          type: array
+          items: { type: string }
+        readyToPurchase: { type: boolean }
         priceTaxInclusion: { type: string, enum: [unspecified, inclusive, exclusive] }
         salesUnit: { type: ["string", "null"] }
         packLabel: { type: ["string", "null"] }
@@ -1227,6 +1235,9 @@ components:
       type: object
       required: [nameAr, nameEn]
       properties:
+        salesUnit: { type: ["string", "null"], maxLength: 100 }
+        packLabel: { type: ["string", "null"], maxLength: 200 }
+        packQuantity: { type: ["integer", "null"], minimum: 1 }
         barcode: { type: ["string", "null"], maxLength: 64 }
         currency: { type: ["string", "null"], enum: [SAR, null] }
         cost: { type: ["number", "null"], minimum: 0 }
@@ -1270,6 +1281,9 @@ components:
     ProductUpdate:
       type: object
       properties:
+        salesUnit: { type: ["string", "null"], maxLength: 100 }
+        packLabel: { type: ["string", "null"], maxLength: 200 }
+        packQuantity: { type: ["integer", "null"], minimum: 1 }
         priceTaxInclusion: { type: string, enum: [unspecified, inclusive, exclusive] }
         barcode: { type: ["string", "null"], maxLength: 64 }
         currency: { type: ["string", "null"], enum: [SAR, null] }

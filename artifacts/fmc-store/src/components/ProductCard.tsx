@@ -26,8 +26,9 @@ export function getPrimaryImageUrl(product: Pick<Product, "media" | "imageUrl">,
 export function purchaseState(p: Product) {
   const packs = p.variants ?? [];
   const hasPacks = packs.length > 0;
-  const available = hasPacks ? packs.some((v) => v.available) : !!p.inStock;
-  return { hasPacks, available, canQuickAdd: !hasPacks && available };
+  const stockKnown = p.inStock === true && p.stockQty != null && p.stockQty > 0;
+  const available = stockKnown && (!hasPacks || packs.some((v) => v.available));
+  return { hasPacks, available, canQuickAdd: !hasPacks && available && p.purchasable === true };
 }
 
 /** One-line tax note from server fields only; the client never computes tax. */
@@ -83,7 +84,7 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
           <div className="grid h-full place-items-center text-muted-foreground/40" role="img" aria-label={L("لا توجد صورة", "No image")}><Package className="h-10 w-10" /></div>
         )}
         {!available && (
-          <span className="absolute bottom-2 start-2 rounded-md bg-white/95 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground shadow-sm ring-1 ring-border">{protectedPreview && product.stockQty == null ? L("المخزون غير معروف", "Stock unknown") : L("غير متاح حاليًا", "Unavailable")}</span>
+          <span className="absolute bottom-2 start-2 rounded-md bg-white/95 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground shadow-sm ring-1 ring-border">{product.stockQty == null || product.inStock == null ? L("المخزون أو التوفر غير معروف", "Stock / availability unknown") : L("غير متاح حاليًا", "Unavailable")}</span>
         )}
       </div>
       <div className="flex flex-1 flex-col border-t border-border/60 px-3 pt-2.5 sm:px-3.5">

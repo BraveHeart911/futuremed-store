@@ -140,3 +140,59 @@ mtime_ms = 1795689776114
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/bf43164e-aa19-4f5f-b62b-7647614b2d50/a1df0e90-6de9-4f11-8b54-e16f7013ef0e"
 storage_version_token = "1795689828024360"
 content_type = "application/octet-stream"
+
+[[outputs]]
+id = "FQghl0OGmk_zkHuRzbBbj"
+uri = "file://generated-artifacts/protected-store-preview/Futuremed_Draft_Preview_Acceptance.html"
+type = "html"
+title = "تقرير قبول معاينة Futuremed وسلامة البيانات"
+description = "نتائج الاختبارات، مقارنة البيانات، حدود المعاينة ولقطات المتصفح الفعلية."
+logical_id = "a615b528-ed45-442e-9591-68bef8a46138"
+content_hash = "sha256:4b27985291bc7ead00ec674f9135822552c1cddd1545ebbd075fd6e63ad40aa2"
+size = 1015675
+mtime_ms = 1795692594321
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/a615b528-ed45-442e-9591-68bef8a46138/31d9cf94-2564-4e8e-8fa7-1ac78dd9f488"
+storage_version_token = "1795692622229393"
+content_type = "text/html"
+
+[[outputs]]
+id = "F3V3x9Ll1PL0RWA5B5DvV"
+uri = "file://generated-artifacts/protected-store-preview/Futuremed_Draft_Preview_Evidence.zip"
+type = "unspecified"
+title = "حزمة لقطات الشاشة ونتائج الاختبار"
+description = "لقطات الهاتف وiPad وسطح المكتب، نتائج API والمتصفح وتقارير سلامة الصور؛ بلا كلمات مرور أو نسخ قاعدة البيانات."
+logical_id = "9f483409-7bcf-4749-aeec-94c0c0c955f2"
+content_hash = "sha256:b2536a1202f18f803c59c2ee1c254ef8b240d07b3abed659b9e53fdfb66cc7ed"
+size = 1465928
+mtime_ms = 1795692594446
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/9f483409-7bcf-4749-aeec-94c0c0c955f2/eb320a34-5535-413a-954a-0111c7a80dc0"
+storage_version_token = "1795692623440986"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "vUvbRsHCb8wnsgoXxkvfV"
+uri = "file://generated-artifacts/protected-store-preview/shop-ar-1410x814-desktop.png"
+type = "image"
+title = "المتجر المحمي — 15 منتجًا بصورها الأصلية"
+description = "المتجر الفعلي بالعربية في المعاينة المحمية؛ المنتجات تبقى Draft والشراء معطّل."
+logical_id = "a9ab88bd-7dd4-45a5-8740-a9418044921e"
+content_hash = "sha256:262fdc4c6678055b41d04939bdaf507ab7068c5b705fc2c5edb229dc503df945"
+size = 189387
+mtime_ms = 1795692250366
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/a9ab88bd-7dd4-45a5-8740-a9418044921e/151d118d-7fbf-4bdc-a5d3-d4ea259d9bea"
+storage_version_token = "1795692624210627"
+content_type = "image/png"
+
+[[outputs]]
+id = "vBaR8-icm1KOXvtIJmw-Y"
+uri = "file://generated-artifacts/protected-store-preview/eyewear-3-products-ar-1410x814-desktop.png"
+type = "image"
+title = "فئة النظارات — منتجات NoIR الثلاثة"
+description = "الصور الفعلية للمنتجات الثلاثة دون نشرها للعامة."
+logical_id = "5c876137-0855-4273-a999-d31bd5cac655"
+content_hash = "sha256:e28bdfb9bda693cc8669850cad1ea00241596f86224edcd4c7a62fc8baf4341a"
+size = 176008
+mtime_ms = 1795692261718
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/5c876137-0855-4273-a999-d31bd5cac655/a86c2f8c-7f58-4b5f-9d83-474ed4e52742"
+storage_version_token = "1795692625023496"
+content_type = "image/png"

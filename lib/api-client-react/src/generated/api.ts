@@ -36,6 +36,7 @@ import type {
   DashboardStats,
   DownloadOrderInvoiceParams,
   GetCartParams,
+  GetCatalogImageSourceParams,
   GetOrderParams,
   HealthStatus,
   ListProductsParams,
@@ -50,6 +51,8 @@ import type {
   OrderSessionRef,
   OrderStatusUpdate,
   PaymentAvailability,
+  PreviewCatalogFilters200,
+  PreviewListProductsParams,
   PriceChangeInput,
   PriceHistoryEntry,
   Product,
@@ -87,6 +90,594 @@ const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKe
   }
   return result;
 };
+
+export const getPreviewListProductsUrl = (params?: PreviewListProductsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/admin/store-preview/products?${stringifiedParams}` : `/api/admin/store-preview/products`
+}
+
+/**
+ * @summary Authorized no-store draft catalog, using the normal storefront product shape
+ */
+export const previewListProducts = async (params?: PreviewListProductsParams, options?: RequestInit): Promise<Product[]> => {
+
+  return customFetch<Product[]>(getPreviewListProductsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreviewListProductsQueryKey = (params?: PreviewListProductsParams,) => {
+    return [
+    `/api/admin/store-preview/products`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPreviewListProductsQueryOptions = <TData = Awaited<ReturnType<typeof previewListProducts>>, TError = ErrorType<void>>(params?: PreviewListProductsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof previewListProducts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreviewListProductsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof previewListProducts>>> = ({ signal }) => previewListProducts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof previewListProducts>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type PreviewListProductsQueryResult = NonNullable<Awaited<ReturnType<typeof previewListProducts>>>
+export type PreviewListProductsQueryError = ErrorType<void>
+
+
+/**
+ * @summary Authorized no-store draft catalog, using the normal storefront product shape
+ */
+
+export function usePreviewListProducts<TData = Awaited<ReturnType<typeof previewListProducts>>, TError = ErrorType<void>>(
+ params?: PreviewListProductsParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof previewListProducts>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getPreviewListProductsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPreviewGetProductUrl = (id: number,) => {
+
+
+
+
+  return `/api/admin/store-preview/products/${id}`
+}
+
+export const previewGetProduct = async (id: number, options?: RequestInit): Promise<Product> => {
+
+  return customFetch<Product>(getPreviewGetProductUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreviewGetProductQueryKey = (id: number,) => {
+    return [
+    `/api/admin/store-preview/products/${id}`
+    ] as const;
+    }
+
+
+export const getPreviewGetProductQueryOptions = <TData = Awaited<ReturnType<typeof previewGetProduct>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof previewGetProduct>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreviewGetProductQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof previewGetProduct>>> = ({ signal }) => previewGetProduct(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof previewGetProduct>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type PreviewGetProductQueryResult = NonNullable<Awaited<ReturnType<typeof previewGetProduct>>>
+export type PreviewGetProductQueryError = ErrorType<void>
+
+
+
+export function usePreviewGetProduct<TData = Awaited<ReturnType<typeof previewGetProduct>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof previewGetProduct>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getPreviewGetProductQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPreviewListCategoriesUrl = () => {
+
+
+
+
+  return `/api/admin/store-preview/categories`
+}
+
+export const previewListCategories = async ( options?: RequestInit): Promise<Category[]> => {
+
+  return customFetch<Category[]>(getPreviewListCategoriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreviewListCategoriesQueryKey = () => {
+    return [
+    `/api/admin/store-preview/categories`
+    ] as const;
+    }
+
+
+export const getPreviewListCategoriesQueryOptions = <TData = Awaited<ReturnType<typeof previewListCategories>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof previewListCategories>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreviewListCategoriesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof previewListCategories>>> = ({ signal }) => previewListCategories({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof previewListCategories>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type PreviewListCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof previewListCategories>>>
+export type PreviewListCategoriesQueryError = ErrorType<void>
+
+
+
+export function usePreviewListCategories<TData = Awaited<ReturnType<typeof previewListCategories>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof previewListCategories>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getPreviewListCategoriesQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getPreviewCatalogFiltersUrl = () => {
+
+
+
+
+  return `/api/admin/store-preview/catalog-filters`
+}
+
+export const previewCatalogFilters = async ( options?: RequestInit): Promise<PreviewCatalogFilters200> => {
+
+  return customFetch<PreviewCatalogFilters200>(getPreviewCatalogFiltersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreviewCatalogFiltersQueryKey = () => {
+    return [
+    `/api/admin/store-preview/catalog-filters`
+    ] as const;
+    }
+
+
+export const getPreviewCatalogFiltersQueryOptions = <TData = Awaited<ReturnType<typeof previewCatalogFilters>>, TError = ErrorType<void>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof previewCatalogFilters>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreviewCatalogFiltersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof previewCatalogFilters>>> = ({ signal }) => previewCatalogFilters({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof previewCatalogFilters>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type PreviewCatalogFiltersQueryResult = NonNullable<Awaited<ReturnType<typeof previewCatalogFilters>>>
+export type PreviewCatalogFiltersQueryError = ErrorType<void>
+
+
+
+export function usePreviewCatalogFilters<TData = Awaited<ReturnType<typeof previewCatalogFilters>>, TError = ErrorType<void>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof previewCatalogFilters>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getPreviewCatalogFiltersQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCatalogMediaUrl = (id: number,) => {
+
+
+
+
+  return `/api/catalog-media/${id}`
+}
+
+export const getCatalogMedia = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getGetCatalogMediaUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCatalogMediaQueryKey = (id: number,) => {
+    return [
+    `/api/catalog-media/${id}`
+    ] as const;
+    }
+
+
+export const getGetCatalogMediaQueryOptions = <TData = Awaited<ReturnType<typeof getCatalogMedia>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCatalogMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCatalogMediaQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCatalogMedia>>> = ({ signal }) => getCatalogMedia(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCatalogMedia>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCatalogMediaQueryResult = NonNullable<Awaited<ReturnType<typeof getCatalogMedia>>>
+export type GetCatalogMediaQueryError = ErrorType<void>
+
+
+
+export function useGetCatalogMedia<TData = Awaited<ReturnType<typeof getCatalogMedia>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCatalogMedia>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCatalogMediaQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCatalogMediaPosterUrl = (id: number,) => {
+
+
+
+
+  return `/api/catalog-media/${id}/poster`
+}
+
+export const getCatalogMediaPoster = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getGetCatalogMediaPosterUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCatalogMediaPosterQueryKey = (id: number,) => {
+    return [
+    `/api/catalog-media/${id}/poster`
+    ] as const;
+    }
+
+
+export const getGetCatalogMediaPosterQueryOptions = <TData = Awaited<ReturnType<typeof getCatalogMediaPoster>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCatalogMediaPoster>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCatalogMediaPosterQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCatalogMediaPoster>>> = ({ signal }) => getCatalogMediaPoster(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCatalogMediaPoster>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCatalogMediaPosterQueryResult = NonNullable<Awaited<ReturnType<typeof getCatalogMediaPoster>>>
+export type GetCatalogMediaPosterQueryError = ErrorType<void>
+
+
+
+export function useGetCatalogMediaPoster<TData = Awaited<ReturnType<typeof getCatalogMediaPoster>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCatalogMediaPoster>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCatalogMediaPosterQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetLegacyCatalogImageUrl = (id: number,) => {
+
+
+
+
+  return `/api/catalog-media/product/${id}`
+}
+
+export const getLegacyCatalogImage = async (id: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getGetLegacyCatalogImageUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetLegacyCatalogImageQueryKey = (id: number,) => {
+    return [
+    `/api/catalog-media/product/${id}`
+    ] as const;
+    }
+
+
+export const getGetLegacyCatalogImageQueryOptions = <TData = Awaited<ReturnType<typeof getLegacyCatalogImage>>, TError = ErrorType<void>>(id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLegacyCatalogImage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetLegacyCatalogImageQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getLegacyCatalogImage>>> = ({ signal }) => getLegacyCatalogImage(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getLegacyCatalogImage>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetLegacyCatalogImageQueryResult = NonNullable<Awaited<ReturnType<typeof getLegacyCatalogImage>>>
+export type GetLegacyCatalogImageQueryError = ErrorType<void>
+
+
+
+export function useGetLegacyCatalogImage<TData = Awaited<ReturnType<typeof getLegacyCatalogImage>>, TError = ErrorType<void>>(
+ id: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getLegacyCatalogImage>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetLegacyCatalogImageQueryOptions(id,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetCatalogImageSourceUrl = (params: GetCatalogImageSourceParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/catalog-image-source?${stringifiedParams}` : `/api/catalog-image-source`
+}
+
+export const getCatalogImageSource = async (params: GetCatalogImageSourceParams, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getGetCatalogImageSourceUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCatalogImageSourceQueryKey = (params?: GetCatalogImageSourceParams,) => {
+    return [
+    `/api/catalog-image-source`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetCatalogImageSourceQueryOptions = <TData = Awaited<ReturnType<typeof getCatalogImageSource>>, TError = ErrorType<void>>(params: GetCatalogImageSourceParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCatalogImageSource>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCatalogImageSourceQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCatalogImageSource>>> = ({ signal }) => getCatalogImageSource(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCatalogImageSource>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetCatalogImageSourceQueryResult = NonNullable<Awaited<ReturnType<typeof getCatalogImageSource>>>
+export type GetCatalogImageSourceQueryError = ErrorType<void>
+
+
+
+export function useGetCatalogImageSource<TData = Awaited<ReturnType<typeof getCatalogImageSource>>, TError = ErrorType<void>>(
+ params: GetCatalogImageSourceParams, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getCatalogImageSource>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetCatalogImageSourceQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
 
 export const getAdminListMaintenanceUrl = () => {
 

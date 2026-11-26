@@ -105,11 +105,11 @@ function LoginForm({ onDone }: { onDone: (s: AdminSession) => void }) {
 }
 
 /** Wraps every /admin route. Nothing from AdminLayout or the page renders (or fetches) until the session is authenticated. */
-export function AdminGate({ children }: { children: React.ReactNode }) {
+export function AdminGate({ children, storefront = false }: { children: React.ReactNode; storefront?: boolean }) {
   const L = useL();
   const qc = useQueryClient();
   const [loggingOut, setLoggingOut] = useState(false);
-  const session = useQuery({ queryKey: ADMIN_SESSION_KEY, queryFn: fetchAdminSession, staleTime: 60_000, retry: false });
+  const session = useQuery({ queryKey: ADMIN_SESSION_KEY, queryFn: fetchAdminSession, staleTime: storefront ? 0 : 60_000, refetchInterval: storefront ? 10000 : false, refetchOnWindowFocus: true, retry: false });
 
   useEffect(() => {
     if (session.data?.authenticated) storeCsrf(session.data.csrfToken);
@@ -195,7 +195,7 @@ export function AdminGate({ children }: { children: React.ReactNode }) {
 
   return (
     <AdminAuthContext.Provider value={{ logout, loggingOut }}>
-      <AdminLayout>{children}</AdminLayout>
+      {storefront ? children : <AdminLayout>{children}</AdminLayout>}
     </AdminAuthContext.Provider>
   );
 }

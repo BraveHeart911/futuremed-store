@@ -14,3 +14,7 @@ The owner authorized replacing the development catalog, not keeping obsolete pro
 **Why:** The owner requested a development-only rebuild using supplied product images, with exactly two Super Admins and a separate customer identity boundary. This supersedes the earlier draft-only phase restrictions on authentication.
 
 **How to apply:** Gate any destructive cutover on a verified recoverable development database snapshot, source assets, and fresh dependency checks. Keep the cinematic hero unchanged. Maintenance is available for Candela Gentle models and Lutronic Spectra; Clarity II maintenance is Coming Soon and is distinct from its 780 gm consumable.
+
+Authorized Super Admins may inspect drafts through the existing protected storefront preview without publishing them. Preview purchases/submissions must remain blocked or isolated; public catalog, favorites and anonymous media access must not expose drafts.
+**Why:** the owner explicitly approved protected Development preview instead of publishing drafts merely to make product photographs visible.
+**How to apply:** preserve the normal storefront components and original photographs; enforce authorization on data and original asset delivery, not a query flag or client-side filtering alone.

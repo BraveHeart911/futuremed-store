@@ -17,12 +17,16 @@ import adminCommerceRouter from "./admin-commerce";
 import adminRecordsRouter from "./admin-records";
 import mediaFilesRouter from "./media-files";
 import { requireAdmin } from "../lib/admin-security";
+import storePreviewRouter from "./store-preview";
+import catalogMediaRouter from "./catalog-media";
 
 const router: IRouter = Router();
 router.use("/admin-auth", adminAuthRouter);
 // Gate entire namespaces, including endpoints introduced in future modules.
 router.use("/admin", requireAdmin);
 router.use("/dashboard", requireAdmin);
+router.use("/admin/store-preview", storePreviewRouter);
+router.use(catalogMediaRouter);
 router.use(adminOperationsRouter);
 router.use(maintenanceRouter);
 

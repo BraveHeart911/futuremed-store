@@ -22,4 +22,13 @@ limit?: number;
  * @minimum 0
  */
 offset?: number;
+brand?: string;
+/**
+ * @minimum 1
+ */
+deviceManufacturerId?: number;
+/**
+ * @minimum 1
+ */
+deviceModelId?: number;
 };

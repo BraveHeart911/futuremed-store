@@ -13,7 +13,7 @@ try{
     await ctx.addInitScript(l=>{localStorage.setItem("fmc_lang",l);localStorage.setItem("fmc_analytics_consent","denied");},lang);
     const page=await ctx.newPage();await page.goto(base+"/maintenance");
     assert.ok(await page.getByTestId("button-service-clarity-ii").isDisabled());
-    await page.getByTestId("placeholder-clarity-ii-image").waitFor();
+    await page.getByTestId("image-system-clarity-ii").waitFor();
     await page.getByTestId(`button-service-${service}`).click();
     await page.getByTestId("input-maintenance-name").fill("Isolated Maintenance Fixture");
     await page.getByTestId("input-maintenance-phone").fill("0500000000");

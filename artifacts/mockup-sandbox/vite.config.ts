@@ -67,6 +67,7 @@ export default defineConfig({
         "**/db-backups/**", "**/integration-staging/**",
         "**/generated-artifacts/**", "**/attached_assets/**",
         "**/.local/**", "**/.agents/**",
+        "**/product-images/**",
       ],
     },
   },

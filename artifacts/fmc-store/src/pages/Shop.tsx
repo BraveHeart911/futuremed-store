@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearch, useLocation } from "wouter";
-import { useListCategories, type Product, type Category } from "@workspace/api-client-react";
+import { type Product, type Category } from "@workspace/api-client-react";
+import { useCatalogCategories as useListCategories } from "@/lib/catalog-hooks";
+import { catalogUrl, useDraftPreview } from "@/lib/draft-preview";
 import { useQuery } from "@tanstack/react-query";
 import { apiBase, useL } from "@/lib/l";
 import { track } from "@/lib/analytics";
@@ -21,8 +23,8 @@ type CatalogFilters = {
   deviceManufacturers: NamedOption[];
   deviceModels: (NamedOption & { manufacturerId: number })[];
 };
-async function getJson<T>(path: string): Promise<T> {
-  const res = await fetch(`${apiBase}${path}`, { headers: { Accept: "application/json" } });
+async function getJson<T>(path: string, preview = false): Promise<T> {
+  const res = await fetch(catalogUrl(path,preview), { cache:"no-store", headers: { Accept: "application/json" } });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
   return res.json() as Promise<T>;
 }
@@ -34,7 +36,7 @@ export function sortProducts(list: Product[], sort: SortKey): Product[] {
   if (sort === "recommended") return list;
   const copy = [...list];
   // Products with no purchasable price (e.g. no available pack) sort last for price orders.
-  const p = (x: Product) => (x.price > 0 ? x.price : null);
+  const p = (x: Product) => (x.price != null ? x.price : null);
   if (sort === "price-asc" || sort === "price-desc") {
     const dirn = sort === "price-asc" ? 1 : -1;
     return copy.sort((a, b) => (p(a) == null ? 1 : p(b) == null ? -1 : (p(a)! - p(b)!) * dirn) || a.id - b.id);
@@ -83,6 +85,7 @@ export function ProductGrid({ products, mode }: { products: Product[]; mode?: Ca
 }
 
 export default function Shop() {
+  const preview=useDraftPreview();
   const searchString = useSearch();
   const [, setLocation] = useLocation();
   const params = new URLSearchParams(searchString);
@@ -103,7 +106,7 @@ export default function Shop() {
   const deviceModelId = params.get("deviceModelId") ?? "";
 
   const { data: categories } = useListCategories();
-  const { data: filters } = useQuery({ queryKey: ["catalog-filters"], queryFn: () => getJson<CatalogFilters>("/api/catalog-filters") });
+  const { data: filters } = useQuery({ queryKey: ["catalog-filters",preview], queryFn: () => getJson<CatalogFilters>("/api/catalog-filters",preview) });
   const productQuery = new URLSearchParams();
   if (selectedCategory) productQuery.set("categoryId", String(selectedCategory));
   if (searchParam) productQuery.set("search", searchParam);
@@ -111,8 +114,8 @@ export default function Shop() {
   if (deviceModelId) productQuery.set("deviceModelId", deviceModelId);
   else if (deviceManufacturerId) productQuery.set("deviceManufacturerId", deviceManufacturerId);
   const { data: products, isLoading, error, refetch } = useQuery({
-    queryKey: ["products", productQuery.toString()],
-    queryFn: () => getJson<Product[]>(`/api/products?${productQuery.toString()}`),
+    queryKey: ["products",preview, productQuery.toString()],
+    queryFn: () => getJson<Product[]>(`/api/products?${productQuery.toString()}`,preview),
   });
   const sorted = useMemo(() => sortProducts(products ?? [], sort), [products, sort]);
 
@@ -285,18 +288,16 @@ export default function Shop() {
                 {hasFilters ? (
                   <>
                     <p className="font-semibold">{L("لا توجد منتجات منشورة تطابق اختيارك.", "No published products match your selection.")}</p>
-                    <p className="mt-1 max-w-sm text-sm text-muted-foreground">{L("جرّب كلمة أخرى، أو اطلب تسعيرة للقطعة التي تحتاجها.", "Try another term, or request a quote for the part you need.")}</p>
+                    <p className="mt-1 max-w-sm text-sm text-muted-foreground">{L("جرّب كلمة أخرى أو امسح الفلاتر.", "Try another term or clear the filters.")}</p>
                     <div className="mt-5 flex flex-wrap justify-center gap-2">
                       <button onClick={clearAll} className="fm-btn fm-btn-outline text-sm">{L("مسح الفلاتر", "Clear filters")}</button>
-                      <Link href="/quote" className="fm-btn fm-btn-primary text-sm">{L("طلب تسعيرة", "Request a quote")}</Link>
                     </div>
                   </>
                 ) : (
                   <>
                     <p className="font-semibold">{L("لا توجد منتجات منشورة في المتجر حاليًا.", "No products are published in the store yet.")}</p>
-                    <p className="mt-1 max-w-sm text-sm text-muted-foreground">{L("يمكنك طلب تسعيرة أو التواصل معنا للاستفسار عن القطع.", "You can request a quote or contact us about parts.")}</p>
+                    <p className="mt-1 max-w-sm text-sm text-muted-foreground">{L("الكتالوج قيد التجهيز؛ المنتجات غير منشورة للعامة بعد.", "The catalogue is being prepared; products are not public yet.")}</p>
                     <div className="mt-5 flex flex-wrap justify-center gap-2">
-                      <Link href="/quote" className="fm-btn fm-btn-primary text-sm">{L("طلب تسعيرة", "Request a quote")}</Link>
                       <Link href="/contact" className="fm-btn fm-btn-outline text-sm">{L("تواصل معنا", "Contact us")}</Link>
                     </div>
                   </>

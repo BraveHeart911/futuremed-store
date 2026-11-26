@@ -7,6 +7,7 @@ import {
   UserRound, Gift, Languages, ChevronDown, ShieldCheck, Calculator, ArrowUpRight,
 } from "lucide-react";
 import { useGetCart, getGetCartQueryKey, useListCategories } from "@workspace/api-client-react";
+import { useDraftPreview } from "@/lib/draft-preview";
 import { getSessionId } from "@/lib/session";
 import { useI18n } from "@/lib/i18n";
 import { useL } from "@/lib/l";
@@ -29,7 +30,6 @@ function useMenuLinks() {
       { href: "/categories", label: L("الفئات", "Categories"), icon: LayoutGrid },
       { href: "/favorites", label: L("المفضلة", "Favorites"), icon: Heart },
       { href: "/offers", label: L("العروض", "Offers"), icon: Tag },
-      { href: "/quote", label: L("طلب تسعيرة", "Request a quote"), icon: Calculator },
     ],
     services: [
       { href: "/maintenance", label: L("الصيانة والضمان", "Maintenance & Warranty"), icon: Wrench },
@@ -57,7 +57,8 @@ function CountBadge({ n, testId }: { n: number; testId: string }) {
   );
 }
 
-export function PublicLayout({ children }: { children: React.ReactNode }) {
+export function PublicLayout({ children, previewBanner }: { children: React.ReactNode; previewBanner?: React.ReactNode }) {
+  const preview=useDraftPreview();
   const [location, setLocation] = useLocation();
   const [menuOpen, setMenuOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -71,7 +72,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
   const categories = useListCategories();
   const tiles = storeTiles(categories.data);
 
-  const { data: cart } = useGetCart({ sessionId }, { query: { enabled: !!sessionId, queryKey: getGetCartQueryKey({ sessionId }) } });
+  const { data: cart } = useGetCart({ sessionId }, { query: { enabled: !!sessionId && !preview, queryKey: getGetCartQueryKey({ sessionId }) } });
   const count = cart?.itemCount || 0;
 
   useEffect(() => {
@@ -145,6 +146,7 @@ export function PublicLayout({ children }: { children: React.ReactNode }) {
       </a>
 
       <header className={`sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur-md transition-shadow ${scrolled ? "border-border shadow-[0_6px_24px_-18px_hsl(132_22%_11%/.45)]" : "border-border/60"}`} style={{ paddingTop: "env(safe-area-inset-top)" }}>
+        {previewBanner}
         <div className="fm-container flex h-[60px] items-center gap-1 md:h-[72px] md:gap-3">
           <button onClick={() => setMenuOpen(true)} className={`${iconBtn} lg:hidden`} aria-label={L("القائمة", "Menu")} aria-haspopup="dialog" aria-expanded={menuOpen} data-testid="button-menu">
             <Menu className="h-[22px] w-[22px]" />

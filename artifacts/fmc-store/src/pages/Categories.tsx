@@ -1,4 +1,4 @@
-import { useListCategories } from "@workspace/api-client-react";
+import { useCatalogCategories as useListCategories } from "@/lib/catalog-hooks";
 import { CategoryGrid } from "@/components/home/CategorySection";
 import { PageHeader, ErrorState } from "@/components/PageHeader";
 import { useL } from "@/lib/l";

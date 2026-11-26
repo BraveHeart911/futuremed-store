@@ -65,6 +65,13 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: true,
+      // Keep Vite's defaults and forbid private workspace material through /@fs.
+      deny: [
+        ".env", ".env.*", "*.{crt,pem}", "**/.git/**",
+        "**/db-backups/**", "**/integration-staging/**",
+        "**/generated-artifacts/**", "**/attached_assets/**",
+        "**/.local/**", "**/.agents/**",
+      ],
     },
   },
   preview: {

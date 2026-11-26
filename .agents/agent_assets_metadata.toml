@@ -70,3 +70,31 @@ mtime_ms = 1795561154376
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/1b0eb9ee-94fe-4f07-aab2-8ec08545910b/77615c28-b400-416e-8879-c010d20eabd6"
 storage_version_token = "1795561170737416"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "2W_7_HKBDC--QdbjL4OKI"
+uri = "file://generated-artifacts/claude-integration/Futuremed_Claude_Integration_Review.html"
+type = "html"
+title = "Futuremed — Integration and safety-stop report"
+description = "Before/after screenshots, tests, data integrity, containment findings and remaining acceptance work. Final acceptance is paused."
+logical_id = "11c6f26c-2e0d-410c-8563-a038f3f7fbf5"
+content_hash = "sha256:20bc325f04186fa980b35af60490d961add3b3ef7fd41bf447ba10f42ee51e66"
+size = 1708596
+mtime_ms = 1795687321746
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/11c6f26c-2e0d-410c-8563-a038f3f7fbf5/214625dc-b32f-45d9-a3ad-17146ef25f94"
+storage_version_token = "1795687345385299"
+content_type = "text/html"
+
+[[outputs]]
+id = "iEr7YXPysiy3cdhL43WOO"
+uri = "file://generated-artifacts/claude-integration/Futuremed_Visual_Test_Evidence.zip"
+type = "unspecified"
+title = "Futuremed — Screenshot and test evidence"
+description = "AR/EN screenshots and test results; no private backup or credentials. 78 MB. Shopper checkout test was not completed."
+logical_id = "c381f482-30a6-4691-ad7a-1794790d6b81"
+content_hash = "sha256:d342d4dd5e3e07ddcc0746aa20337ef1d0f11a585faecfbe5db47c06db51126d"
+size = 78251015
+mtime_ms = 1795687328494
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/c381f482-30a6-4691-ad7a-1794790d6b81/8c6ce2b8-57b0-42dc-85d8-40ff2f515e3c"
+storage_version_token = "1795687347947800"
+content_type = "application/octet-stream"

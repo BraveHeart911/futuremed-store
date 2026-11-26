@@ -1,5 +1,6 @@
 import { Link } from "wouter";
 import { Package, ShoppingCart, Layers, Loader2 } from "lucide-react";
+import { getCategoryDisplay } from "@/lib/categories";
 import { useAddToCart, getGetCartQueryKey, type Product } from "@workspace/api-client-react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useI18n } from "@/lib/i18n";
@@ -28,16 +29,29 @@ export function purchaseState(p: Product) {
   return { hasPacks, available, canQuickAdd: !hasPacks && available };
 }
 
+/** One-line tax note from server fields only; the client never computes tax. */
+export function useTaxNote() {
+  const L = useL();
+  return (treatment: string | null | undefined, vatRate: number | null | undefined) => {
+    if (treatment === "inclusive") return vatRate != null ? L(`شامل ضريبة ${vatRate}%`, `Incl. ${vatRate}% VAT`) : L("شامل الضريبة", "Incl. VAT");
+    if (treatment === "exclusive") return vatRate != null ? L(`غير شامل الضريبة · ${vatRate}%`, `Excl. VAT · ${vatRate}%`) : L("غير شامل الضريبة", "Excl. VAT");
+    return L("الضريبة تُحدد عند الطلب", "VAT confirmed at checkout");
+  };
+}
+
 export type CardMode = { kind: "live" } | { kind: "preview"; onOpen: (id: number) => void };
 
 export function ProductCard({ product, mode = { kind: "live" } }: { product: Product; mode?: CardMode }) {
   const { lang } = useI18n();
   const L = useL();
+  const taxNote = useTaxNote();
   const img = getPrimaryImageUrl(product);
   const name = (lang === "ar" ? product.nameAr : product.nameEn) || product.name;
+  const cat = getCategoryDisplay(product.categoryName);
   const { hasPacks, available, canQuickAdd } = purchaseState(product);
   const preview = mode.kind === "preview";
   const withVat = product.priceWithVat;
+  const packCount = (product.variants ?? []).length;
 
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -55,33 +69,44 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
   };
 
   const href = `/products/${product.id}`;
-  const Title = (
-    <h3 className="line-clamp-2 min-h-[2.6em] text-[13px] font-semibold leading-[1.3] sm:text-sm">{name}</h3>
-  );
-  const Media = (
-    <div className="relative aspect-square overflow-hidden rounded-xl bg-[hsl(100_18%_95%)]">
-      {img ? (
-        <img src={img} alt={name} loading="lazy" className="h-full w-full object-contain p-3 mix-blend-multiply transition-transform duration-500 group-hover:scale-[1.04] sm:p-4" />
-      ) : (
-        <div className="grid h-full place-items-center text-muted-foreground/40" role="img" aria-label={L("لا توجد صورة", "No image")}><Package className="h-10 w-10" /></div>
-      )}
-      {!available && (
-        <span className="absolute bottom-2 start-2 rounded-full border bg-white/95 px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{L("غير متاح حاليًا", "Unavailable")}</span>
-      )}
-    </div>
+  const packLabels = (product.variants ?? []).map((v) => (lang === "ar" ? v.packLabel.replace(/^Set of (\d+)$/, "مجموعة من $1") : v.packLabel));
+  const compat = (product.compatibleDevices ?? []).map((d) => (lang === "ar" ? `${d.manufacturerAr} ${d.modelAr}` : `${d.manufacturerEn} ${d.modelEn}`));
+  const Body = (
+    <>
+      <div className="relative aspect-[5/4] overflow-hidden bg-white">
+        {img ? (
+          <img src={img} alt={name} loading="lazy" className="h-full w-full object-contain p-[3%] transition-transform duration-700 ease-out group-hover:scale-[1.05]" />
+        ) : (
+          <div className="grid h-full place-items-center text-muted-foreground/40" role="img" aria-label={L("لا توجد صورة", "No image")}><Package className="h-10 w-10" /></div>
+        )}
+        {!available && (
+          <span className="absolute bottom-2 start-2 rounded-md bg-white/95 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground shadow-sm ring-1 ring-border">{L("غير متاح حاليًا", "Unavailable")}</span>
+        )}
+      </div>
+      <div className="flex flex-1 flex-col border-t border-border/60 px-3 pt-2.5 sm:px-3.5">
+        <p className="truncate text-[11px] font-medium text-primary/85">{lang === "ar" ? cat.nameAr : cat.nameEn}</p>
+        <h3 className="mt-0.5 line-clamp-2 text-[13.5px] font-semibold leading-[1.35] sm:text-[14.5px]">{name}</h3>
+        {hasPacks && packCount > 0 && (
+          <p className="mt-1.5 flex min-w-0 items-center gap-1 text-[11.5px] text-muted-foreground"><Layers className="h-3.5 w-3.5 shrink-0 text-primary" /><span className="truncate">{packLabels.join(lang === "ar" ? "، " : " · ")}</span></p>
+        )}
+        {compat.length > 0 && (
+          <p className="mt-1 truncate text-[11.5px] text-muted-foreground" data-testid={`text-card-compat-${product.id}`}><span className="font-medium text-foreground/80">{L("متوافق مع", "Fits")}</span> <bdi>{compat.slice(0, 2).join("، ")}{compat.length > 2 ? "…" : ""}</bdi></p>
+        )}
+      </div>
+    </>
   );
 
   const action = (() => {
-    const base = "grid h-10 w-10 shrink-0 place-items-center rounded-xl transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed";
+    const base = "grid h-10 w-10 shrink-0 place-items-center rounded-[10px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed";
     if (preview) {
       return <button type="button" disabled className={`${base} bg-muted text-muted-foreground`} aria-label={L("الشراء معطل في المعاينة", "Purchase disabled in preview")} data-testid={`button-card-cart-disabled-${product.id}`}><ShoppingCart className="h-[18px] w-[18px]" /></button>;
     }
     if (hasPacks) {
-      return <Link href={href} className={`${base} bg-secondary text-primary hover:bg-accent`} aria-label={L(`اختر العبوة: ${name}`, `Choose pack: ${name}`)} data-testid={`link-card-choose-${product.id}`}><Layers className="h-[18px] w-[18px]" /></Link>;
+      return <Link href={href} className={`${base} border border-primary/30 text-primary hover:bg-primary hover:text-primary-foreground`} aria-label={L(`اختر العبوة: ${name}`, `Choose pack: ${name}`)} data-testid={`link-card-choose-${product.id}`}><Layers className="h-[18px] w-[18px]" /></Link>;
     }
     return (
       <button type="button" onClick={quickAdd} disabled={!canQuickAdd || isPending}
-        className={`${base} ${canQuickAdd ? "bg-primary text-primary-foreground hover:bg-primary/90" : "bg-muted text-muted-foreground"}`}
+        className={`${base} ${canQuickAdd ? "bg-primary text-primary-foreground hover:bg-[hsl(108_25%_26%)]" : "bg-muted text-muted-foreground"}`}
         aria-label={canQuickAdd ? L(`أضف إلى السلة: ${name}`, `Add to cart: ${name}`) : L("غير متاح للإضافة", "Not available to add")}
         data-testid={`button-card-cart-${product.id}`}>
         {isPending ? <Loader2 className="h-[18px] w-[18px] animate-spin" /> : <ShoppingCart className="h-[18px] w-[18px]" />}
@@ -90,34 +115,35 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
   })();
 
   return (
-    <article className="group relative flex h-full flex-col rounded-2xl border border-border/80 bg-white p-2 shadow-[0_1px_2px_hsl(110_30%_12%/0.05)] transition-shadow hover:shadow-md" data-testid={`card-product-${product.id}`}>
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-white transition-[box-shadow,border-color] duration-300 hover:border-primary/40 hover:shadow-[var(--shadow-md)]" data-testid={`card-product-${product.id}`}>
       {preview ? (
-        <button type="button" onClick={() => mode.onOpen(product.id)} className="flex flex-1 flex-col text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-xl" aria-label={L(`معاينة: ${name}`, `Preview: ${name}`)}>
-          {Media}
-          <div className="px-1.5 pt-2.5">{Title}</div>
+        <button type="button" onClick={() => mode.onOpen(product.id)} className="flex flex-1 flex-col text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" aria-label={L(`معاينة: ${name}`, `Preview: ${name}`)}>
+          {Body}
         </button>
       ) : (
-        <Link href={href} className="flex flex-1 flex-col rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-          {Media}
-          <div className="px-1.5 pt-2.5">{Title}</div>
+        <Link href={href} className="flex flex-1 flex-col focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring">
+          {Body}
         </Link>
       )}
-      <div className="absolute top-3.5 start-3.5">
+      <div className="absolute top-1.5 end-1.5 sm:top-2 sm:end-2">
         <FavoriteButton productId={product.id} name={name} disabled={preview} />
       </div>
-      <div className="mt-2 flex items-end justify-between gap-2 px-1.5 pb-0.5">
+      <div className="flex items-end justify-between gap-2 px-3 pb-3 pt-2.5 sm:px-3.5">
         <div className="min-w-0">
-          {hasPacks && <span className="block text-[10px] text-muted-foreground">{L("يبدأ من", "From")}</span>}
+          {hasPacks && <span className="block text-[10.5px] text-muted-foreground">{L("يبدأ من", "From")}</span>}
           {product.price > 0 || !hasPacks ? (
-            <Price amount={product.price} className="block font-display text-[15px] font-bold text-primary" />
+            <Price amount={product.price} className="block font-display text-base font-bold text-foreground sm:text-[17px]" />
           ) : (
             <span className="block text-xs text-muted-foreground">{L("السعر عند اختيار العبوة", "Price on pack")}</span>
           )}
-          {withVat != null && withVat !== product.price && (
-            <span className="mt-0.5 block text-[10px] leading-tight text-muted-foreground" data-testid={`text-card-vat-${product.id}`}>
-              {L("شامل الضريبة", "Incl. VAT")} <Price amount={withVat} />
+          {!hasPacks && (
+            <span className="mt-0.5 block truncate text-[10.5px] leading-tight text-muted-foreground" data-testid={`text-card-vat-${product.id}`}>
+              {withVat != null && withVat !== product.price
+                ? <>{L("شامل الضريبة", "Incl. VAT")} <Price amount={withVat} /></>
+                : taxNote(product.priceTaxInclusion, product.vatRate)}
             </span>
           )}
+          {hasPacks && <span className="mt-0.5 block truncate text-[10.5px] text-muted-foreground">{taxNote(product.priceTaxInclusion, null)}</span>}
         </div>
         {action}
       </div>

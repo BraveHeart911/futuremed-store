@@ -1,8 +1,8 @@
 import { createElement, useEffect, useRef, useState } from "react";
-import { Box, RotateCcw } from "lucide-react";
+import { Box, RotateCcw, ZoomIn, ZoomOut, Move3d } from "lucide-react";
 import { useL } from "@/lib/l";
 
-type ViewerEl = HTMLElement & { cameraOrbit: string; cameraTarget: string; fieldOfView: string; jumpCameraToGoal: () => void };
+type ViewerEl = HTMLElement & { cameraOrbit: string; cameraTarget: string; fieldOfView: string; jumpCameraToGoal: () => void; zoom?: (steps: number) => void; loaded?: boolean };
 
 /**
  * Self-contained GLB viewer (orbit, zoom, reset). The model-viewer bundle is loaded lazily from our own build (no CDN)
@@ -55,9 +55,16 @@ export function ModelViewer({ src, alt, fallback, className = "" }: { src: strin
         ref, src, alt, "camera-controls": "", "touch-action": "pan-y", "interaction-prompt": "none", "shadow-intensity": "0.6",
         poster: fallback ?? undefined, loading: "lazy", style: { width: "100%", height: "100%", background: "#fff" },
       })}
-      <button type="button" onClick={reset} className="absolute bottom-2 end-2 inline-flex h-9 items-center gap-1.5 rounded-full border bg-white/95 px-3 text-xs font-medium shadow-sm hover:bg-secondary" data-testid="button-model-reset">
-        <RotateCcw className="h-3.5 w-3.5" />{L("إعادة الضبط", "Reset view")}
-      </button>
+      <span className="pointer-events-none absolute top-2 start-2 inline-flex items-center gap-1.5 rounded-full bg-white/90 px-2.5 py-1 text-[11px] text-muted-foreground shadow-sm">
+        <Move3d className="h-3.5 w-3.5 text-primary" />{L("اسحب للتدوير · قرّب بإصبعين أو بالعجلة", "Drag to rotate · pinch or scroll to zoom")}
+      </span>
+      <div className="absolute bottom-2 end-2 flex items-center gap-1.5">
+        <button type="button" onClick={() => ref.current?.zoom?.(1)} aria-label={L("تكبير", "Zoom in")} className="grid h-9 w-9 place-items-center rounded-full border bg-white/95 shadow-sm hover:bg-secondary" data-testid="button-model-zoom-in"><ZoomIn className="h-4 w-4" /></button>
+        <button type="button" onClick={() => ref.current?.zoom?.(-1)} aria-label={L("تصغير", "Zoom out")} className="grid h-9 w-9 place-items-center rounded-full border bg-white/95 shadow-sm hover:bg-secondary" data-testid="button-model-zoom-out"><ZoomOut className="h-4 w-4" /></button>
+        <button type="button" onClick={reset} className="inline-flex h-9 items-center gap-1.5 rounded-full border bg-white/95 px-3 text-xs font-medium shadow-sm hover:bg-secondary" data-testid="button-model-reset">
+          <RotateCcw className="h-3.5 w-3.5" />{L("إعادة الضبط", "Reset view")}
+        </button>
+      </div>
     </div>
   );
 }

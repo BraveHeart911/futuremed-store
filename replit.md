@@ -9,7 +9,7 @@ An official B2B e-commerce platform for Future Med Company (FMC), a Saudi Arabia
 - `pnpm run typecheck` — full typecheck across all packages
 - `pnpm run build` — typecheck + build all packages
 - `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
+- Database schema changes require explicit owner approval; never run automatic schema push/import/seed.
 - Required env: `DATABASE_URL` — Postgres connection string
 - Optional env: `VITE_MOYASAR_PUBLISHABLE_KEY` — Moyasar publishable key for Saudi payments (Mada, Visa, Apple Pay)
 
@@ -37,13 +37,13 @@ An official B2B e-commerce platform for Future Med Company (FMC), a Saudi Arabia
 
 - Cart is session-based using a UUID stored in localStorage (no auth required to shop)
 - Prices stored as SQL `numeric(10,2)`, converted to JS `number` in API responses
-- Moyasar payment SDK loaded dynamically on checkout page to avoid blocking page load
+- Live payment remains disabled; existing payment foundation must not be activated without owner approval
 - Admin area (`/admin/*`) uses a separate layout without public header/footer
 - All prices displayed in SAR format
 
 ## Product
 
-- **Public storefront**: Homepage with hero, 8 product categories, featured products
+- **Public storefront**: Arabic-first refined homepage, approved full-frame 16:9 film, six category tiles, published products only
 - **Shop**: Product catalog with category filter, search, and product detail pages
 - **Cart & Checkout**: Session-based cart, Moyasar payment integration (Mada, Visa, Apple Pay, STC Pay)
 - **Orders**: Order confirmation / printable invoice page
@@ -56,12 +56,14 @@ An official B2B e-commerce platform for Future Med Company (FMC), a Saudi Arabia
 - Brand colors: primary is the dark logo green #45633E (owner, 2026-11-25); deep hero green hsl(120 28% 11%)
 - No emojis in the UI
 - All prices in SAR (Saudi Riyal)
-- RTL-ready layout for future Arabic support
+- Arabic RTL and English LTR are both supported
 - Payment: Moyasar (Saudi gateway — Mada, Visa/MC, Apple Pay, STC Pay)
 
 ## Gotchas
 
-- After schema changes: run `pnpm --filter @workspace/db run push` then restart the API server
+- Controlled refinements: work on a local integration branch with verified rollback and restored backup. No main merge, GitHub push, Production access, product publication or deployment without explicit owner approval.
+- Automatic post-merge database push is disabled. Schema changes must first be tested on disposable PostgreSQL and then approved before any Development write.
+- Write-capable tests (including Admin/browser tests) use disposable databases and synthetic credentials only. The legacy auth runner auto-selects permanent mode when all four ADMIN secrets exist: unset them in the test subprocess.
 - Supplier (Smart Life) data: pack sizes live in `product_variants` (parent price/barcode stay NULL); every source row decision (applied, needs owner confirmation, no match, excluded) is recorded in the Admin-only `catalog_source_mappings` table. Re-runnable import: `scripts/smart-life-variants-development.sql` then `scripts/smart-life-import-development.sql` (Development only). Price VAT inclusion stays `unspecified` until the owner confirms.
 - After OpenAPI spec changes: run `pnpm --filter @workspace/api-spec run codegen` before editing routes or frontend
 - Moyasar requires `VITE_MOYASAR_PUBLISHABLE_KEY` env var — set a real key for live payments
@@ -71,3 +73,4 @@ An official B2B e-commerce platform for Future Med Company (FMC), a Saudi Arabia
 ## Pointers
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
+- Controlled Claude refinement evidence and rollback: `docs/claude-integration-review.md`

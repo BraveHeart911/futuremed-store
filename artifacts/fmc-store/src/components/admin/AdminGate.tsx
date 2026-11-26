@@ -66,6 +66,8 @@ function LoginForm({ onDone }: { onDone: (s: AdminSession) => void }) {
       setError(
         status === 401
           ? L("بيانات الدخول غير صحيحة.", "Incorrect credentials.")
+          : status === 429
+            ? L("محاولات دخول كثيرة. انتظر قليلًا ثم حاول مجددًا.", "Too many sign-in attempts. Wait a little, then try again.")
           : status === 503
             ? L("دخول الإدارة غير مهيأ بعد على الخادم.", "Admin sign-in is not configured on the server yet.")
             : L("تعذر الاتصال بالخادم. حاول مرة أخرى.", "Could not reach the server. Try again."),

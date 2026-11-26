@@ -5,7 +5,9 @@ import { useQuery } from "@tanstack/react-query";
 import { apiBase, useL } from "@/lib/l";
 import { track } from "@/lib/analytics";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Search, SlidersHorizontal, AlertCircle, RefreshCw, X, PackageSearch, ArrowDownUp } from "lucide-react";
+import { Search, SlidersHorizontal, AlertCircle, RefreshCw, X, PackageSearch, ArrowDownUp, ChevronLeft, ChevronRight, LayoutGrid } from "lucide-react";
+import { storeTiles } from "@/components/home/CategorySection";
+import { Ticks } from "@/components/store/kit";
 import { getCategoryDisplay } from "@/lib/categories";
 import { useI18n } from "@/lib/i18n";
 import { ProductCard, type CardMode } from "@/components/ProductCard";
@@ -43,12 +45,12 @@ export function sortProducts(list: Product[], sort: SortKey): Product[] {
 export function SortSelect({ value, onChange, disabled }: { value: SortKey; onChange?: (v: SortKey) => void; disabled?: boolean }) {
   const L = useL();
   return (
-    <label className="relative flex h-11 min-w-0 flex-1 items-center rounded-xl border bg-white sm:flex-none">
+    <label className="relative flex h-11 min-w-0 flex-1 items-center rounded-[10px] border bg-white sm:flex-none">
       <span className="sr-only">{L("الترتيب", "Sort")}</span>
       <ArrowDownUp className="pointer-events-none absolute start-3 h-4 w-4 text-muted-foreground" />
       <select value={value} disabled={disabled} onChange={(e) => onChange?.(e.target.value as SortKey)} data-testid="select-sort"
-        className="h-full w-full min-w-0 cursor-pointer appearance-none rounded-xl bg-transparent pe-3 ps-9 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed sm:w-56">
-        <option value="recommended">{L("الترتيب: المقترح", "Sort: Recommended")}</option>
+        className="h-full w-full min-w-0 cursor-pointer appearance-none rounded-[10px] bg-transparent pe-3 ps-9 text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed sm:w-52">
+        <option value="recommended">{L("المقترح", "Recommended")}</option>
         <option value="price-asc">{L("السعر: من الأقل", "Price: low to high")}</option>
         <option value="price-desc">{L("السعر: من الأعلى", "Price: high to low")}</option>
         <option value="newest">{L("الأحدث", "Newest")}</option>
@@ -60,7 +62,7 @@ export function SortSelect({ value, onChange, disabled }: { value: SortKey; onCh
 export function CategoryChips({ categories, selected, onSelect }: { categories?: Pick<Category, "id" | "name">[]; selected: number | null; onSelect: (id: number | null) => void }) {
   const { lang } = useI18n();
   const L = useL();
-  const chip = (active: boolean) => `shrink-0 rounded-full border px-4 h-10 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "border-primary bg-primary text-primary-foreground" : "bg-white hover:border-primary/40 hover:text-primary"}`;
+  const chip = (active: boolean) => `shrink-0 rounded-full border px-4 h-10 text-[13.5px] font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${active ? "border-[hsl(var(--brand-deep))] bg-[hsl(var(--brand-deep))] text-white" : "border-border bg-white hover:border-primary/50 hover:text-primary"}`;
   return (
     <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 hide-scrollbar sm:mx-0 sm:flex-wrap sm:px-0" role="group" aria-label={L("الفئات", "Categories")}>
       <button type="button" className={chip(selected === null)} aria-pressed={selected === null} onClick={() => onSelect(null)} data-testid="chip-category-all">{L("الكل", "All")}</button>
@@ -74,7 +76,7 @@ export function CategoryChips({ categories, selected, onSelect }: { categories?:
 
 export function ProductGrid({ products, mode }: { products: Product[]; mode?: CardMode }) {
   return (
-    <ul className="grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4" data-testid="grid-products">
+    <ul className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4" data-testid="grid-products">
       {products.map((p) => <li key={p.id} className="min-w-0"><ProductCard product={p} mode={mode} /></li>)}
     </ul>
   );
@@ -86,7 +88,7 @@ export default function Shop() {
   const params = new URLSearchParams(searchString);
   const categoryIdParam = params.get("categoryId");
   const searchParam = params.get("search") ?? "";
-  const { lang } = useI18n();
+  const { lang, dir } = useI18n();
   const L = useL();
 
   const [search, setSearch] = useState(searchParam);
@@ -135,16 +137,10 @@ export default function Shop() {
   };
   const clearAll = () => { setSearch(""); navigate(new URLSearchParams(sort !== "recommended" ? { sort } : {})); };
 
-  const selectCls = "h-11 w-full rounded-xl border bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
+  const selectCls = "h-11 w-full rounded-[10px] border bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
   const filterFields = (
     <div className="space-y-5">
-      <label className="block text-sm">
-        <span className="mb-1.5 block font-semibold">{L("الشركة المصنّعة للمنتج", "Product manufacturer")}</span>
-        <select data-testid="filter-brand" value={brand} onChange={(e) => setParam("brand", e.target.value)} className={selectCls}>
-          <option value="">{L("الكل", "All")}</option>
-          {filters?.productManufacturers.map((b) => <option key={b} value={b}>{b}</option>)}
-        </select>
-      </label>
+      <p className="-mb-2 text-[13px] font-semibold text-primary">{L("حسب جهازك", "By your system")}</p>
       <label className="block text-sm">
         <span className="mb-1.5 block font-semibold">{L("الشركة المصنّعة للجهاز المتوافق", "Compatible device manufacturer")}</span>
         <select data-testid="filter-device-manufacturer" value={deviceManufacturerId} onChange={(e) => setParam("deviceManufacturerId", e.target.value)} className={selectCls} disabled={!filters?.deviceManufacturers.length}>
@@ -164,55 +160,111 @@ export default function Shop() {
           {L("تظهر فلاتر التوافق بعد اعتماد بيانات التوافق.", "Compatibility filters appear once compatibility is verified.")}
         </p>
       )}
+      <div className="border-t pt-4">
+        <label className="block text-sm">
+        <span className="mb-1.5 block font-semibold">{L("الشركة المصنّعة للمنتج", "Product manufacturer")}</span>
+        <select data-testid="filter-brand" value={brand} onChange={(e) => setParam("brand", e.target.value)} className={selectCls}>
+          <option value="">{L("الكل", "All")}</option>
+          {filters?.productManufacturers.map((b) => <option key={b} value={b}>{b}</option>)}
+        </select>
+      </label>
+      </div>
     </div>
   );
 
+  const tiles = storeTiles(categories);
+  const activeCat = categories?.find((c) => c.id === selectedCategory);
+  const activeCatName = activeCat ? (lang === "ar" ? getCategoryDisplay(activeCat.name).nameAr : getCategoryDisplay(activeCat.name).nameEn) : null;
+  const Crumb = dir === "rtl" ? ChevronLeft : ChevronRight;
+
   return (
-    <div className="mx-auto max-w-7xl px-4 py-6 sm:px-6 md:py-10">
-      <header className="mb-5 md:mb-7">
-        <h1 className="font-display text-2xl font-bold md:text-4xl">{L("المتجر", "Shop")}</h1>
-        <p className="mt-1 text-sm text-muted-foreground md:text-base">{L("مستلزمات وقطع غيار أجهزة الليزر الطبية", "Medical laser supplies and spare parts")}</p>
+    <div>
+      <header className="border-b bg-white">
+        <div className="fm-container pb-4 pt-3 md:pb-9 md:pt-8">
+          <nav aria-label={L("مسار التنقل", "Breadcrumb")} className="mb-2 hidden text-[13px] text-muted-foreground md:mb-3 md:block">
+            <ol className="flex flex-wrap items-center gap-1">
+              <li><Link href="/" className="hover:text-primary">{L("الرئيسية", "Home")}</Link></li>
+              <li aria-hidden="true"><Crumb className="h-3.5 w-3.5" /></li>
+              <li><Link href="/shop" className="hover:text-primary">{L("المتجر", "Shop")}</Link></li>
+              {activeCatName && <><li aria-hidden="true"><Crumb className="h-3.5 w-3.5" /></li><li className="text-foreground">{activeCatName}</li></>}
+            </ol>
+          </nav>
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h1 className="font-display text-[1.45rem] font-bold leading-tight md:text-[2.5rem]">{activeCatName ?? L("المتجر", "Shop")}</h1>
+              <p className="mt-1.5 hidden text-sm text-muted-foreground md:block md:text-base">{L("مستهلكات وملحقات وقطع غيار أجهزة الليزر الطبية", "Consumables, accessories and parts for medical laser systems")}</p>
+            </div>
+            {!isLoading && !error && <p className="text-sm text-muted-foreground" aria-live="polite"><span className="fm-num font-semibold text-foreground">{sorted.length}</span> {L("منتج", sorted.length === 1 ? "product" : "products")}</p>}
+          </div>
+        </div>
+        <Ticks />
       </header>
 
-      <div className="lg:grid lg:grid-cols-[260px_1fr] lg:gap-8">
+      <div className="fm-container py-4 md:py-10 lg:grid lg:grid-cols-[264px_minmax(0,1fr)] lg:gap-10">
         <aside className="hidden lg:block" aria-label={L("الفلاتر", "Filters")}>
-          <div className="sticky top-28 rounded-2xl border bg-white p-5">
-            <h2 className="mb-4 flex items-center gap-2 font-semibold"><SlidersHorizontal className="h-4 w-4 text-primary" />{L("تصفية المنتجات", "Filter products")}</h2>
-            {filterFields}
-            {hasFilters && <button onClick={clearAll} className="mt-5 h-11 w-full rounded-xl border text-sm font-medium hover:bg-secondary" data-testid="button-clear-filters">{L("مسح الكل", "Clear all")}</button>}
+          <div className="sticky top-28 space-y-6">
+            <div>
+              <p className="fm-overline mb-3 text-muted-foreground">{L("الفئات", "Categories")}</p>
+              <ul className="space-y-1" data-testid="list-shop-categories">
+                <li>
+                  <button type="button" onClick={() => setParam("categoryId", "")} aria-pressed={selectedCategory === null}
+                    className={`flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-start text-sm font-medium transition-colors ${selectedCategory === null && !searchParam ? "bg-[hsl(var(--brand-deep))] text-white" : "hover:bg-secondary"}`}>
+                    <span className="grid h-9 w-9 place-items-center rounded-lg bg-secondary text-primary"><LayoutGrid className="h-4 w-4" /></span>{L("كل المنتجات", "All products")}
+                  </button>
+                </li>
+                {tiles.map((t) => {
+                  const active = t.id != null ? selectedCategory === t.id : searchParam.toLowerCase() === "window holder";
+                  return (
+                    <li key={t.key}>
+                      <Link href={t.href} aria-current={active ? "page" : undefined}
+                        className={`flex w-full items-center gap-3 rounded-[10px] px-2.5 py-2 text-sm font-medium transition-colors ${active ? "bg-[hsl(var(--brand-deep))] text-white" : "hover:bg-secondary"}`}>
+                        <span className="grid h-9 w-9 shrink-0 place-items-center overflow-hidden rounded-lg bg-white ring-1 ring-border">{t.image && <img src={t.image} alt="" className={`h-full w-full ${t.key === "laser-optical" ? "object-cover" : "object-contain p-0.5"}`} loading="lazy" />}</span>
+                        <span className="min-w-0 flex-1 leading-snug">{lang === "ar" ? t.nameAr : t.nameEn}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+            <div className="rounded-2xl border bg-white p-5">
+              <h2 className="mb-4 flex items-center gap-2 text-sm font-semibold"><SlidersHorizontal className="h-4 w-4 text-primary" />{L("تصفية المنتجات", "Filter products")}</h2>
+              {filterFields}
+              {hasFilters && <button onClick={clearAll} className="mt-5 h-11 w-full rounded-[10px] border text-sm font-medium hover:bg-secondary" data-testid="button-clear-filters">{L("مسح الكل", "Clear all")}</button>}
+            </div>
           </div>
         </aside>
 
         <div className="min-w-0">
-          <form onSubmit={submitSearch} role="search" className="relative">
-            <label className="sr-only" htmlFor="shop-search">{L("ابحث عن منتج أو رقم القطعة", "Search products or part number")}</label>
-            <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <input id="shop-search" type="search" enterKeyHint="search" value={search} onChange={(e) => setSearch(e.target.value)} data-testid="input-shop-search"
-              placeholder={L("ابحث عن منتج أو رقم القطعة…", "Search products or part number…")}
-              className="h-12 w-full rounded-xl border bg-white pe-24 ps-10 text-base outline-none focus:border-primary focus:ring-2 focus:ring-ring/25" />
-            <button type="submit" className="absolute end-1.5 top-1.5 h-9 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground hover:bg-primary/90" data-testid="button-shop-search">{L("بحث", "Search")}</button>
-          </form>
-
-          <div className="mt-3 flex gap-2">
-            <button type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" data-testid="button-open-filters"
-              className="relative inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-xl border bg-white px-4 text-sm font-medium hover:border-primary/40 sm:flex-none lg:hidden">
-              <SlidersHorizontal className="h-4 w-4 text-primary" />{L("تصفية المنتجات", "Filters")}
-              {advancedCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{advancedCount}</span>}
-            </button>
-            <SortSelect value={sort} onChange={(v) => { setSort(v); setParam("sort", v === "recommended" ? "" : v); }} />
+          <div className="flex flex-col gap-2.5 sm:flex-row">
+            <form onSubmit={submitSearch} role="search" className="relative min-w-0 flex-1">
+              <label className="sr-only" htmlFor="shop-search">{L("ابحث عن منتج أو رقم القطعة", "Search products or part number")}</label>
+              <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+              <input id="shop-search" type="search" enterKeyHint="search" value={search} onChange={(e) => setSearch(e.target.value)} data-testid="input-shop-search"
+                placeholder={L("ابحث بالاسم أو رقم القطعة", "Name or part number")}
+                className="fm-input h-11 pe-24 ps-10" />
+              <button type="submit" className="absolute end-1 top-1 h-9 rounded-lg bg-[hsl(var(--brand-deep))] px-4 text-sm font-semibold text-white hover:bg-[hsl(var(--brand-deep-2))]" data-testid="button-shop-search">{L("بحث", "Search")}</button>
+            </form>
+            <div className="flex gap-2">
+              <button type="button" onClick={() => setFiltersOpen(true)} aria-haspopup="dialog" data-testid="button-open-filters"
+                className="relative inline-flex h-11 flex-1 items-center justify-center gap-2 rounded-[10px] border bg-white px-4 text-sm font-medium hover:border-primary/40 sm:flex-none lg:hidden">
+                <SlidersHorizontal className="h-4 w-4 text-primary" />{L("تصفية", "Filters")}
+                {advancedCount > 0 && <span className="grid h-5 min-w-5 place-items-center rounded-full bg-primary px-1 text-[10px] font-bold text-primary-foreground">{advancedCount}</span>}
+              </button>
+              <SortSelect value={sort} onChange={(v) => { setSort(v); setParam("sort", v === "recommended" ? "" : v); }} />
+            </div>
           </div>
 
-          <div className="mt-4"><CategoryChips categories={categories} selected={selectedCategory} onSelect={(id) => setParam("categoryId", id == null ? "" : String(id))} /></div>
+          <div className="mt-4 lg:hidden"><CategoryChips categories={categories} selected={selectedCategory} onSelect={(id) => setParam("categoryId", id == null ? "" : String(id))} /></div>
 
           {(searchParam || hasFilters) && (
-            <div className="mt-3 flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
+            <div className="mt-4 flex flex-wrap items-center gap-2 text-sm" aria-live="polite">
               {searchParam && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1">
+                <span className="inline-flex items-center gap-1 rounded-full border bg-white py-1 pe-1 ps-3">
                   “{searchParam}”
-                  <button onClick={() => setParam("search", "")} className="grid h-6 w-6 place-items-center rounded-full hover:bg-accent" aria-label={L("إزالة البحث", "Remove search")}><X className="h-3.5 w-3.5" /></button>
+                  <button onClick={() => setParam("search", "")} className="grid h-7 w-7 place-items-center rounded-full hover:bg-secondary" aria-label={L("إزالة البحث", "Remove search")}><X className="h-3.5 w-3.5" /></button>
                 </span>
               )}
-              <button onClick={clearAll} className="text-primary underline-offset-4 hover:underline" data-testid="button-clear-all">{L("مسح الكل", "Clear all")}</button>
+              <button onClick={clearAll} className="fm-link text-sm" data-testid="button-clear-all">{L("مسح الكل", "Clear all")}</button>
             </div>
           )}
 
@@ -221,11 +273,11 @@ export default function Shop() {
               <div role="alert" className="flex flex-col items-center gap-3 rounded-2xl border border-destructive/30 bg-destructive/5 p-6 text-center">
                 <AlertCircle className="h-6 w-6 text-destructive" />
                 <p className="text-sm">{L("حدث خطأ في تحميل المنتجات.", "There was a problem loading the products.")}</p>
-                <button onClick={() => refetch()} className="inline-flex h-10 items-center gap-2 rounded-full border bg-white px-4 text-sm font-medium"><RefreshCw className="h-4 w-4" />{L("إعادة المحاولة", "Retry")}</button>
+                <button onClick={() => refetch()} className="fm-btn fm-btn-outline h-10 min-h-0 text-sm"><RefreshCw className="h-4 w-4" />{L("إعادة المحاولة", "Retry")}</button>
               </div>
             ) : isLoading ? (
-              <div className="grid grid-cols-1 gap-3 min-[340px]:grid-cols-2 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
-                {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-[3/4] rounded-2xl" />)}
+              <div className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 xl:grid-cols-4">
+                {Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-[3/4.2] rounded-2xl" />)}
               </div>
             ) : sorted.length === 0 ? (
               <div className="flex flex-col items-center rounded-2xl border border-dashed bg-white px-6 py-14 text-center" data-testid={hasFilters ? "status-no-results" : "status-catalog-empty"}>
@@ -233,24 +285,25 @@ export default function Shop() {
                 {hasFilters ? (
                   <>
                     <p className="font-semibold">{L("لا توجد منتجات منشورة تطابق اختيارك.", "No published products match your selection.")}</p>
-                    <button onClick={clearAll} className="mt-4 h-11 rounded-full border px-5 text-sm font-medium hover:bg-secondary">{L("مسح الفلاتر", "Clear filters")}</button>
+                    <p className="mt-1 max-w-sm text-sm text-muted-foreground">{L("جرّب كلمة أخرى، أو اطلب تسعيرة للقطعة التي تحتاجها.", "Try another term, or request a quote for the part you need.")}</p>
+                    <div className="mt-5 flex flex-wrap justify-center gap-2">
+                      <button onClick={clearAll} className="fm-btn fm-btn-outline text-sm">{L("مسح الفلاتر", "Clear filters")}</button>
+                      <Link href="/quote" className="fm-btn fm-btn-primary text-sm">{L("طلب تسعيرة", "Request a quote")}</Link>
+                    </div>
                   </>
                 ) : (
                   <>
                     <p className="font-semibold">{L("لا توجد منتجات منشورة في المتجر حاليًا.", "No products are published in the store yet.")}</p>
                     <p className="mt-1 max-w-sm text-sm text-muted-foreground">{L("يمكنك طلب تسعيرة أو التواصل معنا للاستفسار عن القطع.", "You can request a quote or contact us about parts.")}</p>
                     <div className="mt-5 flex flex-wrap justify-center gap-2">
-                      <Link href="/quote" className="inline-flex h-11 items-center rounded-full bg-primary px-5 text-sm font-semibold text-primary-foreground">{L("طلب تسعيرة", "Request a quote")}</Link>
-                      <Link href="/contact" className="inline-flex h-11 items-center rounded-full border bg-white px-5 text-sm font-medium">{L("تواصل معنا", "Contact us")}</Link>
+                      <Link href="/quote" className="fm-btn fm-btn-primary text-sm">{L("طلب تسعيرة", "Request a quote")}</Link>
+                      <Link href="/contact" className="fm-btn fm-btn-outline text-sm">{L("تواصل معنا", "Contact us")}</Link>
                     </div>
                   </>
                 )}
               </div>
             ) : (
-              <>
-                <p className="mb-3 text-sm text-muted-foreground" aria-live="polite">{L(`${sorted.length} منتج`, `${sorted.length} ${sorted.length === 1 ? "product" : "products"}`)}</p>
-                <ProductGrid products={sorted} />
-              </>
+              <ProductGrid products={sorted} />
             )}
           </div>
         </div>
@@ -258,6 +311,7 @@ export default function Shop() {
 
       <Sheet open={filtersOpen} onOpenChange={setFiltersOpen}>
         <SheetContent side="bottom" hideClose className="flex max-h-[88dvh] flex-col gap-0 rounded-t-3xl p-0">
+          <span className="mx-auto mt-2 h-1 w-10 rounded-full bg-border" aria-hidden="true" />
           <div className="flex items-center justify-between gap-3 border-b px-4 py-3">
             <SheetTitle className="font-display text-lg">{L("تصفية المنتجات", "Filter products")}</SheetTitle>
             <SheetDescription className="sr-only">{L("اختر الفلاتر ثم اعرض النتائج", "Choose filters then view results")}</SheetDescription>

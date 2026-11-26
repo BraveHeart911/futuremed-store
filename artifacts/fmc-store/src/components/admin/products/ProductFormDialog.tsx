@@ -460,28 +460,34 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
               ) : (
                 <div className="space-y-3">
                   {fields.map((f, index) => (
-                    <div key={f.id} className="flex min-w-0 flex-col sm:flex-row gap-3 p-3 border bg-card rounded-md" data-testid={`row-image-${index}`}>
-                      <div className="h-20 w-20 shrink-0 overflow-hidden rounded border bg-white">
+                    <div key={f.id} className={`flex min-w-0 flex-col gap-3 rounded-xl border bg-card p-3 sm:flex-row ${form.watch(`images.${index}.primary`) ? "border-primary ring-1 ring-primary/40" : ""}`} data-testid={`row-image-${index}`}>
+                      {/* Owner-facing layout: big preview, order number, main-image badge; the file link sits under "Advanced". */}
+                      <div className="relative h-28 w-28 shrink-0 overflow-hidden rounded-lg border bg-white">
                         {form.watch(`images.${index}.url`) ? (
                           <img src={form.watch(`images.${index}.url`)} alt="" className="h-full w-full object-contain" loading="lazy" data-testid={`img-preview-${index}`} />
                         ) : <span className="grid h-full place-items-center text-[10px] text-muted-foreground">{ar ? "لا معاينة" : "No preview"}</span>}
+                        <span className="absolute top-1 start-1 grid h-5 min-w-5 place-items-center rounded bg-black/60 px-1 text-[10px] font-semibold text-white">{index + 1}</span>
+                        {form.watch(`images.${index}.primary`) && <span className="absolute inset-x-0 bottom-0 bg-primary py-0.5 text-center text-[10px] font-semibold text-primary-foreground">{ar ? "الصورة الرئيسية" : "Main image"}</span>}
                       </div>
                       <div className="min-w-0 flex-1 space-y-2">
-                        <FormField control={form.control} name={`images.${index}.url`} render={({ field }) => (
-                          <FormItem>
-                            <FormLabel className="text-xs">URL #{index + 1}</FormLabel>
-                            <FormControl><Input placeholder="https://... | /product-images/rebuild/assets/..." dir="ltr" {...field} data-testid={`input-image-url-${index}`} /></FormControl>
-                            <FormMessage />
-                          </FormItem>
-                        )} />
                         <FormField control={form.control} name={`images.${index}.alt`} render={({ field }) => (
                           <FormItem>
-                            <FormLabel className="text-xs">{ar ? "النص البديل" : "Alt text"}</FormLabel>
+                            <FormLabel className="text-xs">{ar ? "وصف الصورة (للقارئات وللبحث)" : "Image description (screen readers and search)"}</FormLabel>
                             <FormControl><Input value={field.value || ""} onChange={field.onChange} data-testid={`input-image-alt-${index}`} /></FormControl>
                           </FormItem>
                         )} />
+                        <details className="group/adv text-xs" open={!form.watch(`images.${index}.url`)}>
+                          <summary className="cursor-pointer select-none text-muted-foreground hover:text-foreground">{ar ? "رابط الملف (متقدم)" : "File link (advanced)"}</summary>
+                          <FormField control={form.control} name={`images.${index}.url`} render={({ field }) => (
+                            <FormItem className="mt-1.5">
+                              <FormLabel className="sr-only">URL #{index + 1}</FormLabel>
+                              <FormControl><Input placeholder="https://... | /product-images/rebuild/assets/..." dir="ltr" {...field} data-testid={`input-image-url-${index}`} /></FormControl>
+                              <FormMessage />
+                            </FormItem>
+                          )} />
+                        </details>
                       </div>
-                      <div className="flex flex-wrap sm:flex-col gap-2 items-center sm:items-stretch shrink-0">
+                      <div className="flex shrink-0 flex-wrap items-center gap-2 sm:w-44 sm:flex-col sm:items-stretch">
                         <FormField control={form.control} name={`images.${index}.primary`} render={({ field }) => (
                           <FormItem className="flex items-center gap-2 space-y-0">
                             <FormControl>
@@ -490,24 +496,24 @@ export function ProductFormDialog({ open, onOpenChange, product, categories, onS
                                 field.onChange(c);
                               }} data-testid={`switch-image-primary-${index}`} />
                             </FormControl>
-                            <FormLabel className="font-normal text-xs">{ar ? "رئيسية" : "Primary"}</FormLabel>
+                            <FormLabel className="text-xs font-normal">{ar ? "الصورة الرئيسية" : "Main image"}</FormLabel>
                           </FormItem>
                         )} />
                         <FormField control={form.control} name={`images.${index}.publication`} render={({ field }) => (
                           <Select value={field.value} onValueChange={field.onChange}>
-                            <SelectTrigger className="h-8 text-xs" data-testid={`select-image-publication-${index}`}><SelectValue /></SelectTrigger>
+                            <SelectTrigger className="h-9 text-xs" data-testid={`select-image-publication-${index}`}><SelectValue /></SelectTrigger>
                             <SelectContent>
-                              <SelectItem value="published">{ar ? "منشورة" : "Published"}</SelectItem>
-                              <SelectItem value="draft">{ar ? "مسودة" : "Draft"}</SelectItem>
+                              <SelectItem value="published">{ar ? "تظهر للعملاء بعد النشر" : "Shown once published"}</SelectItem>
+                              <SelectItem value="draft">{ar ? "مخفية (مسودة)" : "Hidden (draft)"}</SelectItem>
                             </SelectContent>
                           </Select>
                         )} />
                         <div className="flex gap-1">
-                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={index === 0} onClick={() => move(index, index - 1)}><ArrowUp className="w-4 h-4" /></Button>
-                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={index === fields.length - 1} onClick={() => move(index, index + 1)}><ArrowDown className="w-4 h-4" /></Button>
-                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8" disabled={!product || uploading != null} title={ar ? "استبدال" : "Replace"} aria-label={ar ? "استبدال الصورة" : "Replace image"}
+                          <Button type="button" variant="outline" size="icon" className="h-9 w-9" disabled={index === 0} onClick={() => move(index, index - 1)} title={ar ? "تقديم" : "Move earlier"} aria-label={ar ? "تقديم الصورة" : "Move image earlier"} data-testid={`button-image-up-${index}`}><ArrowUp className="w-4 h-4" /></Button>
+                          <Button type="button" variant="outline" size="icon" className="h-9 w-9" disabled={index === fields.length - 1} onClick={() => move(index, index + 1)} title={ar ? "تأخير" : "Move later"} aria-label={ar ? "تأخير الصورة" : "Move image later"} data-testid={`button-image-down-${index}`}><ArrowDown className="w-4 h-4" /></Button>
+                          <Button type="button" variant="outline" size="icon" className="h-9 w-9" disabled={!product || uploading != null} title={ar ? "استبدال" : "Replace"} aria-label={ar ? "استبدال الصورة" : "Replace image"}
                             onClick={() => { replaceIndex.current = index; replaceInput.current?.click(); }} data-testid={`button-replace-image-${index}`}><RefreshCw className="w-4 h-4" /></Button>
-                          <Button type="button" variant="ghost" size="icon" className="h-8 w-8 text-destructive" onClick={() => remove(index)} data-testid={`button-remove-image-${index}`}><Trash2 className="w-4 h-4" /></Button>
+                          <Button type="button" variant="outline" size="icon" className="h-9 w-9 text-destructive" onClick={() => remove(index)} title={ar ? "حذف" : "Remove"} aria-label={ar ? "حذف الصورة" : "Remove image"} data-testid={`button-remove-image-${index}`}><Trash2 className="w-4 h-4" /></Button>
                         </div>
                       </div>
                     </div>

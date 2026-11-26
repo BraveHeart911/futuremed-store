@@ -19,6 +19,7 @@ import { useI18n } from "@/lib/i18n";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useCheckoutQuote } from "@/lib/quote";
+import { CheckoutSteps } from "@/components/store/kit";
 import { TotalsSummary } from "@/components/TotalsSummary";
 
 export default function Checkout() {
@@ -106,18 +107,21 @@ export default function Checkout() {
   const ArrowIcon = dir === 'rtl' ? ArrowRight : ArrowLeft;
 
   return (
-    <div className="mx-auto max-w-6xl px-4 py-6 sm:px-6 md:py-10">
+    <div className="fm-container max-w-6xl py-6 md:py-10">
       <Link href="/cart" className="inline-flex items-center text-sm text-muted-foreground hover:text-primary mb-5 min-h-11 transition-colors">
         <ArrowIcon className="w-4 h-4 me-2" /> {t('cart.title')}
       </Link>
 
       <div className="grid lg:grid-cols-3 gap-6 lg:gap-10">
         <div className="lg:col-span-2 min-w-0">
-          <h1 className="font-display text-2xl md:text-4xl font-bold mb-6">{t('checkout.title')}</h1>
+          <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+            <h1 className="font-display text-2xl font-bold md:text-4xl">{t('checkout.title')}</h1>
+            <CheckoutSteps current={2} labels={lang === 'ar' ? ['السلة', 'بيانات الطلب', 'التأكيد'] : ['Cart', 'Details', 'Confirmation']} />
+          </div>
 
-          <Alert variant="default" className="mb-6 rounded-2xl border-amber-500/50 bg-amber-500/10 text-amber-800 dark:text-amber-300">
-            <AlertTriangle className="h-5 w-5 !text-amber-600 dark:!text-amber-400" />
-            <AlertTitle className="text-lg font-semibold">{lang === 'ar' ? 'تنبيه الدفع' : 'Payment Notice'}</AlertTitle>
+          <Alert variant="default" className="mb-6 rounded-2xl border-[hsl(38_72%_46%/.35)] bg-[hsl(40_80%_96%)] text-[hsl(32_70%_24%)]">
+            <AlertTriangle className="h-5 w-5 !text-[hsl(38_72%_40%)]" />
+            <AlertTitle className="font-semibold">{lang === 'ar' ? 'تنبيه الدفع' : 'Payment Notice'}</AlertTitle>
             <AlertDescription className="mt-2 text-sm leading-relaxed">
               {t('checkout.payment_notice')}
             </AlertDescription>
@@ -125,7 +129,7 @@ export default function Checkout() {
 
           <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-              <div className="bg-white border rounded-2xl p-4 sm:p-6">
+              <div className="rounded-2xl border bg-white p-4 sm:p-6">
                 <h2 className="font-display text-lg font-semibold mb-5">{t('checkout.details')}</h2>
                 <div className="grid sm:grid-cols-2 gap-6">
                   <FormField
@@ -200,7 +204,7 @@ export default function Checkout() {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3">
+              <div className="flex flex-col gap-3 rounded-2xl border bg-white p-4 sm:p-6">
                 <label className="block text-sm font-medium">
                   {lang === "ar" ? "رمز القسيمة (اختياري)" : "Coupon code (optional)"}
                   <span className="mt-1 flex gap-2">
@@ -212,7 +216,7 @@ export default function Checkout() {
                   </span>
                 </label>
                 {couponInvalid && <p role="alert" className="text-sm text-destructive" data-testid="text-coupon-error">{lang === "ar" ? "القسيمة غير متاحة لهذا الطلب." : "This coupon is not available for this order."}</p>}
-                <Button type="submit" size="lg" className="w-full h-14 rounded-xl text-lg" disabled={isCreatingOrder || !quote.data || quote.data.taxSetupRequired} data-testid="button-submit-order">
+                <Button type="submit" size="lg" className="h-13 mt-2 w-full rounded-[10px] text-base font-semibold" disabled={isCreatingOrder || !quote.data || quote.data.taxSetupRequired} data-testid="button-submit-order">
                   {isCreatingOrder ? t('common.loading') : t('checkout.submit')}
                 </Button>
                 <p className="text-center text-xs text-muted-foreground">{t('checkout.pending_disclaimer')}</p>
@@ -230,7 +234,7 @@ export default function Checkout() {
                 {cart.items.map((item) => (
                   <div key={item.id} className="flex justify-between gap-4 text-sm">
                     <div className="flex gap-3">
-                      <div className="w-12 h-12 bg-[hsl(100_18%_95%)] rounded-lg flex items-center justify-center shrink-0 p-1">
+                      <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg border bg-white p-1">
                         {item.productImageUrl ? (
                           <img src={item.productImageUrl} alt={item.productName} className="w-full h-full object-contain" />
                         ) : (
@@ -239,7 +243,7 @@ export default function Checkout() {
                       </div>
                       <div>
                         <div className="font-medium line-clamp-2 leading-tight">{item.productName}</div>
-                        <div className="text-muted-foreground text-xs mt-1">x {item.quantity}</div>
+                        <div className="fm-num mt-1 text-xs text-muted-foreground" dir="ltr" style={{ textAlign: "start" }}>× {item.quantity}</div>
                       </div>
                     </div>
                     <div className="font-bold whitespace-nowrap mt-auto">{formatSAR(item.subtotal)}</div>

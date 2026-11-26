@@ -5,5 +5,8 @@
 .local
 /db-backups/
 /generated-artifacts/
+/integration-staging/
+/attached_assets/Futuremed_Claude_Integration_Core_*.zip
+/attached_assets/Futuremed_Replit_Integration_Instructions_*.txt
 /artifacts/fmc-store/media-masters/
 /artifacts/fmc-store/media-backups/

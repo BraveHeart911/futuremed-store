@@ -6,6 +6,6 @@ API integration tests run against a throwaway /tmp Postgres cluster seeded with 
 **Why:** owner forbids test records in the dev catalog and admin secrets are owner-only; real data must stay untouched.
 **How to apply:** extend the existing isolated runner rather than creating fixtures in DATABASE_URL; never reuse real ADMIN_* secrets in tests.
 
-Admin auth E2E runner auto-selects mode: all four ADMIN_* secrets present → permanent (dev DB, owner accounts, non-mutating payloads); otherwise isolated with synthetic creds. Owner wants admin accounts tested automatically, never by manual owner login.
-Customer login stays disabled until the owner says full platform testing is complete.
-**Why:** owner instruction 2026-11-24.
+All write-capable tests, including admin authentication/browser tests, must use a disposable local database and synthetic accounts, never the existing Development database or permanent admin credentials.
+**Why:** the owner's controlled-integration instructions explicitly prohibit permanent-mode testing, even when an old runner labels its payloads non-mutating.
+**How to apply:** the legacy admin-auth runner auto-selects permanent mode when all four admin secrets exist. Remove those environment variables from the test process before launching the isolated runner. Never let fixtures enter the real catalog. Keep customer login disabled until authorized.

@@ -1,136 +1,44 @@
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Label } from "@/components/ui/label";
-import { Card, CardContent } from "@/components/ui/card";
-import { MapPin, Phone, Mail, Clock } from "lucide-react";
+import { Link } from "wouter";
+import { Wrench, Calculator, FileText, ArrowLeft, ArrowRight } from "lucide-react";
+import { PageHeader } from "@/components/PageHeader";
 import { useI18n } from "@/lib/i18n";
-import { useToast } from "@/hooks/use-toast";
+import { useL } from "@/lib/l";
 
+/**
+ * Technical support & contact hub.
+ * The previous page showed placeholder phone numbers, e-mails, address and hours, and a message form that sent nothing.
+ * Both are removed: every route below creates a real request the Admin team receives. Company contact details are
+ * added here once the owner supplies them.
+ */
 export default function Contact() {
-  const { lang, t } = useI18n();
-  const { toast } = useToast();
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    toast({
-      title: lang === 'ar' ? 'تم إرسال الرسالة' : 'Message Sent',
-      description: lang === 'ar' ? 'سنتواصل معك في أقرب وقت ممكن.' : 'We will get back to you as soon as possible.',
-    });
-  };
-
+  const L = useL();
+  const { dir } = useI18n();
+  const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
+  const routes = [
+    { href: "/maintenance", icon: Wrench, t: L("طلب صيانة أو دعم فني", "Maintenance or technical support"), d: L("لأجهزة Candela Gentle وLutronic Spectra. يصل الطلب إلى الفريق الفني مباشرة.", "For Candela Gentle and Lutronic Spectra systems. The request goes straight to the technical team."), testId: "link-contact-maintenance" },
+    { href: "/quote", icon: Calculator, t: L("استفسار عن قطعة أو تسعيرة", "Ask about a part or a price"), d: L("اكتب اسم القطعة أو رقمها وطراز الجهاز، وسيعود إليك فريق المبيعات.", "Give the part name or number and the device model; the sales team will come back to you."), testId: "link-contact-quote" },
+    { href: "/invoice-request", icon: FileText, t: L("فاتورة لطلب سابق", "Invoice for an existing order"), d: L("اطلب فاتورة مبدئية لطلب أرسلته من هذا المتصفح.", "Request a proforma for an order you sent from this browser."), testId: "link-contact-invoice" },
+  ];
   return (
-    <div className="container mx-auto px-4 py-16 max-w-6xl">
-      <div className="text-center mb-16">
-        <h1 className="text-4xl font-bold mb-4 text-foreground">{t('nav.contact')}</h1>
-        <p className="text-lg text-muted-foreground max-w-2xl mx-auto">
-          {lang === 'ar'
-            ? 'فريقنا المتخصص مستعد لمساعدتك في الاستفسارات والدعم الفني وطلبات المنتجات.'
-            : 'Our dedicated team is ready to assist you with inquiries, technical support, and product orders.'}
-        </p>
-      </div>
-
-      <div className="grid md:grid-cols-3 gap-8">
-        <div className="md:col-span-1 space-y-6">
-          <Card>
-            <CardContent className="p-6 flex items-start gap-4">
-              <Phone className="w-6 h-6 text-primary mt-1 shrink-0" />
-              <div>
-                <h3 className="font-semibold mb-1">{lang === 'ar' ? 'الهاتف وواتساب' : 'Phone & WhatsApp'}</h3>
-                <p className="text-muted-foreground text-sm" dir="ltr">+966 50 000 0000</p>
-                <p className="text-muted-foreground text-sm" dir="ltr">+966 11 000 0000</p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6 flex items-start gap-4">
-              <Mail className="w-6 h-6 text-primary mt-1 shrink-0" />
-              <div>
-                <h3 className="font-semibold mb-1">{lang === 'ar' ? 'البريد الإلكتروني' : 'Email'}</h3>
-                <p className="text-muted-foreground text-sm">info@futuremed.sa</p>
-                <p className="text-muted-foreground text-sm">sales@futuremed.sa</p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6 flex items-start gap-4">
-              <MapPin className="w-6 h-6 text-primary mt-1 shrink-0" />
-              <div>
-                <h3 className="font-semibold mb-1">{lang === 'ar' ? 'المقر الرئيسي' : 'Headquarters'}</h3>
-                <p className="text-muted-foreground text-sm">
-                  {lang === 'ar' ? 'حي العليا' : 'Al Olaya District'}<br />
-                  {lang === 'ar' ? 'الرياض، 12211' : 'Riyadh, 12211'}<br />
-                  {lang === 'ar' ? 'المملكة العربية السعودية' : 'Kingdom of Saudi Arabia'}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-
-          <Card>
-            <CardContent className="p-6 flex items-start gap-4">
-              <Clock className="w-6 h-6 text-primary mt-1 shrink-0" />
-              <div>
-                <h3 className="font-semibold mb-1">{lang === 'ar' ? 'ساعات العمل' : 'Business Hours'}</h3>
-                <p className="text-muted-foreground text-sm">
-                  {lang === 'ar' ? 'الأحد - الخميس' : 'Sunday - Thursday'}<br />
-                  {lang === 'ar' ? '8:00 صباحاً - 5:00 مساءً' : '8:00 AM - 5:00 PM AST'}
-                </p>
-              </div>
-            </CardContent>
-          </Card>
-        </div>
-
-        <div className="md:col-span-2">
-          <Card>
-            <CardContent className="p-8">
-              <h2 className="text-2xl font-bold mb-6">{lang === 'ar' ? 'أرسل لنا رسالة' : 'Send us a message'}</h2>
-              <form className="space-y-6" onSubmit={handleSubmit}>
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="name">{lang === 'ar' ? 'الاسم الكامل' : 'Full Name'}</Label>
-                    <Input id="name" placeholder={lang === 'ar' ? 'أدخل اسمك الكامل' : 'Enter your full name'} required />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="email">{lang === 'ar' ? 'البريد الإلكتروني' : 'Email Address'}</Label>
-                    <Input id="email" type="email" placeholder={lang === 'ar' ? 'أدخل بريدك الإلكتروني' : 'Enter your email address'} required dir="ltr" className={lang === 'ar' ? 'text-end' : ''} />
-                  </div>
-                </div>
-
-                <div className="grid sm:grid-cols-2 gap-4">
-                  <div className="space-y-2">
-                    <Label htmlFor="phone">{lang === 'ar' ? 'رقم الهاتف' : 'Phone Number'}</Label>
-                    <Input id="phone" type="tel" placeholder={lang === 'ar' ? 'أدخل رقم الهاتف' : 'Enter your phone number'} required dir="ltr" className={lang === 'ar' ? 'text-end' : ''} />
-                  </div>
-                  <div className="space-y-2">
-                    <Label htmlFor="company">{lang === 'ar' ? 'الشركة / العيادة (اختياري)' : 'Company / Clinic (Optional)'}</Label>
-                    <Input id="company" placeholder={lang === 'ar' ? 'أدخل اسم الشركة' : 'Enter your company name'} />
-                  </div>
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="subject">{lang === 'ar' ? 'الموضوع' : 'Subject'}</Label>
-                  <Input id="subject" placeholder={lang === 'ar' ? 'بخصوص ماذا تتواصل معنا؟' : 'What is this regarding?'} required />
-                </div>
-
-                <div className="space-y-2">
-                  <Label htmlFor="message">{lang === 'ar' ? 'الرسالة' : 'Message'}</Label>
-                  <Textarea
-                    id="message"
-                    placeholder={lang === 'ar' ? 'كيف يمكننا مساعدتك؟' : 'How can we help you?'}
-                    className="min-h-[150px]"
-                    required
-                  />
-                </div>
-
-                <Button type="submit" size="lg" className="w-full sm:w-auto">
-                  {lang === 'ar' ? 'إرسال الرسالة' : 'Send Message'}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-        </div>
+    <div>
+      <PageHeader eyebrow="Support & contact" title={L("الدعم الفني والتواصل", "Technical support & contact")}
+        lead={L("اختر نوع طلبك ليصل إلى الفريق المختص مباشرة.", "Choose what you need so it reaches the right team directly.")} />
+      <div className="fm-container max-w-5xl py-10 md:py-14">
+        <ul className="grid gap-3">
+          {routes.map((r, i) => (
+            <li key={r.href}>
+              <Link href={r.href} data-testid={r.testId} className="group flex items-center gap-4 rounded-2xl border bg-white p-5 transition-all hover:border-primary/50 hover:shadow-[var(--shadow-md)] sm:gap-6 sm:p-6">
+                <span className="fm-num hidden text-sm font-semibold text-primary sm:block" dir="ltr">{String(i + 1).padStart(2, "0")}</span>
+                <span className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground"><r.icon className="h-5 w-5" /></span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-display text-lg font-semibold">{r.t}</span>
+                  <span className="mt-1 block text-sm leading-6 text-muted-foreground">{r.d}</span>
+                </span>
+                <Arrow className="h-5 w-5 shrink-0 text-primary/60 transition-transform group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );

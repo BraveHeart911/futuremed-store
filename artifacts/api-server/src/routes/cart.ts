@@ -12,6 +12,7 @@ import {
 import { loadVariants, asVariantCommerce } from "../lib/variant-data";
 import { LineError, lineName, priceLine } from "../lib/variant-commerce";
 import { toHalalas, toSar } from "../lib/commerce-rules";
+import { findProductMedia, groupProductMedia, productMediaForResponse } from "../lib/product-media";
 
 const router = Router();
 
@@ -36,6 +37,13 @@ async function buildCart(sessionId: string) {
     .where(and(eq(cartItemsTable.sessionId, sessionId), eq(productsTable.status, "published")))
     .orderBy(cartItemsTable.id);
 
+  // Thumbnail: the product's primary PUBLISHED image (same rule as the public product API), legacy imageUrl otherwise.
+  const mediaByProduct = groupProductMedia(items.length ? await findProductMedia([...new Set(items.map(i => i.productId))], true) : []);
+  const thumb = (productId: number, legacy: string | null) => {
+    const imgs = productMediaForResponse(mediaByProduct.get(productId) ?? [], legacy, true).filter(m => m.type === "image");
+    return (imgs.find(m => m.primary) ?? imgs[0])?.url ?? null;
+  };
+
   const mappedItems = items.map(i => {
     const priceH = toHalalas(Number(i.variantId != null ? i.variantPrice : i.productPrice));
     return {
@@ -45,7 +53,7 @@ async function buildCart(sessionId: string) {
       packLabel: i.packLabel ?? null,
       productName: lineName(i.productName ?? "", i.packLabel ?? null),
       productSku: i.productSku ?? "",
-      productImageUrl: i.productImageUrl ?? null,
+      productImageUrl: thumb(i.productId, i.productImageUrl ?? null),
       price: toSar(priceH),
       quantity: i.quantity,
       subtotal: toSar(priceH * i.quantity),

@@ -1,43 +1,50 @@
 import { Link } from "wouter";
-import { Wrench, FileText, Tag, Headset, ArrowLeft, ArrowRight } from "lucide-react";
+import { FileText, Tag, Headset, Wrench, ArrowLeft, ArrowRight } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useL } from "@/lib/l";
 
-/** The single quick-service group on the home page (maintenance, invoice, offers, technical support). */
+/**
+ * Service rail directly under the hero: the four service entry points as one connected strip.
+ * Phones: four app-style shortcuts in a single row. Tablet/desktop: one segmented bar with a line of context each.
+ */
 export function QuickServices({ linkless = false }: { linkless?: boolean }) {
   const L = useL();
   const { dir } = useI18n();
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
   const items = [
-    { href: "/maintenance", icon: Wrench, t: L("طلب صيانة", "Request service"), d: L("Candela Gentle و Lutronic Spectra", "Candela Gentle & Lutronic Spectra"), id: "maintenance" },
-    { href: "/invoice-request", icon: FileText, t: L("طلب فاتورة", "Request an invoice"), d: L("فاتورة مبدئية لطلبك", "Proforma for your order"), id: "invoice" },
-    { href: "/offers", icon: Tag, t: L("العروض", "Offers"), d: L("العروض السارية حاليًا", "Offers currently running"), id: "offers" },
-    { href: "/contact", icon: Headset, t: L("الدعم الفني", "Technical support"), d: L("تواصل مع فريقنا", "Contact our team"), id: "support" },
+    { href: "/maintenance", icon: Wrench, t: L("طلب صيانة", "Request maintenance"), d: L("Candela Gentle وLutronic Spectra", "Candela Gentle and Lutronic Spectra"), id: "maintenance" },
+    { href: "/invoice-request", icon: FileText, t: L("طلب فاتورة", "Request an invoice"), d: L("فاتورة مبدئية لطلبك", "A proforma for your order"), id: "invoice" },
+    { href: "/offers", icon: Tag, t: L("العروض", "Offers"), d: L("العروض السارية حاليًا", "Offers running now"), id: "offers" },
+    { href: "/contact", icon: Headset, t: L("الدعم الفني", "Technical support"), d: L("تواصل مع فريقنا", "Reach our team"), id: "support" },
   ];
   return (
-    <section className="border-b bg-white" aria-label={L("خدمات سريعة", "Quick services")}>
-      <ul className="mx-auto grid max-w-7xl grid-cols-2 gap-2 px-4 py-3 sm:px-6 md:grid-cols-4 md:gap-3 md:py-4">
-        {items.map((it) => {
-          const inner = (
-            <>
-              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-secondary text-primary"><it.icon className="h-[18px] w-[18px]" /></span>
-              <span className="min-w-0 flex-1">
-                <span className="block text-[14px] font-semibold leading-tight">{it.t}</span>
-                <span className="mt-0.5 hidden truncate text-xs text-muted-foreground min-[400px]:block">{it.d}</span>
-              </span>
-              <Arrow className="hidden h-4 w-4 shrink-0 text-primary/60 lg:block" />
-            </>
-          );
-          const cls = "flex h-full min-h-[3.5rem] items-center gap-2.5 rounded-xl border border-border/70 px-2.5 py-2 transition-colors";
-          return (
-            <li key={it.id}>
-              {linkless ? <div className={cls}>{inner}</div> : (
-                <Link href={it.href} className={`${cls} hover:border-primary/40 hover:bg-secondary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`} data-testid={`link-quick-${it.id}`}>{inner}</Link>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+    <section className="relative z-10 border-b bg-white md:border-b-0 md:bg-transparent" aria-label={L("الخدمات", "Services")} data-testid="section-services">
+      <div className="fm-container md:-mt-px md:pt-0">
+        <ul className="grid grid-cols-4 md:overflow-hidden md:rounded-b-2xl md:border md:border-t-0 md:bg-white md:shadow-[var(--shadow-md)]">
+          {items.map((it) => {
+            const inner = (
+              <>
+                <span className="grid h-11 w-11 shrink-0 place-items-center rounded-[14px] bg-secondary text-primary transition-colors group-hover:bg-primary group-hover:text-primary-foreground md:h-10 md:w-10 md:rounded-[10px]">
+                  <it.icon className="h-5 w-5 md:h-[18px] md:w-[18px]" />
+                </span>
+                <span className="min-w-0 text-center md:flex-1 md:text-start">
+                  <span className="block text-[11.5px] font-semibold leading-tight min-[380px]:text-[12.5px] md:text-[14.5px]">{it.t}</span>
+                  <span className="mt-1 hidden truncate text-xs text-muted-foreground md:block">{it.d}</span>
+                </span>
+                <Arrow className="hidden h-4 w-4 shrink-0 text-primary/40 transition-transform group-hover:text-primary lg:block" />
+              </>
+            );
+            const cls = "group flex h-full flex-col items-center gap-1.5 px-1 py-3 md:min-h-[5rem] md:flex-row md:gap-3 md:px-5 md:py-4";
+            return (
+              <li key={it.id} className="min-w-0 md:border-e md:last:border-e-0">
+                {linkless ? <div className={cls}>{inner}</div> : (
+                  <Link href={it.href} className={`${cls} transition-colors hover:bg-[hsl(var(--background))] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring`} data-testid={`link-quick-${it.id}`}>{inner}</Link>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
     </section>
   );
 }

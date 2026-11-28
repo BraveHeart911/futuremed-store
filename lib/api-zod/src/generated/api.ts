@@ -202,30 +202,40 @@ export const GetCatalogImageSourceQueryParams = zod.object({
 export const GetCatalogImageSourceResponse = zod.unknown()
 
 
-export const adminListMaintenanceResponseOneNameMin = 2;
-export const adminListMaintenanceResponseOneNameMax = 120;
+export const GetMaintenanceConfigResponse = zod.object({
+  "submissionEnabled": zod.boolean()
+})
 
-export const adminListMaintenanceResponseOneEmailMax = 254;
 
-export const adminListMaintenanceResponseOnePhoneMin = 8;
-export const adminListMaintenanceResponseOnePhoneMax = 30;
 
-export const adminListMaintenanceResponseOneMessageMin = 10;
-export const adminListMaintenanceResponseOneMessageMax = 2000;
 
+
+
+export const AdminGetMaintenancePhotoParams = zod.object({
+  "id": zod.coerce.number().min(1),
+  "photoId": zod.coerce.number().min(1)
+})
+
+export const AdminGetMaintenancePhotoResponse = zod.unknown()
 
 
 export const AdminListMaintenanceResponseItem = zod.object({
-  "service": zod.enum(['candela-gentle', 'lutronic-spectra']),
-  "name": zod.string().min(adminListMaintenanceResponseOneNameMin).max(adminListMaintenanceResponseOneNameMax),
-  "email": zod.string().email().max(adminListMaintenanceResponseOneEmailMax),
-  "phone": zod.string().min(adminListMaintenanceResponseOnePhoneMin).max(adminListMaintenanceResponseOnePhoneMax),
-  "message": zod.string().min(adminListMaintenanceResponseOneMessageMin).max(adminListMaintenanceResponseOneMessageMax)
-}).and(zod.object({
   "id": zod.number(),
+  "service": zod.string(),
+  "manufacturer": zod.string().nullish(),
+  "model": zod.string().nullish(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "message": zod.string().nullish(),
   "status": zod.string(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "photos": zod.array(zod.object({
+  "id": zod.number(),
+  "url": zod.string(),
+  "mime": zod.string(),
+  "size": zod.number()
 }))
+})
 export const AdminListMaintenanceResponse = zod.array(AdminListMaintenanceResponseItem)
 
 
@@ -240,30 +250,23 @@ export const AdminUpdateMaintenanceBody = zod.object({
   "status": zod.enum(['new', 'in_progress', 'closed'])
 })
 
-export const adminUpdateMaintenanceResponseOneNameMin = 2;
-export const adminUpdateMaintenanceResponseOneNameMax = 120;
-
-export const adminUpdateMaintenanceResponseOneEmailMax = 254;
-
-export const adminUpdateMaintenanceResponseOnePhoneMin = 8;
-export const adminUpdateMaintenanceResponseOnePhoneMax = 30;
-
-export const adminUpdateMaintenanceResponseOneMessageMin = 10;
-export const adminUpdateMaintenanceResponseOneMessageMax = 2000;
-
-
-
 export const AdminUpdateMaintenanceResponse = zod.object({
-  "service": zod.enum(['candela-gentle', 'lutronic-spectra']),
-  "name": zod.string().min(adminUpdateMaintenanceResponseOneNameMin).max(adminUpdateMaintenanceResponseOneNameMax),
-  "email": zod.string().email().max(adminUpdateMaintenanceResponseOneEmailMax),
-  "phone": zod.string().min(adminUpdateMaintenanceResponseOnePhoneMin).max(adminUpdateMaintenanceResponseOnePhoneMax),
-  "message": zod.string().min(adminUpdateMaintenanceResponseOneMessageMin).max(adminUpdateMaintenanceResponseOneMessageMax)
-}).and(zod.object({
   "id": zod.number(),
+  "service": zod.string(),
+  "manufacturer": zod.string().nullish(),
+  "model": zod.string().nullish(),
+  "name": zod.string(),
+  "phone": zod.string(),
+  "message": zod.string().nullish(),
   "status": zod.string(),
-  "createdAt": zod.string()
+  "createdAt": zod.string(),
+  "photos": zod.array(zod.object({
+  "id": zod.number(),
+  "url": zod.string(),
+  "mime": zod.string(),
+  "size": zod.number()
 }))
+})
 
 
 export const AdminListAuditResponseItem = zod.object({
@@ -319,25 +322,32 @@ export const LogoutAdminHeader = zod.object({
 export const LogoutAdminResponse = zod.void()
 
 
+export const requestMaintenanceBodyModelMax = 60;
+
 export const requestMaintenanceBodyNameMin = 2;
 export const requestMaintenanceBodyNameMax = 120;
-
-export const requestMaintenanceBodyEmailMax = 254;
 
 export const requestMaintenanceBodyPhoneMin = 8;
 export const requestMaintenanceBodyPhoneMax = 30;
 
-export const requestMaintenanceBodyMessageMin = 10;
 export const requestMaintenanceBodyMessageMax = 2000;
+
+export const requestMaintenanceBodyPhotosItemDataMin = 4;
+export const requestMaintenanceBodyPhotosItemDataMax = 5592408;
+
+export const requestMaintenanceBodyPhotosMax = 3;
 
 
 
 export const RequestMaintenanceBody = zod.object({
-  "service": zod.enum(['candela-gentle', 'lutronic-spectra']),
+  "manufacturer": zod.enum(['candela', 'lutronic']),
+  "model": zod.string().min(1).max(requestMaintenanceBodyModelMax),
   "name": zod.string().min(requestMaintenanceBodyNameMin).max(requestMaintenanceBodyNameMax),
-  "email": zod.string().email().max(requestMaintenanceBodyEmailMax),
   "phone": zod.string().min(requestMaintenanceBodyPhoneMin).max(requestMaintenanceBodyPhoneMax),
-  "message": zod.string().min(requestMaintenanceBodyMessageMin).max(requestMaintenanceBodyMessageMax)
+  "message": zod.string().max(requestMaintenanceBodyMessageMax).optional(),
+  "photos": zod.array(zod.object({
+  "data": zod.string().min(requestMaintenanceBodyPhotosItemDataMin).max(requestMaintenanceBodyPhotosItemDataMax)
+})).max(requestMaintenanceBodyPhotosMax).optional()
 })
 
 export const RequestMaintenanceResponse = zod.object({

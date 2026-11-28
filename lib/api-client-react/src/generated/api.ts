@@ -40,6 +40,7 @@ import type {
   GetOrderParams,
   HealthStatus,
   ListProductsParams,
+  MaintenanceConfig,
   MaintenanceInput,
   MaintenanceRecord,
   MaintenanceUpdate,
@@ -667,6 +668,153 @@ export function useGetCatalogImageSource<TData = Awaited<ReturnType<typeof getCa
  ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
 
   const queryOptions = getGetCatalogImageSourceQueryOptions(params,options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getGetMaintenanceConfigUrl = () => {
+
+
+
+
+  return `/api/maintenance-config`
+}
+
+export const getMaintenanceConfig = async ( options?: RequestInit): Promise<MaintenanceConfig> => {
+
+  return customFetch<MaintenanceConfig>(getGetMaintenanceConfigUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMaintenanceConfigQueryKey = () => {
+    return [
+    `/api/maintenance-config`
+    ] as const;
+    }
+
+
+export const getGetMaintenanceConfigQueryOptions = <TData = Awaited<ReturnType<typeof getMaintenanceConfig>>, TError = ErrorType<unknown>>( options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMaintenanceConfig>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMaintenanceConfigQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMaintenanceConfig>>> = ({ signal }) => getMaintenanceConfig({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMaintenanceConfig>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type GetMaintenanceConfigQueryResult = NonNullable<Awaited<ReturnType<typeof getMaintenanceConfig>>>
+export type GetMaintenanceConfigQueryError = ErrorType<unknown>
+
+
+
+export function useGetMaintenanceConfig<TData = Awaited<ReturnType<typeof getMaintenanceConfig>>, TError = ErrorType<unknown>>(
+  options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof getMaintenanceConfig>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getGetMaintenanceConfigQueryOptions(options)
+
+  const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getAdminGetMaintenancePhotoUrl = (id: number,
+    photoId: number,) => {
+
+
+
+
+  return `/api/admin/maintenance/${id}/photos/${photoId}`
+}
+
+export const adminGetMaintenancePhoto = async (id: number,
+    photoId: number, options?: RequestInit): Promise<void> => {
+
+  return customFetch<void>(getAdminGetMaintenancePhotoUrl(id,photoId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getAdminGetMaintenancePhotoQueryKey = (id: number,
+    photoId: number,) => {
+    return [
+    `/api/admin/maintenance/${id}/photos/${photoId}`
+    ] as const;
+    }
+
+
+export const getAdminGetMaintenancePhotoQueryOptions = <TData = Awaited<ReturnType<typeof adminGetMaintenancePhoto>>, TError = ErrorType<void>>(id: number,
+    photoId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetMaintenancePhoto>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getAdminGetMaintenancePhotoQueryKey(id,photoId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof adminGetMaintenancePhoto>>> = ({ signal }) => adminGetMaintenancePhoto(id,photoId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && photoId !== null && photoId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof adminGetMaintenancePhoto>>, TError, TData> & { queryKey: QueryKey }
+}
+
+export type AdminGetMaintenancePhotoQueryResult = NonNullable<Awaited<ReturnType<typeof adminGetMaintenancePhoto>>>
+export type AdminGetMaintenancePhotoQueryError = ErrorType<void>
+
+
+
+export function useAdminGetMaintenancePhoto<TData = Awaited<ReturnType<typeof adminGetMaintenancePhoto>>, TError = ErrorType<void>>(
+ id: number,
+    photoId: number, options?: { query?:UseQueryOptions<Awaited<ReturnType<typeof adminGetMaintenancePhoto>>, TError, TData>, request?: SecondParameter<typeof customFetch>}
+
+ ):  UseQueryResult<TData, TError> & { queryKey: QueryKey } {
+
+  const queryOptions = getAdminGetMaintenancePhotoQueryOptions(id,photoId,options)
 
   const query = useQuery(queryOptions) as  UseQueryResult<TData, TError> & { queryKey: QueryKey };
 

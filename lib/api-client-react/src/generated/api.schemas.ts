@@ -5,40 +5,40 @@
  * Future Med Company e-commerce API
  * OpenAPI spec version: 0.1.0
  */
-export type MaintenanceInputService = typeof MaintenanceInputService[keyof typeof MaintenanceInputService];
-
-
-export const MaintenanceInputService = {
-  'candela-gentle': 'candela-gentle',
-  'lutronic-spectra': 'lutronic-spectra',
-} as const;
-
-export interface MaintenanceInput {
-  service: MaintenanceInputService;
-  /**
-     * @minLength 2
-     * @maxLength 120
-     */
-  name: string;
-  /** @maxLength 254 */
-  email: string;
-  /**
-     * @minLength 8
-     * @maxLength 30
-     */
-  phone: string;
-  /**
-     * @minLength 10
-     * @maxLength 2000
-     */
-  message: string;
+export interface MaintenancePhoto {
+  id: number;
+  url: string;
+  mime: string;
+  size: number;
 }
 
-export type MaintenanceRecord = MaintenanceInput & {
+export interface MaintenanceRecord {
   id: number;
+  service: string;
+  /** @nullable */
+  manufacturer?: string | null;
+  /** @nullable */
+  model?: string | null;
+  name: string;
+  phone: string;
+  /** @nullable */
+  message?: string | null;
   status: string;
   createdAt: string;
-};
+  photos: MaintenancePhoto[];
+}
+
+export interface MaintenanceConfig {
+  submissionEnabled: boolean;
+}
+
+export interface MaintenanceAttachment {
+  /**
+     * @minLength 4
+     * @maxLength 5592408
+     */
+  data: string;
+}
 
 export type MaintenanceUpdateStatus = typeof MaintenanceUpdateStatus[keyof typeof MaintenanceUpdateStatus];
 
@@ -77,6 +77,37 @@ export interface AdminCredentials {
      * @maxLength 256
      */
   password: string;
+}
+
+export type MaintenanceInputManufacturer = typeof MaintenanceInputManufacturer[keyof typeof MaintenanceInputManufacturer];
+
+
+export const MaintenanceInputManufacturer = {
+  candela: 'candela',
+  lutronic: 'lutronic',
+} as const;
+
+export interface MaintenanceInput {
+  manufacturer: MaintenanceInputManufacturer;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  model: string;
+  /**
+     * @minLength 2
+     * @maxLength 120
+     */
+  name: string;
+  /**
+     * @minLength 8
+     * @maxLength 30
+     */
+  phone: string;
+  /** @maxLength 2000 */
+  message?: string;
+  /** @maxItems 3 */
+  photos?: MaintenanceAttachment[];
 }
 
 export interface HealthStatus {

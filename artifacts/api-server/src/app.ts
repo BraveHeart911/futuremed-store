@@ -30,6 +30,8 @@ app.use(
   }),
 );
 app.use(cors());
+// Photographs are accepted only on this bounded request endpoint. Other APIs retain 32 KB.
+app.use("/api/maintenance-requests", express.json({ limit: "12mb" }));
 app.use(express.json({ limit: "32kb" }));
 app.use(express.urlencoded({ extended: true }));
 

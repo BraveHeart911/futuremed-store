@@ -12,4 +12,4 @@
 - [Hero film master](hero-film-master.md) — owner-approved hero video stays byte-identical; serve derived copies only; source media-mismatch fires error.
 - [Uploaded media storage](uploaded-media-storage.md) — uploads stay in Postgres (no paid storage without owner OK); orphan cleanup must run after inserting rows.
 - [Controlled refinements](controlled-integration-safety.md) — local branch and verified rollback first; no automatic schema sync, real-data tests, main merge or deployment.
-- [Maintenance owner boundaries](maintenance-owner-boundaries.md) — real logos, no human imagery, Clarity II non-bookable, and supplied model spelling needs owner confirmation.
+- [Maintenance owner boundaries](maintenance-owner-boundaries.md) — real logos, no human imagery, Clarity II non-bookable, and owner-confirmed GentleMAX Pro Pluse spelling.

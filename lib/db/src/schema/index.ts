@@ -9,6 +9,7 @@ export * from "./offers";
 export * from "./admin-tasks";
 export * from "./admin-security";
 export * from "./maintenance";
+export * from "./maintenance-photos";
 export * from "./compatibility";
 export * from "./commerce";
 export * from "./admin-catalog";

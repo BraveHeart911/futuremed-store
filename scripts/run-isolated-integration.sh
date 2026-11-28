@@ -11,6 +11,7 @@ pg_ctl -D "$T/data" -o "-p 55441 -k $T -c listen_addresses=''" -l "$T/pg.log" -w
 createdb -h "$T" -p 55441 -U it fmc_it
 IT_DB="postgresql://it@localhost/fmc_it?host=$T&port=55441"
 pg_dump --schema-only --no-owner --no-acl "$DATABASE_URL" | psql -q "$IT_DB" >/dev/null
+psql -v ON_ERROR_STOP=1 -q "$IT_DB" -f scripts/migrations/maintenance-request-photos.sql >/dev/null
 psql -q "$IT_DB" -c "INSERT INTO referral_settings(id) VALUES(1) ON CONFLICT DO NOTHING; INSERT INTO analytics_settings(id) VALUES(1) ON CONFLICT DO NOTHING;
   INSERT INTO erp_settings(id,ownership) VALUES(1,'{}') ON CONFLICT DO NOTHING;"
 rnd() { head -c 24 /dev/urandom | base64 | tr -dc 'A-Za-z0-9' | head -c 24; }

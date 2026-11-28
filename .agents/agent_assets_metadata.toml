@@ -336,3 +336,17 @@ mtime_ms = 1795892970311
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/e5844c04-e77e-40aa-8858-0be8a6ad7bc3/b873bbe0-4916-4a0b-a057-f9eb17051815"
 storage_version_token = "1795893112872110"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "BvVOPyejGUTWF9QTxvFK6"
+uri = "file://generated-artifacts/maintenance-logo-polish/desktop.jpg"
+type = "image"
+title = "Updated maintenance page"
+description = "Larger original manufacturer logos, a light FMC green background, and the separate Clarity II notice removed."
+logical_id = "414add94-d48d-449a-947a-a5881dee1aa5"
+content_hash = "sha256:3b4bb71394bc4228a8398f6db0f7dd8600f0e755b4acee942a3dbb60ae3ecdb5"
+size = 97722
+mtime_ms = 1795894227977
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/414add94-d48d-449a-947a-a5881dee1aa5/b1bfe61b-36bb-4fba-970c-0ae44e3d6ba0"
+storage_version_token = "1795894246109186"
+content_type = "image/jpeg"

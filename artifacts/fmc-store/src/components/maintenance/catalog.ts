@@ -3,7 +3,7 @@ export type ModelDef = { name: string; slug: string; soon?: boolean };
 
 export const MAKERS: { id: Maker; label: string; logo: string; models: ModelDef[] }[] = [
   {
-    id: "candela", label: "Candela", logo: "media/maintenance/candela-official.jpeg",
+    id: "candela", label: "Candela", logo: "media/maintenance/candela-readable.png",
     models: [
       { name: "GentleLase Pro", slug: "gentlelase-pro" },
       { name: "GentleYAG Pro", slug: "gentleyag-pro" },
@@ -13,7 +13,7 @@ export const MAKERS: { id: Maker; label: string; logo: string; models: ModelDef[
     ],
   },
   {
-    id: "lutronic", label: "Lutronic", logo: "media/maintenance/lutronic-official.jpeg",
+    id: "lutronic", label: "Lutronic", logo: "media/maintenance/lutronic-readable.png",
     models: [
       { name: "Spectra", slug: "spectra" },
       { name: "Spectra XT", slug: "spectra-xt" },

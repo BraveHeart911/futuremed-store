@@ -2,11 +2,11 @@
 name: Approved hero film master
 description: Rules for the owner-approved homepage hero video and its delivery copies.
 ---
-Keep the original approved hero master and its delivery copies byte-identical as rollback/reference assets. The owner subsequently authorized a corrected homepage film: corrected treatment, unchanged original product showcase, corrected GentleLase maintenance, corrected Spectra XT maintenance.
+Keep the original approved hero master and previous delivery copies byte-identical as rollback/reference assets. The owner's latest strict correction authorizes removing the first treatment scene, adding only the actual red-cap Clarity II 780gm canister to the existing showcase, and removing people from both maintenance scenes without changing the actual machines or workshop framing.
 
-**Why:** the owner's final uploaded correction instructions superseded the earlier three-clips-only choice and expressly required preserving the existing product showcase.
+**Why:** the owner's strict video and maintenance instructions supersede the earlier correction sequence; all other showcase products and approved homepage layout remain protected.
 
-**How to apply:** use the corrected film on the homepage only; do not silently change the maintenance page's shared player source. Preserve all showcase decoded frames in the lossless corrected master, not merely a rounded five-second excerpt. Delivery encodes may compress/downscale but must not crop, distort or add effects. Keep previous assets and backups. A `<source media=...>` that does not match fires `error`, so the video-level fallback must check `video.error`/NETWORK_NO_SOURCE, not fire on any error.
+**How to apply:** stop a specific media edit and request exact original references if unavailable; never reconstruct an occluded machine by guessing or substitute a generic device. Preserve the showcase except for the expressly authorized canister addition. Delivery encodes may compress/downscale but must not crop or distort. Keep previous assets and backups. A `<source media=...>` that does not match fires `error`, so the video-level fallback must check `video.error`/NETWORK_NO_SOURCE, not fire on any error.
 
 The approved source has a hard-cut ending. Native loop playback must not be described as visually seamless.
 **Why:** the owner explicitly requires the footage to stay byte-identical and the source cut to be reported honestly.

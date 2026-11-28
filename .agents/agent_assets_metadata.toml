@@ -266,3 +266,45 @@ mtime_ms = 1795701874433
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/684ef713-7542-4626-b069-e46d2fe9c944/cb1342ab-fb26-4546-a0aa-f7de226bdc84"
 storage_version_token = "1795702327288086"
 content_type = "image/png"
+
+[[outputs]]
+id = "IvuP58IZtoXH9EptuXZZ-"
+uri = "file://generated-artifacts/strict-maintenance-video/acceptance-report.html"
+type = "html"
+title = "تقرير محدّث — تفعيل حفظ الصيانة"
+description = "يتضمن تطبيق تحديث Development المعتمد، وتطابق بصمات 11 جدولًا محميًا، وصورة المعاينة، وحدود الفيديو المتبقية."
+logical_id = "5d8ca751-da4a-4463-bd71-c9494f310abf"
+content_hash = "sha256:8431b40d186831a0329162e5c6ad086827166f681d8a09f411f1f16781cbbc9d"
+size = 1461310
+mtime_ms = 1795892779225
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/5d8ca751-da4a-4463-bd71-c9494f310abf/1c16cadb-074d-41a1-8c7c-3e29843f2e86"
+storage_version_token = "1795892796501112"
+content_type = "text/html"
+
+[[outputs]]
+id = "IwuJ0JkHY0d0xiB_k72G0"
+uri = "file://generated-artifacts/strict-maintenance-video/Futuremed_Maintenance_Video_Evidence.zip"
+type = "unspecified"
+title = "أدلة الاختبارات والتحديث المعتمد"
+description = "التقرير المحدّث والصور ونتائج التحقق من تحديث جداول الصيانة، دون بيانات اعتماد."
+logical_id = "04adb396-520e-4eff-8314-045bfc7276e1"
+content_hash = "sha256:de5b27d59df163a36f2490c38d47f2e68b1c0a7f54963ff8163a50c6072e6215"
+size = 8302178
+mtime_ms = 1795892779630
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/04adb396-520e-4eff-8314-045bfc7276e1/796baa20-d48b-4f9b-ba5e-68b317cd4fb7"
+storage_version_token = "1795892796998856"
+content_type = "application/octet-stream"
+
+[[outputs]]
+id = "GPGD-t2h4UNL5oeSw1XIU"
+uri = "file://artifacts/fmc-store/public/media/hero-refined-20261128/fmc-hero-refined-1080.mp4"
+type = "video"
+title = "فيديو الواجهة — نسخة جزئية للمراجعة"
+description = "حُذف مشهد العلاج وأضيفت العبوة الأصلية. الفني لا يزال ظاهرًا في مشهدي الصيانة؛ لا تُعد هذه نسخة مطابقة لجميع الشروط."
+logical_id = "d0f3e114-66d7-420a-92e5-93d82d81afd0"
+content_hash = "sha256:481dd80aaf7401283564324ac9d4ae93828b4da0eef14f15bc3dccfa01f7dd29"
+size = 11688050
+mtime_ms = 1795886284588
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/d0f3e114-66d7-420a-92e5-93d82d81afd0/f6fb4e25-7cfb-40dd-9a94-2ae3088ee416"
+storage_version_token = "1795887423537007"
+content_type = "video/mp4"

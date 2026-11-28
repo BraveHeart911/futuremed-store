@@ -5,10 +5,20 @@
  * Future Med Company e-commerce API
  * OpenAPI spec version: 0.1.0
  */
-import type { MaintenanceInput } from './maintenanceInput';
+import type { MaintenancePhoto } from './maintenancePhoto';
 
-export type MaintenanceRecord = MaintenanceInput & {
+export interface MaintenanceRecord {
   id: number;
+  service: string;
+  /** @nullable */
+  manufacturer?: string | null;
+  /** @nullable */
+  model?: string | null;
+  name: string;
+  phone: string;
+  /** @nullable */
+  message?: string | null;
   status: string;
   createdAt: string;
-};
+  photos: MaintenancePhoto[];
+}

@@ -10,7 +10,7 @@ import { useL } from "@/lib/l";
 import { adminFetch } from "@/lib/admin-auth";
 
 type MaintenanceStatus = "new" | "in_progress" | "closed";
-type MaintenanceRow = { id: number; service: string; name: string; email: string; phone: string; message: string; status: MaintenanceStatus; createdAt: string };
+type MaintenanceRow = { id: number; service: string; manufacturer: string | null; model: string | null; name: string; phone: string; message: string | null; status: MaintenanceStatus; createdAt: string; photos: { id: number; url: string }[] };
 type AuditRow = { id: number; adminSlot: string; action: string; resource: string; outcome: string; createdAt: string };
 type ErpInfo = { connected: boolean; mode: string; docsUrl: string; version: string; ownership: Record<string, unknown>; liveWritesEnabled: boolean };
 
@@ -76,12 +76,17 @@ export function AdminMaintenance() {
               <div className="min-w-0">
                 <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
                   <span className="font-mono" dir="ltr">#{r.id}</span>
-                  <span className="rounded-full bg-secondary px-2 py-0.5 font-medium text-primary">{serviceLabel(r.service)}</span>
+                  <span className="rounded-full bg-secondary px-2 py-0.5 font-medium text-primary"><bdi>{r.manufacturer && r.model ? `${r.manufacturer === "candela" ? "CANDELA" : "LUTRONIC"} · ${r.model}` : serviceLabel(r.service)}</bdi></span>
                   <span>{fmtDate(r.createdAt, lang)}</span>
                 </div>
                 <p className="mt-2 font-semibold">{r.name}</p>
-                <p className="text-sm text-muted-foreground break-all" dir="ltr">{r.email} · {r.phone}</p>
-                <p className="mt-2 text-sm whitespace-pre-line">{r.message}</p>
+                <p className="text-sm text-muted-foreground break-all" dir="ltr">{r.phone}</p>
+                {r.message && <p className="mt-2 text-sm whitespace-pre-line break-words">{r.message}</p>}
+                {!!r.photos?.length && <div className="mt-3 flex flex-wrap gap-2" aria-label={L("صور المشكلة", "Issue photographs")}>
+                  {r.photos.map((photo, index) => <a key={photo.id} href={photo.url} target="_blank" rel="noopener noreferrer" className="rounded-lg border p-1 focus-visible:outline focus-visible:outline-2 focus-visible:outline-primary" aria-label={L(`فتح الصورة ${index + 1} بالحجم الأصلي`, `Open photograph ${index + 1} at original size`)} data-testid={`link-maintenance-photo-${photo.id}`}>
+                    <img src={photo.url} alt={L(`الصورة المرفقة ${index + 1}`, `Attached photograph ${index + 1}`)} className="h-24 w-24 rounded-md object-contain" loading="lazy" />
+                  </a>)}
+                </div>}
               </div>
               <Select value={r.status} onValueChange={(v) => m.mutate({ id: r.id, status: v as MaintenanceStatus })} disabled={m.isPending}>
                 <SelectTrigger className="w-full md:w-40" data-testid={`select-maintenance-status-${r.id}`}><SelectValue /></SelectTrigger>

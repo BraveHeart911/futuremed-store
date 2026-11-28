@@ -32,6 +32,34 @@ async function login(a: { email: string; password: string }, ip = "10.0.0.2") {
 }
 
 let productId = 0, categoryId = 0;
+test("maintenance: persists text/photo requests privately without email or order creation", async () => {
+  const input = { manufacturer: "candela", model: "GentleMAX Pro Pluse", name: "Isolated maintenance customer", phone: "+966500000001", message: "Error E12" };
+  const bytes = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aN8sAAAAASUVORK5CYII=", "base64");
+  const before = (await DB.query("SELECT count(*) FROM orders")).rows[0].count;
+  assert.equal((await call("/api/maintenance-config")).json.submissionEnabled, true);
+  const text = await call("/api/maintenance-requests", { method: "POST", body: input, ip: "10.30.0.1" });
+  assert.equal(text.status, 201, text.text);
+  const image = await call("/api/maintenance-requests", { method: "POST", body: { ...input, manufacturer: "lutronic", model: "Spectra XT", message: "", photos: [{ data: bytes.toString("base64") }] }, ip: "10.30.0.2" });
+  assert.equal(image.status, 201, image.text);
+  const row = (await DB.query("SELECT * FROM maintenance_requests WHERE id=$1", [image.json.id])).rows[0];
+  assert.equal(row.email, null); assert.equal(row.message, null); assert.equal(row.model, "Spectra XT"); assert.equal(row.manufacturer, "lutronic");
+  const saved = (await DB.query("SELECT * FROM maintenance_request_photos WHERE request_id=$1", [image.json.id])).rows[0];
+  assert.deepEqual(saved.data, bytes);
+  assert.equal((await call(`/api/admin/maintenance/${image.json.id}/photos/${saved.id}`)).status, 401);
+  const admin = await login(A1, "10.30.0.3");
+  const list = await call("/api/admin/maintenance", { cookie: admin.cookie });
+  const record = list.json.find((r: any) => r.id === image.json.id);
+  assert.equal("email" in record, false); assert.equal("data" in record.photos[0], false);
+  const privatePhoto = await fetch(BASE + record.photos[0].url, { headers: { Cookie: admin.cookie } });
+  assert.equal(privatePhoto.status, 200); assert.match(privatePhoto.headers.get("cache-control")!, /no-store/);
+  assert.deepEqual(Buffer.from(await privatePhoto.arrayBuffer()), bytes);
+  assert.equal((await call(`/api/admin/maintenance/${text.json.id}/photos/${saved.id}`, { cookie: admin.cookie })).status, 404);
+  assert.equal((await call(`/api/admin/maintenance/${image.json.id}`, { method: "PATCH", cookie: admin.cookie, body: { status: "closed" } })).status, 403);
+  assert.equal((await call(`/api/admin/maintenance/${image.json.id}`, { method: "PATCH", ...admin, body: { status: "in_progress" } })).status, 200);
+  for (const [n, body] of [{ ...input, manufacturer: "lutronic", model: "Clarity II" }, { ...input, model: "Spectra" }, { ...input, message: " " }, { ...input, photos: [{ data: Buffer.from("<svg/>").toString("base64") }] }].entries())
+    assert.equal((await call("/api/maintenance-requests", { method: "POST", body, ip: `10.31.0.${n + 1}` })).status, 400);
+  assert.equal((await DB.query("SELECT count(*) FROM orders")).rows[0].count, before);
+});
 test("setup: published test product in isolated DB", async () => {
   const c = await DB.query("INSERT INTO categories(name,slug) VALUES('IT Category','it-cat') RETURNING id");
   categoryId = c.rows[0].id;

@@ -119,6 +119,26 @@ paths:
       responses:
         "200": { description: Resolves only a stored catalog image URL and rechecks product authorization }
         "404": { description: Not found or unauthorized }
+  /maintenance-config:
+    get:
+      operationId: getMaintenanceConfig
+      responses:
+        "200":
+          description: Maintenance submission readiness
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/MaintenanceConfig"
+  /admin/maintenance/{id}/photos/{photoId}:
+    get:
+      operationId: adminGetMaintenancePhoto
+      parameters:
+        - { name: id, in: path, required: true, schema: { type: integer, minimum: 1 } }
+        - { name: photoId, in: path, required: true, schema: { type: integer, minimum: 1 } }
+      responses:
+        "200": { description: Private original photograph bytes }
+        "401": { description: Admin authentication required }
+        "404": { description: Photograph not found }
   /admin/maintenance:
     get:
       operationId: adminListMaintenance
@@ -1006,14 +1026,39 @@ paths:
 components:
   schemas:
     MaintenanceRecord:
-      allOf:
-        - $ref: "#/components/schemas/MaintenanceInput"
-        - type: object
-          required: [id, status, createdAt]
-          properties:
-            id: { type: integer }
-            status: { type: string }
-            createdAt: { type: string }
+      type: object
+      required: [id, service, name, phone, status, createdAt, photos]
+      properties:
+        id: { type: integer }
+        service: { type: string }
+        manufacturer: { type: ["string", "null"] }
+        model: { type: ["string", "null"] }
+        name: { type: string }
+        phone: { type: string }
+        message: { type: ["string", "null"] }
+        status: { type: string }
+        createdAt: { type: string }
+        photos:
+          type: array
+          items: { $ref: "#/components/schemas/MaintenancePhoto" }
+    MaintenancePhoto:
+      type: object
+      required: [id, url, mime, size]
+      properties:
+        id: { type: integer }
+        url: { type: string }
+        mime: { type: string }
+        size: { type: integer }
+    MaintenanceConfig:
+      type: object
+      required: [submissionEnabled]
+      properties:
+        submissionEnabled: { type: boolean }
+    MaintenanceAttachment:
+      type: object
+      required: [data]
+      properties:
+        data: { type: string, minLength: 4, maxLength: 5592408 }
     MaintenanceUpdate:
       type: object
       required: [status]
@@ -1044,13 +1089,17 @@ components:
         password: { type: string, minLength: 1, maxLength: 256 }
     MaintenanceInput:
       type: object
-      required: [service, name, email, phone, message]
+      required: [manufacturer, model, name, phone]
       properties:
-        service: { type: string, enum: [candela-gentle, lutronic-spectra] }
+        manufacturer: { type: string, enum: [candela, lutronic] }
+        model: { type: string, minLength: 1, maxLength: 60 }
         name: { type: string, minLength: 2, maxLength: 120 }
-        email: { type: string, format: email, maxLength: 254 }
         phone: { type: string, minLength: 8, maxLength: 30 }
-        message: { type: string, minLength: 10, maxLength: 2000 }
+        message: { type: string, maxLength: 2000 }
+        photos:
+          type: array
+          maxItems: 3
+          items: { $ref: "#/components/schemas/MaintenanceAttachment" }
     HealthStatus:
       type: object
       properties:

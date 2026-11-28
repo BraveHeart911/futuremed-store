@@ -5,25 +5,28 @@
  * Future Med Company e-commerce API
  * OpenAPI spec version: 0.1.0
  */
-import type { MaintenanceInputService } from './maintenanceInputService';
+import type { MaintenanceAttachment } from './maintenanceAttachment';
+import type { MaintenanceInputManufacturer } from './maintenanceInputManufacturer';
 
 export interface MaintenanceInput {
-  service: MaintenanceInputService;
+  manufacturer: MaintenanceInputManufacturer;
+  /**
+     * @minLength 1
+     * @maxLength 60
+     */
+  model: string;
   /**
      * @minLength 2
      * @maxLength 120
      */
   name: string;
-  /** @maxLength 254 */
-  email: string;
   /**
      * @minLength 8
      * @maxLength 30
      */
   phone: string;
-  /**
-     * @minLength 10
-     * @maxLength 2000
-     */
-  message: string;
+  /** @maxLength 2000 */
+  message?: string;
+  /** @maxItems 3 */
+  photos?: MaintenanceAttachment[];
 }

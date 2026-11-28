@@ -16,6 +16,10 @@ pg_ctl -D "$T/data" -o "-p 55444 -k $T -c listen_addresses=''" -l "$T/pg.log" -w
 createdb -h "$T" -p 55444 -U fixture fixture
 TEST_DB="postgresql://fixture@localhost/fixture?host=$T&port=55444"
 pg_dump --schema-only --no-owner --no-acl "$DATABASE_URL" | psql -v ON_ERROR_STOP=1 -q "$TEST_DB" >/dev/null
+if [ "${MAINTENANCE_FIXTURE:-0}" = 1 ]; then
+  # Explicit fixture opt-in. This URL always belongs to the disposable cluster above.
+  psql -v ON_ERROR_STOP=1 -q "$TEST_DB" -f scripts/migrations/maintenance-request-photos.sql >/dev/null
+fi
 if [ "${CLONE_CATALOG:-0}" = 1 ]; then
   # Read-only snapshot of catalog/media only. Never copy admins, sessions, customers or orders.
   pg_dump --data-only --no-owner --no-acl --disable-triggers \

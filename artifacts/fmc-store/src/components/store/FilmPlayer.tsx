@@ -15,10 +15,10 @@ export const film = {
   webm_1080: `${HERO_BASE}fmc-hero-final-v1-1080.webm`,
   poster: `${HERO_BASE}fmc-hero-final-v1-poster.jpg`,
 };
-// Homepage-only partial refinement: treatment removed, actual Clarity canister added.
-// Human removal in the two existing maintenance scenes remains blocked by missing clean references.
+// Homepage-only update: owner's supplied product showcase followed by both unchanged maintenance scenes.
+// Human removal in the maintenance scenes remains a separate blocked request.
 // Previous master and delivery files remain intact; no claim of a seamless hard-cut loop.
-const CORRECTED_BASE = `${import.meta.env.BASE_URL}media/hero-canister-owner-20261128/`;
+const CORRECTED_BASE = `${import.meta.env.BASE_URL}media/hero-showcase-20261128/`;
 export const correctedHeroFilm = {
   mp4_1080: `${CORRECTED_BASE}fmc-hero-refined-1080.mp4`,
   mp4_720: `${CORRECTED_BASE}fmc-hero-refined-720.mp4`,

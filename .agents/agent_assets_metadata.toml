@@ -350,3 +350,17 @@ mtime_ms = 1795894227977
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/414add94-d48d-449a-947a-a5881dee1aa5/b1bfe61b-36bb-4fba-970c-0ae44e3d6ba0"
 storage_version_token = "1795894246109186"
 content_type = "image/jpeg"
+
+[[outputs]]
+id = "vkqoe3xgd38hnvrQfBS4O"
+uri = "file://artifacts/fmc-store/public/media/hero-showcase-20261128/fmc-hero-refined-1080.mp4"
+type = "video"
+title = "Updated Futuremed hero video"
+description = "Your new showcase clip followed by the two unchanged maintenance scenes. Full sequence: 15.125 seconds; technicians remain in the maintenance footage."
+logical_id = "100b2ee3-8f50-417f-a585-fdd8216eb9dd"
+content_hash = "sha256:5c55c117ce68868c26a40e3d153f3d9ce6eb0f75e55452ebb8d69fd469e376a5"
+size = 10580908
+mtime_ms = 1795894468380
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/100b2ee3-8f50-417f-a585-fdd8216eb9dd/19209e26-068c-45c2-bdc9-c54798acbe59"
+storage_version_token = "1795894574536471"
+content_type = "video/mp4"

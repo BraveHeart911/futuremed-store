@@ -89,36 +89,36 @@ export default function Maintenance() {
 
   return (
     <div>
-      <header className="fm-dark">
+      <header className="relative overflow-hidden border-b border-[hsl(var(--primary)/.14)] bg-[linear-gradient(160deg,hsl(95_32%_92%)_0%,hsl(84_22%_95%)_55%,hsl(48_20%_97%)_100%)]">
         <div className="fm-container pb-6 pt-4 md:pb-10 md:pt-7">
-          <nav aria-label={L("مسار التنقل", "Breadcrumb")} className="mb-3 text-[13px] text-white/55 md:mb-5">
-            <ol className="flex items-center gap-1"><li><Link href="/" className="hover:text-white">{L("الرئيسية", "Home")}</Link></li><li aria-hidden="true"><Crumb className="h-3.5 w-3.5" /></li><li className="text-white/85">{L("الصيانة", "Maintenance")}</li></ol>
+          <nav aria-label={L("مسار التنقل", "Breadcrumb")} className="mb-3 text-[13px] text-muted-foreground md:mb-5">
+            <ol className="flex items-center gap-1"><li><Link href="/" className="rounded hover:text-primary">{L("الرئيسية", "Home")}</Link></li><li aria-hidden="true"><Crumb className="h-3.5 w-3.5" /></li><li className="font-medium text-foreground">{L("الصيانة", "Maintenance")}</li></ol>
           </nav>
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="font-display text-[1.6rem] font-bold leading-tight text-white md:text-[2.4rem]">{L("صيانة أجهزة الليزر الطبية", "Medical laser maintenance")}</h1>
-              <p className="mt-2 max-w-xl text-sm leading-6 text-white/70 md:text-base">{L("حدّد الشركة المصنعة ثم الطراز بدقة، وأرسل وصف العطل أو صوره.", "Pick the manufacturer, then the exact model, then send a fault description or photos.")}</p>
+              <h1 className="font-display text-[1.6rem] font-bold leading-tight text-[hsl(var(--brand-deep))] md:text-[2.4rem]">{L("صيانة أجهزة الليزر الطبية", "Medical laser maintenance")}</h1>
+              <p className="mt-2 max-w-xl text-sm leading-6 text-muted-foreground md:text-base">{L("حدّد الشركة المصنعة ثم الطراز بدقة، وأرسل وصف العطل أو صوره.", "Pick the manufacturer, then the exact model, then send a fault description or photos.")}</p>
             </div>
-            <p className="inline-flex min-h-[36px] items-center gap-2 rounded-full border border-white/15 px-3 text-xs text-white/85" data-testid="text-maintenance-chosen" aria-live="polite">
-              <Wrench className="h-3.5 w-3.5 text-[hsl(var(--brand-mint))]" />
+            <p className="inline-flex min-h-[36px] items-center gap-2 rounded-full border border-[hsl(var(--primary)/.22)] bg-white/80 px-3 text-xs font-medium text-[hsl(var(--secondary-foreground))] shadow-sm" data-testid="text-maintenance-chosen" aria-live="polite">
+              <Wrench className="h-3.5 w-3.5 text-primary" />
               {makerDef ? <bdi dir="ltr">{makerDef.label}{model ? ` · ${model}` : ""}</bdi> : L("لم يُحدد جهاز بعد", "No system selected yet")}
             </p>
           </div>
 
           <section aria-labelledby="m-step-1" className="mt-6">
-            <h2 id="m-step-1" className="mb-3 flex items-center gap-3 text-[15px] font-semibold text-white"><span className={`${stepCls} bg-[hsl(var(--brand-mint))] text-[hsl(var(--brand-deep))]`}>1</span>{L("الشركة المصنعة ثم الطراز", "Manufacturer, then model")}</h2>
+            <h2 id="m-step-1" className="mb-3 flex items-center gap-3 text-[15px] font-semibold text-[hsl(var(--brand-deep))]"><span className={`${stepCls} bg-primary text-primary-foreground`}>1</span>{L("الشركة المصنعة ثم الطراز", "Manufacturer, then model")}</h2>
             <fieldset disabled={busy || !!done} className="min-w-0">
               <legend className="sr-only">{L("اختيار الجهاز", "Equipment selection")}</legend>
               <EquipmentSelector maker={maker} model={model} onMaker={chooseMaker} onModel={setModel} />
             </fieldset>
             {model && !done && (
-              <button type="button" onClick={goForm} className="fm-btn fm-btn-light mt-4 min-h-[44px] w-full sm:w-auto" data-testid="button-maintenance-continue">
+              <button type="button" onClick={goForm} className="fm-btn fm-btn-primary mt-4 min-h-[44px] w-full sm:w-auto" data-testid="button-maintenance-continue">
                 {L("متابعة إلى بيانات العطل", "Continue to fault details")}<Crumb className="h-4 w-4" />
               </button>
             )}
           </section>
         </div>
-        <Ticks light className="opacity-50" />
+        <Ticks className="opacity-60" />
       </header>
 
       <div className="fm-container grid gap-6 py-6 md:py-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,0.6fr)] lg:gap-10">
@@ -192,10 +192,6 @@ export default function Maintenance() {
             {warranty.data && warranty.data.length > 0
               ? warranty.data.map((w) => <p key={w.id} className="whitespace-pre-line"><span className="font-semibold text-foreground">{w.brand} · {w.scope}: </span>{L(w.termsAr, w.termsEn)}</p>)
               : <p>{L("تواصل مع شركة مستقبل الطب لتأكيد تغطية الضمان.", "Contact Future Med Company to confirm warranty coverage.")}</p>}
-          </div>
-          <div className="rounded-2xl border bg-white p-4 text-[13px] leading-6 md:p-5">
-            <p className="mb-1.5 font-semibold"><bdi dir="ltr">Lutronic Clarity II</bdi></p>
-            <p className="text-muted-foreground">{L("خدمة صيانة Clarity II قادمة قريبًا ولا يمكن اختيارها حاليًا.", "Clarity II maintenance is coming soon and cannot be selected yet.")}</p>
           </div>
         </aside>
       </div>

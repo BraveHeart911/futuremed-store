@@ -57,3 +57,4 @@ Thumbs.db
 # Corrected hero delivery files are retained locally, not in Git history.
 /artifacts/fmc-store/public/media/hero-corrected-20261126/
 /artifacts/fmc-store/public/media/hero-refined-20261128/
+/artifacts/fmc-store/public/media/hero-canister-owner-20261128/

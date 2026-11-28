@@ -308,3 +308,31 @@ mtime_ms = 1795886284588
 storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/d0f3e114-66d7-420a-92e5-93d82d81afd0/f6fb4e25-7cfb-40dd-9a94-2ae3088ee416"
 storage_version_token = "1795887423537007"
 content_type = "video/mp4"
+
+[[outputs]]
+id = "E_uBD3dLrEh52v5xS-DAD"
+uri = "file://generated-artifacts/clarity-canister-20261128/photo-update-report.html"
+type = "html"
+title = "Clarity II photo — screenshots and verification"
+description = "Actual Development screenshots, source-image checksum, preserved gallery and commercial records, and unchanged workshop footage."
+logical_id = "6f3c45ca-3be0-4477-bd37-5162f5f174d0"
+content_hash = "sha256:9b5487849d3d04b95738afcc6bef11a4616b92d6ab7ab5b58e852e413bc9a66d"
+size = 276085
+mtime_ms = 1795893094081
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/6f3c45ca-3be0-4477-bd37-5162f5f174d0/1004435b-b87a-4d82-a008-afb81169a28a"
+storage_version_token = "1795893111867854"
+content_type = "text/html"
+
+[[outputs]]
+id = "xtptjVKpaZsOi2ALQg6yM"
+uri = "file://artifacts/fmc-store/public/media/hero-canister-owner-20261128/fmc-hero-refined-1080.mp4"
+type = "video"
+title = "Updated hero — supplied Clarity II canister"
+description = "Uses the supplied photograph in the product showcase. Previous originals remain unchanged; technicians remain in the maintenance scenes."
+logical_id = "e5844c04-e77e-40aa-8858-0be8a6ad7bc3"
+content_hash = "sha256:ac713e61e5b970736349bd1367d0ceaea8f61e7b534cb01a9ecd079eb693ad0d"
+size = 11679870
+mtime_ms = 1795892970311
+storage_uri = "gcs://replit-rams-assets-worf/rams/assets/repl:1954caea-b2a2-437f-929b-2ae8fb85106b/e5844c04-e77e-40aa-8858-0be8a6ad7bc3/b873bbe0-4916-4a0b-a057-f9eb17051815"
+storage_version_token = "1795893112872110"
+content_type = "video/mp4"

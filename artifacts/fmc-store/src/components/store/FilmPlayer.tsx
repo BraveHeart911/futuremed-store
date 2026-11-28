@@ -18,7 +18,7 @@ export const film = {
 // Homepage-only partial refinement: treatment removed, actual Clarity canister added.
 // Human removal in the two existing maintenance scenes remains blocked by missing clean references.
 // Previous master and delivery files remain intact; no claim of a seamless hard-cut loop.
-const CORRECTED_BASE = `${import.meta.env.BASE_URL}media/hero-refined-20261128/`;
+const CORRECTED_BASE = `${import.meta.env.BASE_URL}media/hero-canister-owner-20261128/`;
 export const correctedHeroFilm = {
   mp4_1080: `${CORRECTED_BASE}fmc-hero-refined-1080.mp4`,
   mp4_720: `${CORRECTED_BASE}fmc-hero-refined-720.mp4`,

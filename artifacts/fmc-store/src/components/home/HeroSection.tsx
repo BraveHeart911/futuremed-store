@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, ReceiptText, Search, ShieldCheck, ShoppingCart, 
 import { useI18n } from "@/lib/i18n";
 import { useL } from "@/lib/l";
 import { FilmPlayer, correctedHeroFilm } from "@/components/store/FilmPlayer";
+import { SearchSuggest } from "@/components/store/SearchSuggest";
 
 /**
  * Complete approved 16:9 film, without a crop or text overlay (owner rule), framed as the hero's stage.
@@ -18,6 +19,7 @@ export function HeroSection() {
   const L = useL();
   const [, setLocation] = useLocation();
   const [q, setQ] = useState("");
+  const [focus, setFocus] = useState(false);
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
   const submit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -32,7 +34,7 @@ export function HeroSection() {
   ];
 
   return (
-    <section className="fm-hero relative isolate w-full overflow-hidden" aria-label={L("مقدمة", "Introduction")} data-testid="section-hero">
+    <section className="fm-hero relative isolate z-20 w-full overflow-x-clip" aria-label={L("مقدمة", "Introduction")} data-testid="section-hero">
       <div className="fm-hero-glow" aria-hidden="true" />
       <div className="relative mx-auto grid w-full max-w-[80rem] items-center lg:min-h-[480px] lg:grid-cols-[minmax(0,40fr)_minmax(0,60fr)] lg:gap-10 lg:px-6 lg:py-12 xl:gap-14 xl:px-8">
         <div className="min-w-0 lg:order-2" data-testid="hero-media-frame">
@@ -58,11 +60,13 @@ export function HeroSection() {
             <p className="mt-3 max-w-xl text-[14.5px] leading-7 text-white/72 sm:text-[15.5px]">{t("hero.introduction")}</p>
           </div>
 
+          <div className="relative z-20" onFocus={() => setFocus(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node)) setTimeout(() => setFocus(false), 120); }}
+            onKeyDown={(e) => { if (e.key === "Escape") setFocus(false); }}>
           <form onSubmit={submit} role="search" className="fm-hero-search" data-testid="form-hero-search">
             <label className="relative min-w-0 flex-1">
               <span className="sr-only">{L("ابحث عن منتج", "Search products")}</span>
               <Search className="pointer-events-none absolute start-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-[hsl(var(--brand-deep))]/45" />
-              <input type="search" value={q} onChange={(e) => setQ(e.target.value)} enterKeyHint="search" data-testid="input-hero-search"
+              <input type="search" value={q} onChange={(e) => { setQ(e.target.value); setFocus(true); }} enterKeyHint="search" data-testid="input-hero-search" autoComplete="off" aria-autocomplete="list"
                 placeholder={L("ابحث باسم القطعة أو الجهاز…", "Search a part or device…")}
                 className="h-[52px] w-full rounded-[12px] bg-white pe-3 ps-11 text-[15px] text-[hsl(var(--brand-deep))] outline-none placeholder:text-[hsl(var(--brand-deep))]/45" />
             </label>
@@ -72,6 +76,8 @@ export function HeroSection() {
               <span className="sr-only sm:hidden">{L("بحث", "Search")}</span>
             </button>
           </form>
+          {focus && q.trim().length >= 2 && <SearchSuggest q={q} onPick={() => setFocus(false)} className="absolute inset-x-0 top-[calc(100%+8px)]" />}
+          </div>
           <div className="-mt-1 flex flex-wrap items-center gap-1.5 text-[12.5px] text-white/60">
             <span>{L("الأكثر بحثًا:", "Popular:")}</span>
             {quick.map((k) => (

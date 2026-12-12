@@ -13,6 +13,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Skeleton } from "@/components/ui/skeleton";
 import { getSessionId } from "@/lib/session";
 import { useToast } from "@/hooks/use-toast";
+import { announceCartAdd } from "@/components/store/CartDrawer";
 import { ShoppingCart, ChevronLeft, ChevronRight, Minus, Plus, Loader2, PackageX, Truck, ReceiptText, CreditCard, Box } from "lucide-react";
 import { ProductCard } from "@/components/ProductCard";
 import { StatusPill, Ticks } from "@/components/store/kit";
@@ -22,6 +23,9 @@ import { getCategoryDisplay } from "@/lib/categories";
 import { Price, useTaxNote } from "@/components/ProductCard";
 import { FavoriteButton } from "@/components/store/FavoriteButton";
 import { MaintenancePanel } from "@/components/store/MaintenancePanel";
+import { OrderTogether } from "@/components/store/OrderTogether";
+import { RecentlyViewed } from "@/components/store/RecentlyViewed";
+import { pushRecent } from "@/lib/recently-viewed";
 import { PackagingInfo } from "@/components/PackagingInfo";
 
 export default function ProductDetail() {
@@ -33,6 +37,7 @@ export default function ProductDetail() {
   const L = useL();
 
   useEffect(() => { if (productId) track("product_view", { productId }); }, [productId]);
+  useEffect(() => { if (productId && !preview) pushRecent(productId); }, [productId, preview]);
   const { data: product, isLoading, isError } = useGetProduct(productId, {
     query: { enabled: !!productId, queryKey: getGetProductQueryKey(productId) }
   });
@@ -85,7 +90,7 @@ export default function ProductDetail() {
         queryClient.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
         track("cart_add", { productId: product.id });
         if (directPurchase) setLocation("/checkout");
-        else toast({ title: L("تمت الإضافة إلى السلة", "Added to cart"), description: name });
+        else announceCartAdd(product.id);
       },
       onError: () => toast({ title: t("common.error"), description: L("تعذرت إضافة المنتج. حاول مرة أخرى.", "Could not add the item. Please try again."), variant: "destructive" }),
     });
@@ -248,6 +253,8 @@ export default function ProductDetail() {
                   ))}
                 </ul>
 
+                {!preview && <OrderTogether product={product} />}
+
                 {(product.description || specs.length > 0 || compat.length > 0) && (
                   <div className="divide-y rounded-2xl border bg-white">
                     {product.description && (
@@ -291,6 +298,8 @@ export default function ProductDetail() {
         </section>
       )}
       <Ticks className="mt-0 hidden md:block" />
+
+      {!preview && product && <RecentlyViewed excludeId={product.id} className="border-t py-10 md:py-14" />}
 
       {/* Mobile sticky purchase bar, above the bottom navigation */}
       {product && (

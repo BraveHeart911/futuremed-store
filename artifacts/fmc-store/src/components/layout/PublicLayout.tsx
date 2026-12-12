@@ -1,3 +1,5 @@
+import { SearchSuggest } from "@/components/store/SearchSuggest";
+import { CartDrawer } from "@/components/store/CartDrawer";
 import { ConsentBanner } from "@/components/privacy/ConsentBanner";
 import { ReferralPopup } from "@/components/privacy/ReferralPopup";
 import { Link, useLocation } from "wouter";
@@ -359,7 +361,8 @@ export function PublicLayout({ children, previewBanner }: { children: React.Reac
               </label>
               <SheetClose className={iconBtn} aria-label={L("إغلاق البحث", "Close search")}><X className="h-5 w-5" /></SheetClose>
             </form>
-            {tiles.length > 0 && (
+            {q.trim().length >= 2 && <SearchSuggest q={q} onPick={() => setSearchOpen(false)} className="mt-3" />}
+            {q.trim().length < 2 && tiles.length > 0 && (
               <div className="mt-4">
                 <p className="fm-overline mb-2 px-1 text-muted-foreground">{L("تصفح الفئات", "Browse categories")}</p>
                 <div className="flex flex-wrap gap-2">
@@ -376,6 +379,7 @@ export function PublicLayout({ children, previewBanner }: { children: React.Reac
           </div>
         </SheetContent>
       </Sheet>
+      <CartDrawer />
       <ConsentBanner />
       <ReferralPopup />
     </div>

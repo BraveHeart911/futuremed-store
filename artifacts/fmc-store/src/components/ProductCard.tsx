@@ -9,6 +9,7 @@ import { formatSAR } from "@/lib/format";
 import { getSessionId } from "@/lib/session";
 import { track } from "@/lib/analytics";
 import { useToast } from "@/hooks/use-toast";
+import { announceCartAdd } from "@/components/store/CartDrawer";
 import { FavoriteButton } from "@/components/store/FavoriteButton";
 import { useDraftPreview } from "@/lib/draft-preview";
 
@@ -70,7 +71,7 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
       onSuccess: () => {
         track("cart_add", { productId: product.id });
         qc.invalidateQueries({ queryKey: getGetCartQueryKey({ sessionId }) });
-        toast({ title: L("تمت الإضافة إلى السلة", "Added to cart"), description: name });
+        announceCartAdd(product.id);
       },
       onError: () => toast({ title: L("تعذرت الإضافة", "Could not add"), description: L("حاول مرة أخرى.", "Please try again."), variant: "destructive" }),
     });

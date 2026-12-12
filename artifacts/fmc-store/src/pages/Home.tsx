@@ -1,11 +1,14 @@
+import { useState } from "react";
+import { useI18n } from "@/lib/i18n";
+import { RecentlyViewed } from "@/components/store/RecentlyViewed";
 import { Link } from "wouter";
 import { useCatalogProducts as useListProducts, useCatalogCategories as useListCategories } from "@/lib/catalog-hooks";
 import { BadgeCheck, FileText, Globe2, Headset, ReceiptText, ShieldCheck, Wrench } from "lucide-react";
-import { useListActiveOffers } from "@workspace/api-client-react";
+import { useListActiveOffers, type Product } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HeroSection } from "@/components/home/HeroSection";
 import { QuickServices } from "@/components/home/QuickServices";
-import { CategorySection } from "@/components/home/CategorySection";
+import { CategorySection, storeTiles } from "@/components/home/CategorySection";
 import { MaintenanceShowcase } from "@/components/home/MaintenanceShowcase";
 import { ProductCard } from "@/components/ProductCard";
 import { OfferCard } from "@/pages/Offers";
@@ -20,7 +23,7 @@ import { useL } from "@/lib/l";
 export default function Home() {
   const L = useL();
   const offers = useListActiveOffers();
-  const products = useListProducts({ limit: 8 });
+  const products = useListProducts({ limit: 50 });
   const categories = useListCategories();
   const hasOffers = !!offers.data && offers.data.length > 0;
   const hasProducts = !!products.data && products.data.length > 0;
@@ -35,14 +38,7 @@ export default function Home() {
       {products.isLoading ? (
         <section className="pb-12 md:pb-20"><div className="fm-container grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">{Array.from({ length: 4 }).map((_, i) => <Skeleton key={i} className="aspect-[3/4] rounded-2xl" />)}</div></section>
       ) : hasProducts ? (
-        <section className="pb-12 md:pb-20" aria-labelledby="home-products">
-          <div className="fm-container">
-            <SectionHeader overline="Products" id="home-products" title={L("منتجات مختارة لعيادتك", "Picked for your clinic")}
-              lead={L("قطع ومستهلكات أصلية المواصفات، بسعر واضح قبل الضريبة وبعدها.", "Genuine-spec parts and consumables, priced clearly before and after VAT.")}
-              action={<Link href="/shop" className="fm-btn fm-btn-outline h-10 min-h-0 text-sm" data-testid="link-shop-all">{L("عرض الكل", "View all")}</Link>} />
-            <ul className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">{products.data!.map((p) => <li key={p.id} className="min-w-0"><ProductCard product={p} /></li>)}</ul>
-          </div>
-        </section>
+        <ProductShowcase products={products.data!} categories={categories.data} />
       ) : (
         <div className="fm-container pb-6 md:pb-10" data-testid="status-home-catalog-empty">
           <p className="rounded-xl border border-dashed bg-white px-4 py-3 text-sm text-muted-foreground">
@@ -52,6 +48,8 @@ export default function Home() {
           </p>
         </div>
       )}
+
+      <RecentlyViewed className="pb-12 md:pb-20" />
 
       {hasOffers && (
         <section className="pb-12 md:pb-20" aria-labelledby="home-offers">
@@ -180,6 +178,36 @@ function OrderBand() {
             </ol>
           </div>
         </div>
+      </div>
+    </section>
+  );
+}
+
+/** Published products with one-tap category tabs: a swipe rail on phones, a 4-column grid on desktop. */
+function ProductShowcase({ products, categories }: { products: Product[]; categories?: Parameters<typeof storeTiles>[0] }) {
+  const L = useL();
+  const { lang } = useI18n();
+  const [tab, setTab] = useState<number | "all">("all");
+  const tabs = storeTiles(categories).filter((t) => t.id != null && products.some((p) => p.categoryId === t.id));
+  const list = (tab === "all" ? [...products].sort((a, b) => Number(!!b.featured) - Number(!!a.featured)) : products.filter((p) => p.categoryId === tab)).slice(0, 8);
+  const chip = (on: boolean) => `shrink-0 rounded-full border px-3.5 py-2 text-[13px] font-semibold transition-colors ${on ? "border-primary bg-primary text-primary-foreground" : "bg-white text-foreground/80 hover:border-primary/40 hover:text-primary"}`;
+  return (
+    <section className="pb-12 md:pb-20" aria-labelledby="home-products">
+      <div className="fm-container">
+        <SectionHeader overline="Products" id="home-products" title={L("منتجات مختارة لعيادتك", "Picked for your clinic")}
+          lead={L("قطع ومستهلكات أصلية المواصفات، بسعر واضح قبل الضريبة وبعدها.", "Genuine-spec parts and consumables, priced clearly before and after VAT.")}
+          action={<Link href={tab === "all" ? "/shop" : `/shop?categoryId=${tab}`} className="fm-btn fm-btn-outline h-10 min-h-0 text-sm" data-testid="link-shop-all">{L("عرض الكل", "View all")}</Link>} />
+        <div className="fm-rail mb-4 !grid-flow-col !auto-cols-max md:mb-6" role="tablist" aria-label={L("تصفية حسب الفئة", "Filter by category")}>
+          <button role="tab" aria-selected={tab === "all"} onClick={() => setTab("all")} className={chip(tab === "all")} data-testid="tab-products-all">{L("الكل", "All")}</button>
+          {tabs.map((t) => (
+            <button key={t.key} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id!)} className={chip(tab === t.id)} data-testid={`tab-products-${t.id}`}>
+              {lang === "ar" ? t.nameAr : t.nameEn}
+            </button>
+          ))}
+        </div>
+        <ul key={String(tab)} className="fm-rail fm-fade-in auto-cols-[46%] min-[480px]:auto-cols-[38%] md:mx-0 md:grid md:grid-flow-row md:grid-cols-3 md:px-0 md:overflow-visible lg:grid-cols-4 md:gap-4">
+          {list.map((p) => <li key={p.id} className="min-w-0"><ProductCard product={p} /></li>)}
+        </ul>
       </div>
     </section>
   );

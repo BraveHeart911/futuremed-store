@@ -534,6 +534,10 @@ html[lang="ar"] .fm-overline:not([dir="ltr"]) { font-family: var(--app-font-sans
 .fm-strike { position: relative; display: inline-block; }
 .fm-strike::after { content: ""; position: absolute; inset-inline: -2px; top: 52%; height: 1.5px; background: currentColor; opacity: .8; }
 
+/* Soft entrance for content that swaps in place (tabs). Plays on mount only, so nothing stays hidden. */
+@keyframes fm-fade-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) { .fm-fade-in > * { animation: fm-fade-in .45s cubic-bezier(.2,.7,.2,1) both; } .fm-fade-in > *:nth-child(2) { animation-delay: .04s; } .fm-fade-in > *:nth-child(3) { animation-delay: .08s; } .fm-fade-in > *:nth-child(4) { animation-delay: .12s; } .fm-fade-in > *:nth-child(n+5) { animation-delay: .16s; } }
+
 /* Studio plate behind machine cut-outs (maintenance). */
 .fm-machine-plate { background: radial-gradient(70% 60% at 50% 42%, #ffffff 0%, hsl(80 10% 92%) 70%, hsl(84 12% 86%) 100%); }
 

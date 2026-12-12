@@ -530,6 +530,10 @@ html[lang="ar"] .fm-overline:not([dir="ltr"]) { font-family: var(--app-font-sans
 /* Category tiles: photographic plates with a quiet label bar. */
 .fm-tile-plate { background: radial-gradient(80% 80% at 50% 40%, #fff 0%, hsl(var(--plate)) 100%); }
 
+/* Strike-through that also crosses inline-flex price chips (text-decoration does not). */
+.fm-strike { position: relative; display: inline-block; }
+.fm-strike::after { content: ""; position: absolute; inset-inline: -2px; top: 52%; height: 1.5px; background: currentColor; opacity: .8; }
+
 /* Product card image plate. */
 .fm-card-plate { background: radial-gradient(90% 75% at 50% 45%, #fff 55%, hsl(84 16% 95%) 100%); }
 

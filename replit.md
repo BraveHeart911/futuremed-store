@@ -74,3 +74,5 @@ An official B2B e-commerce platform for Future Med Company (FMC), a Saudi Arabia
 
 - See the `pnpm-workspace` skill for workspace structure, TypeScript setup, and package details
 - Controlled Claude refinement evidence and rollback: `docs/claude-integration-review.md`
+- Working outside Replit (local DB, API proxy, checks): `docs/local-development.md`
+- Dev servers restrict `/@fs` to the app folder, `lib/api-client-react` and `node_modules` (`server.fs.allow`); keep it that way.

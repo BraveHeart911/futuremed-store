@@ -212,7 +212,10 @@ export default function ProductDetail() {
                       </div>
                     )}
                     {!hasPacks && product.compareAtPrice != null && product.price != null && product.compareAtPrice > product.price && (
-                      <p className="mt-1 text-sm text-muted-foreground line-through"><Price amount={product.compareAtPrice * quantity} /></p>
+                      <p className="mt-1.5 flex flex-wrap items-center gap-2 text-sm text-muted-foreground" data-testid="text-compare-at">
+                        <span className="fm-strike"><Price amount={product.compareAtPrice * quantity} /></span>
+                        <span dir="ltr" className="fm-num rounded-full bg-[hsl(var(--signal))]/12 px-2 py-0.5 text-[11.5px] font-semibold text-[hsl(32_70%_32%)]">−{Math.round((1 - product.price / product.compareAtPrice) * 100)}%</span>
+                      </p>
                     )}
 
                     <div className="mt-5 flex flex-wrap items-center gap-3">

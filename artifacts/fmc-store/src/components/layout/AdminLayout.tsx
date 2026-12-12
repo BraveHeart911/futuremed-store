@@ -15,7 +15,13 @@ import {
   Receipt,
   Boxes,
   ShieldCheck,
-  MonitorSmartphone
+  MonitorSmartphone,
+  LineChart,
+  Users,
+  ListChecks,
+  Link2,
+  TicketPercent,
+  Gift,
 } from "lucide-react";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
@@ -24,107 +30,124 @@ import { useI18n } from "@/lib/i18n";
 import { logoSrc } from "@/lib/l";
 import { useAdminAuth } from "@/components/admin/AdminGate";
 
+type NavItem = { href: string; label: string; icon: typeof LayoutDashboard };
+
 export function AdminLayout({ children }: { children: React.ReactNode }) {
   const [location] = useLocation();
-  const { t, lang } = useI18n();
+  const { t, lang, dir } = useI18n();
   const auth = useAdminAuth();
+  const [open, setOpen] = useState(false);
+  const A = (ar: string, en: string) => (lang === "ar" ? ar : en);
 
-  const navItems = [
-    { href: "/admin", label: t('admin.dashboard'), icon: LayoutDashboard },
-    { href: "/admin/products", label: t('admin.products'), icon: Package },
-    { href: "/admin/store-preview", label: lang === "ar" ? "معاينة تصميم المتجر" : "Store design preview", icon: MonitorSmartphone },
-    { href: "/admin/orders", label: t('admin.orders'), icon: ShoppingCart },
-    { href: "/admin/offers", label: t('admin.offers'), icon: Tags },
-    { href: "/admin/tasks", label: t('admin.tasks'), icon: ClipboardList },
-    { href: "/admin/quotes", label: t('admin.quotes'), icon: FileText },
-    { href: "/admin/invoices", label: lang === "ar" ? "الفواتير" : "Invoices", icon: Receipt },
-    { href: "/admin/inventory", label: lang === "ar" ? "المخزون" : "Inventory", icon: Boxes },
-    { href: "/admin/warranty", label: lang === "ar" ? "الضمان" : "Warranty", icon: ShieldCheck },
-    { href: "/admin/maintenance", label: lang === "ar" ? "طلبات الصيانة" : "Maintenance", icon: Wrench },
-    { href: "/admin/audit", label: lang === "ar" ? "سجل التدقيق" : "Audit log", icon: ScrollText },
-    { href: "/admin/catalog-review", label: lang === "ar" ? "مراجعة الكتالوج" : "Catalog review", icon: Package },
-    { href: "/admin/compatibility", label: lang === "ar" ? "التوافق" : "Compatibility", icon: Package },
-    { href: "/admin/customers", label: lang === "ar" ? "العملاء" : "Customers", icon: FileText },
-    { href: "/admin/promotions", label: lang === "ar" ? "القسائم والحملات" : "Promotions", icon: Tags },
-    { href: "/admin/referrals", label: lang === "ar" ? "الإحالات والمحفظة" : "Referrals & wallet", icon: Tags },
-    { href: "/admin/analytics", label: lang === "ar" ? "التحليلات" : "Analytics", icon: LayoutDashboard },
-    { href: "/admin/erp", label: lang === "ar" ? "ربط ERP" : "ERP link", icon: PlugZap },
+  // Same pages as before, grouped by job so the owner finds things faster.
+  const groups: { title: string; items: NavItem[] }[] = [
+    { title: A("نظرة عامة", "Overview"), items: [
+      { href: "/admin", label: t('admin.dashboard'), icon: LayoutDashboard },
+      { href: "/admin/analytics", label: A("التحليلات", "Analytics"), icon: LineChart },
+    ] },
+    { title: A("المبيعات", "Sales"), items: [
+      { href: "/admin/orders", label: t('admin.orders'), icon: ShoppingCart },
+      { href: "/admin/quotes", label: t('admin.quotes'), icon: FileText },
+      { href: "/admin/invoices", label: A("الفواتير", "Invoices"), icon: Receipt },
+      { href: "/admin/customers", label: A("العملاء", "Customers"), icon: Users },
+    ] },
+    { title: A("الكتالوج", "Catalogue"), items: [
+      { href: "/admin/products", label: t('admin.products'), icon: Package },
+      { href: "/admin/catalog-review", label: A("مراجعة الكتالوج", "Catalog review"), icon: ListChecks },
+      { href: "/admin/compatibility", label: A("التوافق", "Compatibility"), icon: Link2 },
+      { href: "/admin/inventory", label: A("المخزون", "Inventory"), icon: Boxes },
+      { href: "/admin/store-preview", label: A("معاينة تصميم المتجر", "Store design preview"), icon: MonitorSmartphone },
+    ] },
+    { title: A("التسويق", "Marketing"), items: [
+      { href: "/admin/offers", label: t('admin.offers'), icon: Tags },
+      { href: "/admin/promotions", label: A("القسائم والحملات", "Promotions"), icon: TicketPercent },
+      { href: "/admin/referrals", label: A("الإحالات والمحفظة", "Referrals & wallet"), icon: Gift },
+    ] },
+    { title: A("التشغيل", "Operations"), items: [
+      { href: "/admin/maintenance", label: A("طلبات الصيانة", "Maintenance"), icon: Wrench },
+      { href: "/admin/warranty", label: A("الضمان", "Warranty"), icon: ShieldCheck },
+      { href: "/admin/tasks", label: t('admin.tasks'), icon: ClipboardList },
+      { href: "/admin/audit", label: A("سجل التدقيق", "Audit log"), icon: ScrollText },
+      { href: "/admin/erp", label: A("ربط ERP", "ERP link"), icon: PlugZap },
+    ] },
   ];
+  const isActive = (href: string) => location === href || (href !== "/admin" && location.startsWith(href));
+  const current = groups.flatMap((g) => g.items).find((i) => isActive(i.href));
 
   const SidebarContent = () => (
-    <div className="flex h-full flex-col gap-4">
-      <div className="flex h-16 items-center border-b px-6">
-        <Link href="/" className="flex items-center gap-3">
-          <img src={logoSrc} alt="FMC Logo" className="h-8 w-auto" />
-          <span className="font-semibold text-lg">FMC Admin</span>
-        </Link>
+    <div className="flex h-full flex-col bg-[hsl(var(--brand-deep))] text-white">
+      <div className="flex h-16 items-center gap-3 border-b border-white/10 px-5">
+        <span className="grid h-9 w-9 place-items-center rounded-xl bg-white p-1"><img src={logoSrc} alt="" className="h-full w-full object-contain" /></span>
+        <span className="min-w-0">
+          <span className="block font-display text-[15px] font-semibold leading-tight">FMC Admin</span>
+          <span className="block text-[11px] text-white/50">{A("لوحة إدارة المتجر", "Store control panel")}</span>
+        </span>
       </div>
-      <div className="flex-1 overflow-auto py-2">
-        <nav className="grid items-start px-4 text-sm font-medium gap-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = location === item.href || (item.href !== "/admin" && location.startsWith(item.href));
-            return (
-              <Link
-                key={item.href}
-                href={item.href}
-                className={`flex items-center gap-3 rounded-lg px-3 py-2 transition-all hover:text-primary ${
-                  isActive ? "bg-muted text-primary" : "text-muted-foreground"
-                }`}
-              >
-                <Icon className="h-4 w-4" />
-                {item.label}
-              </Link>
-            );
-          })}
+      <div className="flex-1 overflow-auto px-3 py-4">
+        <nav className="space-y-5 text-[13.5px]" aria-label={A("أقسام الإدارة", "Admin sections")}>
+          {groups.map((g) => (
+            <div key={g.title}>
+              <p className="px-3 pb-1.5 text-[11px] font-semibold uppercase tracking-wide text-white/40">{g.title}</p>
+              <ul className="space-y-0.5">
+                {g.items.map((item) => {
+                  const Icon = item.icon; const on = isActive(item.href);
+                  return (
+                    <li key={item.href}>
+                      <Link href={item.href} onClick={() => setOpen(false)} aria-current={on ? "page" : undefined}
+                        className={`flex items-center gap-3 rounded-lg px-3 py-2 font-medium transition-colors ${on ? "bg-white text-[hsl(var(--brand-deep))] shadow-sm" : "text-white/70 hover:bg-white/[.07] hover:text-white"}`}>
+                        <Icon className={`h-4 w-4 shrink-0 ${on ? "text-primary" : ""}`} />
+                        <span className="truncate">{item.label}</span>
+                      </Link>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
         </nav>
       </div>
-      <div className="mt-auto p-4 border-t flex flex-col gap-2">
+      <div className="mt-auto flex flex-col gap-1.5 border-t border-white/10 p-3">
         {auth && (
-          <Button variant="secondary" className="w-full justify-start gap-2" size="sm" onClick={() => void auth.logout()} disabled={auth.loggingOut} data-testid="button-admin-logout">
-            <Lock className="h-4 w-4" />
-            {lang === "ar" ? "تسجيل الخروج" : "Sign out"}
-          </Button>
+          <button type="button" className="flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] font-medium text-white/75 hover:bg-white/[.07] hover:text-white disabled:opacity-50" onClick={() => void auth.logout()} disabled={auth.loggingOut} data-testid="button-admin-logout">
+            <Lock className="h-4 w-4" />{A("تسجيل الخروج", "Sign out")}
+          </button>
         )}
-        <Link href="/">
-          <Button variant="outline" className="w-full justify-start gap-2" size="sm">
-            <LogOut className="h-4 w-4" />
-            {t('admin.exit')}
-          </Button>
+        <Link href="/" className="flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] font-medium text-white/75 hover:bg-white/[.07] hover:text-white">
+          <LogOut className="h-4 w-4 rtl:-scale-x-100" />{t('admin.exit')}
         </Link>
       </div>
     </div>
   );
 
   return (
-    <div className="grid min-h-screen w-full grid-cols-[minmax(0,1fr)] md:grid-cols-[220px_minmax(0,1fr)] lg:grid-cols-[280px_minmax(0,1fr)]">
-      <div className="hidden border-e bg-muted/40 md:block">
+    <div className="grid min-h-screen w-full grid-cols-[minmax(0,1fr)] md:grid-cols-[232px_minmax(0,1fr)] lg:grid-cols-[264px_minmax(0,1fr)]">
+      <aside className="sticky top-0 hidden h-screen md:block">
         <SidebarContent />
-      </div>
+      </aside>
       <div className="flex min-w-0 flex-col">
-        <header className="flex h-14 items-center gap-4 border-b bg-muted/40 px-4 lg:h-[60px] lg:px-6">
-          <Sheet>
+        <header className="sticky top-0 z-30 flex h-14 items-center gap-3 border-b bg-white/90 px-4 backdrop-blur lg:h-[60px] lg:px-8">
+          <Sheet open={open} onOpenChange={setOpen}>
             <SheetTrigger asChild>
-              <Button
-                variant="outline"
-                size="icon"
-                className="shrink-0 md:hidden"
-              >
+              <Button variant="outline" size="icon" className="shrink-0 md:hidden">
                 <Menu className="h-5 w-5" />
-                <span className="sr-only">Toggle navigation menu</span>
+                <span className="sr-only">{A("القائمة", "Toggle navigation menu")}</span>
               </Button>
             </SheetTrigger>
-            <SheetContent side="left" className="flex flex-col p-0 w-72">
+            <SheetContent side={dir === "rtl" ? "right" : "left"} className="flex w-72 flex-col border-0 p-0">
               <SidebarContent />
             </SheetContent>
           </Sheet>
-          <div className="flex w-full flex-1 justify-end">
-            <Link href="/admin/store-preview" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-4 text-sm font-semibold text-primary-foreground" data-testid="link-open-draft-storefront">
-              <MonitorSmartphone className="h-4 w-4" />{lang === "ar" ? "معاينة المتجر والمسودات" : "Preview storefront & drafts"}
+          <p className="min-w-0 truncate text-sm text-muted-foreground">
+            <span className="hidden sm:inline">FMC Admin</span>
+            {current && <><span className="mx-2 hidden text-border sm:inline">/</span><span className="font-semibold text-foreground">{current.label}</span></>}
+          </p>
+          <div className="flex flex-1 justify-end">
+            <Link href="/admin/store-preview" className="inline-flex min-h-10 items-center gap-2 rounded-lg bg-primary px-3.5 text-sm font-semibold text-primary-foreground sm:px-4" data-testid="link-open-draft-storefront">
+              <MonitorSmartphone className="h-4 w-4" /><span className="hidden sm:inline">{A("معاينة المتجر والمسودات", "Preview storefront & drafts")}</span>
             </Link>
           </div>
         </header>
-        <main className="flex min-w-0 flex-1 flex-col gap-4 p-4 lg:gap-6 lg:p-8 bg-background">
+        <main className="flex min-w-0 flex-1 flex-col gap-4 bg-[hsl(var(--background))] p-4 lg:gap-6 lg:p-8">
           {children}
         </main>
       </div>

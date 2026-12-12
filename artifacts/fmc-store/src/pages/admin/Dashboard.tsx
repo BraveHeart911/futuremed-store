@@ -30,11 +30,12 @@ export default function AdminDashboard() {
     );
   }
 
+  // "Revenue" from the API sums every order total, unpaid and cancelled included, so it is labelled as order value.
   const statCards = [
-    { title: lang === 'ar' ? 'إجمالي الإيرادات' : "Total Revenue", value: formatSAR(stats.totalRevenue), icon: DollarSign, color: "text-primary" },
-    { title: lang === 'ar' ? 'إجمالي الطلبات' : "Total Orders", value: stats.totalOrders.toString(), icon: ShoppingCart, color: "text-blue-600" },
-    { title: lang === 'ar' ? 'طلبات معلقة' : "Pending Orders", value: stats.pendingOrders.toString(), icon: Clock, color: "text-amber-600" },
-    { title: lang === 'ar' ? 'إجمالي المنتجات' : "Total Products", value: stats.totalProducts.toString(), icon: Package, color: "text-indigo-600" },
+    { title: lang === 'ar' ? 'قيمة الطلبات' : "Order value", hint: lang === 'ar' ? 'كل الحالات، تشمل غير المدفوعة' : 'All statuses, unpaid included', value: formatSAR(stats.totalRevenue), icon: DollarSign, tone: "bg-[hsl(var(--brand-deep))] text-[hsl(var(--brand-mint))]" },
+    { title: lang === 'ar' ? 'إجمالي الطلبات' : "Total orders", hint: lang === 'ar' ? 'منذ الإطلاق' : 'Since launch', value: stats.totalOrders.toString(), icon: ShoppingCart, tone: "bg-secondary text-primary" },
+    { title: lang === 'ar' ? 'طلبات معلقة' : "Pending orders", hint: lang === 'ar' ? 'بانتظار التأكيد' : 'Awaiting confirmation', value: stats.pendingOrders.toString(), icon: Clock, tone: "bg-[hsl(40_80%_93%)] text-[hsl(32_70%_32%)]" },
+    { title: lang === 'ar' ? 'إجمالي المنتجات' : "Total products", hint: lang === 'ar' ? 'كل الحالات' : 'All statuses', value: stats.totalProducts.toString(), icon: Package, tone: "bg-secondary text-primary" },
   ];
 
   const chartColors = ['#5A7759', '#3F5A3F', '#8EB38C', '#B1CDB0', '#344A34'];
@@ -54,7 +55,7 @@ export default function AdminDashboard() {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold tracking-tight">{t('admin.dashboard')}</h1>
+        <div><h1 className="font-display text-2xl font-bold md:text-3xl">{t('admin.dashboard')}</h1><p className="mt-1 text-sm text-muted-foreground">{lang === 'ar' ? 'ملخص المتجر اليوم' : 'Your store at a glance'}</p></div>
         <div className="flex items-center gap-2">
           <Link href="/admin/quotes" className="flex items-center gap-2 px-4 py-2 bg-secondary text-secondary-foreground rounded-md text-sm font-medium hover:bg-secondary/80">
             <FileText className="w-4 h-4" />
@@ -67,13 +68,14 @@ export default function AdminDashboard() {
         {statCards.map((card) => {
           const Icon = card.icon;
           return (
-            <Card key={card.title}>
-              <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-                <CardTitle className="text-sm font-medium">{card.title}</CardTitle>
-                <Icon className={`h-4 w-4 ${card.color}`} />
-              </CardHeader>
-              <CardContent>
-                <div className="text-2xl font-bold font-mono" dir="ltr">{card.value}</div>
+            <Card key={card.title} className="rounded-2xl border-border/70 shadow-none">
+              <CardContent className="flex items-start gap-4 p-5">
+                <span className={`grid h-11 w-11 shrink-0 place-items-center rounded-xl ${card.tone}`}><Icon className="h-5 w-5" /></span>
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-muted-foreground">{card.title}</p>
+                  <div className="mt-1 font-display text-2xl font-bold tabular-nums" dir="ltr">{card.value}</div>
+                  <p className="mt-0.5 text-[11.5px] text-muted-foreground">{card.hint}</p>
+                </div>
               </CardContent>
             </Card>
           );

@@ -87,6 +87,15 @@ export default defineConfig({
     ...(process.env.API_PROXY ? { proxy: { "/api": { target: process.env.API_PROXY, changeOrigin: false } } } : {}),
     fs: {
       strict: true,
+      // Only the storefront, its one shared client package and installed dependencies may be served through /@fs.
+      // Without this, Vite allows the whole pnpm workspace: server source, SQL scripts and notes were readable
+      // from the public Development preview URL.
+      allow: [
+        path.resolve(import.meta.dirname),
+        path.resolve(import.meta.dirname, "..", "..", "lib", "api-client-react"),
+        path.resolve(import.meta.dirname, "..", "..", "node_modules"),
+        path.resolve(import.meta.dirname, "node_modules"),
+      ],
       // Keep Vite's defaults and forbid private workspace material through /@fs.
       deny: [
         ".env", ".env.*", "*.{crt,pem}", "**/.git/**",

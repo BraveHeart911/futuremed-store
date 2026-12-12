@@ -61,6 +61,12 @@ export default defineConfig({
     allowedHosts: true,
     fs: {
       strict: true,
+      // Serve only this sandbox and installed dependencies through /@fs (not the whole workspace).
+      allow: [
+        path.resolve(import.meta.dirname),
+        path.resolve(import.meta.dirname, "..", "..", "node_modules"),
+        path.resolve(import.meta.dirname, "node_modules"),
+      ],
       // This preview shares the workspace; never expose backups or staging via /@fs.
       deny: [
         ".env", ".env.*", "*.{crt,pem}", "**/.git/**",

@@ -143,7 +143,7 @@ export default function Shop() {
   const selectCls = "h-11 w-full rounded-[10px] border bg-white px-3 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60";
   const filterFields = (
     <div className="space-y-5">
-      <p className="-mb-2 text-[13px] font-semibold text-primary">{L("حسب جهازك", "By your system")}</p>
+      <p className="fm-kicker text-[12.5px]">{L("حسب جهازك", "By your system")}</p>
       <label className="block text-sm">
         <span className="mb-1.5 block font-semibold">{L("الشركة المصنّعة للجهاز المتوافق", "Compatible device manufacturer")}</span>
         <select data-testid="filter-device-manufacturer" value={deviceManufacturerId} onChange={(e) => setParam("deviceManufacturerId", e.target.value)} className={selectCls} disabled={!filters?.deviceManufacturers.length}>

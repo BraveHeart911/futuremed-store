@@ -148,7 +148,7 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
           {product.price != null ? (
             <span className="flex flex-wrap items-baseline gap-x-1.5">
               <Price amount={product.price} className="block font-display text-base font-bold text-foreground sm:text-[17px]" />
-              {discount > 0 && <s className="text-[11.5px] text-muted-foreground"><Price amount={product.compareAtPrice!} /></s>}
+              {discount > 0 && <span className="fm-strike text-[11.5px] text-muted-foreground"><Price amount={product.compareAtPrice!} /></span>}
             </span>
           ) : (
             <span className="block text-xs text-muted-foreground">{hasPacks ? L("السعر عند اختيار العبوة", "Price on pack") : L("السعر غير معروف", "Price unknown")}</span>

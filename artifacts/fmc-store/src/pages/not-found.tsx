@@ -1,4 +1,5 @@
-import { Link } from "wouter";
+import { useState } from "react";
+import { Link, useLocation } from "wouter";
 import { Compass, Search, ShoppingBag, Wrench } from "lucide-react";
 import { useL } from "@/lib/l";
 import { Ticks } from "@/components/store/kit";
@@ -6,6 +7,8 @@ import { Ticks } from "@/components/store/kit";
 /** Customer-facing 404: bilingual, on-brand, with the routes most visitors were looking for. */
 export default function NotFound() {
   const L = useL();
+  const [, setLocation] = useLocation();
+  const [q, setQ] = useState("");
   const routes = [
     { href: "/shop", icon: ShoppingBag, t: L("تصفح المتجر", "Browse the shop") },
     { href: "/categories", icon: Compass, t: L("كل الفئات", "All categories") },
@@ -20,11 +23,11 @@ export default function NotFound() {
         {L("ربما نُقل الرابط أو لم يعد متاحًا. جرّب البحث عن القطعة، أو انتقل إلى إحدى الصفحات التالية.",
           "The link may have moved or is no longer available. Try searching for the part, or go to one of these pages.")}
       </p>
-      <form action="/shop" method="get" role="search" className="mt-6 flex w-full max-w-md gap-2">
+      <form onSubmit={(e) => { e.preventDefault(); const t = q.trim(); setLocation(t ? `/shop?search=${encodeURIComponent(t)}` : "/shop"); }} role="search" className="mt-6 flex w-full max-w-md gap-2">
         <label className="relative flex-1">
           <span className="sr-only">{L("بحث", "Search")}</span>
           <Search className="pointer-events-none absolute start-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-          <input name="search" type="search" className="fm-input ps-10" placeholder={L("ابحث عن منتج…", "Search products…")} data-testid="input-404-search" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} className="fm-input ps-10" placeholder={L("ابحث عن منتج…", "Search products…")} data-testid="input-404-search" />
         </label>
         <button className="fm-btn fm-btn-primary" type="submit">{L("بحث", "Search")}</button>
       </form>

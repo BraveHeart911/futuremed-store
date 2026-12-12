@@ -35,6 +35,12 @@ import { AdminInvoices, AdminInventory, AdminWarranty } from "@/pages/admin/Reco
 import { AdminCatalogReview, AdminCompatibility, AdminCustomers, AdminPromotions, AdminReferrals, AdminAnalytics } from "@/pages/admin/Commerce";
 
 import { I18nProvider } from "@/lib/i18n";
+import { memoryLocation } from "wouter/memory-location";
+import { DemoBanner } from "@/demo/DemoBanner";
+
+// The clickable demo runs as a static page in a sandboxed frame, so it routes in memory instead of the address bar.
+const DEMO = import.meta.env.VITE_DEMO === "1";
+const demoLocation = DEMO ? memoryLocation({ path: "/" }) : null;
 
 const queryClient = new QueryClient({
   defaultOptions: { queries: { refetchOnWindowFocus: false, retry: false } },
@@ -105,9 +111,16 @@ function App() {
     <I18nProvider>
       <QueryClientProvider client={queryClient}>
         <TooltipProvider>
-          <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
-            <Router />
-          </WouterRouter>
+          {demoLocation ? (
+            <WouterRouter hook={demoLocation.hook} searchHook={demoLocation.searchHook}>
+              <DemoBanner />
+              <Router />
+            </WouterRouter>
+          ) : (
+            <WouterRouter base={import.meta.env.BASE_URL.replace(/\/$/, "")}>
+              <Router />
+            </WouterRouter>
+          )}
           <Toaster />
         </TooltipProvider>
       </QueryClientProvider>

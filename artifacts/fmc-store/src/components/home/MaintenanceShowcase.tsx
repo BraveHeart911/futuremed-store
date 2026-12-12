@@ -14,12 +14,13 @@ export function SystemCard({ s, tone = "dark", selected, onSelect, testId }: {
   const { dir } = useI18n();
   const Arrow = dir === "rtl" ? ArrowLeft : ArrowRight;
   const dark = tone === "dark";
+  // Machine-only cut-outs on a soft studio plate, the same treatment for all three systems.
   const media = (
-    <span className={`relative block aspect-[4/3] w-full overflow-hidden ${s.id === "clarity-ii" ? "bg-[#ecebec]" : dark ? "bg-black/40" : "bg-[hsl(var(--plate))]"}`}>
+    <span className={`fm-machine-plate relative block aspect-[1/1] w-full overflow-hidden ${dark ? "" : "border-b"}`}>
       {s.image ? (
-        <img src={s.image} alt={s.id === "clarity-ii" ? L("جهاز Lutronic Clarity II", "Lutronic Clarity II laser system") : L(`جهاز ${s.brand} ${s.pictured} أثناء الصيانة`, `${s.brand} ${s.pictured} being serviced`)} loading="lazy" width={s.id === "clarity-ii" ? 640 : 1200} height={s.id === "clarity-ii" ? 800 : 900}
+        <img src={s.image} alt={L(`جهاز ${s.brand} ${s.pictured}`, `${s.brand} ${s.pictured} laser system`)} loading="lazy" width={640} height={800}
           data-testid={`image-system-${s.id}`}
-          className={`h-full w-full ${s.id === "clarity-ii" ? "object-contain" : "object-cover transition-transform duration-700 ease-out group-hover:scale-[1.04]"}`} />
+          className="relative z-[1] mx-auto h-full w-auto object-contain py-[6%] drop-shadow-[0_18px_22px_rgba(0,0,0,.22)] transition-transform duration-700 ease-out group-hover:-translate-y-1 group-hover:scale-[1.03]" />
       ) : (
         // Missing imagery stays explicit; never substitute a photograph of another system.
         <span className={`grid h-full w-full place-items-center border-b border-dashed text-center ${dark ? "border-white/15 text-white/50" : "border-border text-muted-foreground"}`}
@@ -27,9 +28,7 @@ export function SystemCard({ s, tone = "dark", selected, onSelect, testId }: {
           <span className="flex flex-col items-center gap-2 px-6 text-xs"><ImageOff className="h-6 w-6 opacity-70" />{L("الصورة المعتمدة قيد التوفير", "Approved photo to follow")}</span>
         </span>
       )}
-      {s.pictured && (
-        <span className="fm-num absolute bottom-2 start-2 rounded-md bg-black/55 px-2 py-0.5 text-[10.5px] text-white backdrop-blur-sm" dir="ltr">{s.brand} {s.pictured}</span>
-      )}
+      <span className="absolute inset-x-[18%] bottom-[5%] z-0 h-[7%] rounded-[50%] bg-black/25 blur-md" aria-hidden="true" />
     </span>
   );
   const body = (

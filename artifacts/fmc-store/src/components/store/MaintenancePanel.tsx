@@ -9,15 +9,15 @@ import { StatusPill } from "@/components/store/kit";
  */
 const STILLS = `${import.meta.env.BASE_URL}media/maintenance/`;
 /**
- * `image` stills are frames of the approved FMC film (see public/media/maintenance/README.md): the GentleLase Pro
- * and the Spectra XT exactly as they appear in it. Clarity II uses the owner's supplied product photograph.
+ * `image` shows the machine only (owner request, 2026-12-12): GentleLase Pro and Spectra XT are cut out of the approved
+ * FMC film frames, Clarity II out of the owner's product photograph (see public/media/maintenance/README.md).
  */
 export function useMaintenanceSystems() {
   const L = useL();
   return [
-    { id: "candela-gentle", service: "candela-gentle" as const, brand: "Candela", name: "Gentle", models: L("جميع الطرازات", "All models"), pictured: "GentleLase Pro", image: `${STILLS}candela-gentlelase-pro-still.webp`, available: true },
-    { id: "lutronic-spectra", service: "lutronic-spectra" as const, brand: "Lutronic", name: "Spectra · Spectra XT", models: L("يشمل Spectra XT", "Including Spectra XT"), pictured: "Spectra XT", image: `${STILLS}lutronic-spectra-xt-still.webp`, available: true },
-    { id: "clarity-ii", service: null, brand: "Lutronic", name: "Clarity II", models: L("الحجز غير متاح حتى إطلاق الخدمة", "Booking opens when the service launches"), pictured: "Clarity II", image: `${STILLS}lutronic-clarity-ii.webp`, available: false },
+    { id: "candela-gentle", service: "candela-gentle" as const, brand: "Candela", name: "Gentle", models: L("جميع الطرازات", "All models"), pictured: "GentleLase Pro", image: `${STILLS}candela-gentlelase-pro-machine.webp`, available: true },
+    { id: "lutronic-spectra", service: "lutronic-spectra" as const, brand: "Lutronic", name: "Spectra · Spectra XT", models: L("يشمل Spectra XT", "Including Spectra XT"), pictured: "Spectra XT", image: `${STILLS}lutronic-spectra-xt-machine.webp`, available: true },
+    { id: "clarity-ii", service: null, brand: "Lutronic", name: "Clarity II", models: L("الحجز غير متاح حتى إطلاق الخدمة", "Booking opens when the service launches"), pictured: "Clarity II", image: `${STILLS}lutronic-clarity-ii-machine.webp`, available: false },
   ] as const;
 }
 

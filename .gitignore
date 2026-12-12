@@ -53,3 +53,8 @@ Thumbs.db
 
 /generated-artifacts/
 /integration-staging/
+
+# Environment files and database dumps
+.env
+.env.*
+*.dump

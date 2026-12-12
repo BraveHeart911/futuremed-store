@@ -1,6 +1,6 @@
 import { Link } from "wouter";
 import { useCatalogProducts as useListProducts, useCatalogCategories as useListCategories } from "@/lib/catalog-hooks";
-import { BadgeCheck, FileText, Globe2, ReceiptText, ShieldCheck, Wrench } from "lucide-react";
+import { BadgeCheck, FileText, Globe2, Headset, ReceiptText, ShieldCheck, Wrench } from "lucide-react";
 import { useListActiveOffers } from "@workspace/api-client-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { HeroSection } from "@/components/home/HeroSection";
@@ -29,6 +29,7 @@ export default function Home() {
     <div className="flex flex-col">
       <HeroSection />
       <QuickServices />
+      <BrandStrip />
       <CategorySection categories={categories.data} isLoading={categories.isLoading} />
 
       {products.isLoading ? (
@@ -36,7 +37,8 @@ export default function Home() {
       ) : hasProducts ? (
         <section className="pb-12 md:pb-20" aria-labelledby="home-products">
           <div className="fm-container">
-            <SectionHeader overline="Products" id="home-products" title={L("منتجات من المتجر", "From the store")}
+            <SectionHeader overline="Products" id="home-products" title={L("منتجات مختارة لعيادتك", "Picked for your clinic")}
+              lead={L("قطع ومستهلكات أصلية المواصفات، بسعر واضح قبل الضريبة وبعدها.", "Genuine-spec parts and consumables, priced clearly before and after VAT.")}
               action={<Link href="/shop" className="fm-btn fm-btn-outline h-10 min-h-0 text-sm" data-testid="link-shop-all">{L("عرض الكل", "View all")}</Link>} />
             <ul className="grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:grid-cols-4">{products.data!.map((p) => <li key={p.id} className="min-w-0"><ProductCard product={p} /></li>)}</ul>
           </div>
@@ -63,6 +65,7 @@ export default function Home() {
         </section>
       )}
 
+      <OrderBand />
       <MaintenanceShowcase />
       <HowWeWork />
     </div>
@@ -81,17 +84,102 @@ function HowWeWork() {
     { icon: Wrench, t: L("صيانة عبر فريقنا الفني", "Service by our team"), d: L("يستلم فريقنا الفني الطلب ويتواصل معك مباشرة.", "Our technical team receives your request and contacts you.") },
   ];
   return (
-    <section className="py-10 md:py-16" aria-label={L("كيف نعمل مع العيادات", "How we work with clinics")}>
+    <section className="bg-[hsl(var(--secondary))] py-12 md:py-20" aria-labelledby="home-how">
       <div className="fm-container">
-        <ul className="grid grid-cols-2 gap-px overflow-hidden rounded-2xl border bg-border md:grid-cols-3 xl:grid-cols-6">
-          {items.map((it) => (
-            <li key={it.t} className="bg-white p-4 md:p-5">
-              <it.icon className="h-5 w-5 text-primary" strokeWidth={1.75} />
-              <p className="mt-2.5 text-[13.5px] font-semibold leading-snug md:text-sm">{it.t}</p>
-              <p className="mt-1 text-[12px] leading-5 text-muted-foreground md:text-[12.5px]">{it.d}</p>
+        <div className="mb-6 max-w-2xl md:mb-10">
+          <p className="fm-kicker">{L("لماذا مستقبل الطب", "Why Future Med")}</p>
+          <h2 id="home-how" className="mt-2 font-display text-[1.5rem] font-bold leading-tight md:text-[2.1rem]">{L("شريك تقني للعيادات، لا مجرد متجر", "A technical partner for clinics, not just a shop")}</h2>
+        </div>
+        <ul className="grid grid-cols-2 gap-2.5 md:gap-4 lg:grid-cols-3">
+          {items.map((it, i) => (
+            <li key={it.t} className="group relative flex flex-col gap-3 rounded-2xl border border-border/70 bg-white p-3.5 transition-shadow hover:shadow-[var(--shadow-md)] sm:flex-row sm:gap-4 md:p-6">
+              <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-[hsl(var(--brand-deep))] text-[hsl(var(--brand-mint))] md:h-12 md:w-12">
+                <it.icon className="h-5 w-5" strokeWidth={1.75} />
+              </span>
+              <span className="min-w-0">
+                <span className="fm-num block text-[10.5px] font-semibold text-primary/60" dir="ltr">{String(i + 1).padStart(2, "0")}</span>
+                <span className="mt-0.5 block text-[13.5px] font-semibold leading-snug md:text-[15.5px]">{it.t}</span>
+                <span className="mt-1 block text-[12px] leading-5 text-muted-foreground md:text-[13.5px] md:leading-6">{it.d}</span>
+              </span>
             </li>
           ))}
         </ul>
+      </div>
+    </section>
+  );
+}
+
+/** Brands the catalogue actually carries; each one is a plain name search, never a claim of partnership. */
+function BrandStrip() {
+  const L = useL();
+  const brands = [
+    { k: "Candela", d: L("GentleLase · GentleMax · GentleYAG", "GentleLase · GentleMax · GentleYAG") },
+    { k: "Lutronic", d: L("Clarity II · Spectra", "Clarity II · Spectra") },
+    { k: "NOIR", d: L("نظارات حماية الليزر", "Laser safety eyewear") },
+  ];
+  return (
+    <section className="pt-8 md:pt-12" aria-labelledby="home-brands">
+      <div className="fm-container">
+        <div className="flex flex-col gap-3 rounded-2xl border border-border/80 bg-white p-3 sm:p-4 md:flex-row md:items-center md:gap-6 md:px-6">
+          <h2 id="home-brands" className="shrink-0 px-1 text-[13px] font-semibold text-muted-foreground md:w-44">{L("تسوّق حسب العلامة", "Shop by brand")}</h2>
+          <ul className="grid flex-1 grid-cols-3 gap-2 md:gap-3">
+            {brands.map((b) => (
+              <li key={b.k} className="min-w-0">
+                <Link href={`/shop?search=${encodeURIComponent(b.k)}`} data-testid={`link-brand-${b.k.toLowerCase()}`}
+                  className="group flex h-full flex-col items-center justify-center rounded-xl border border-transparent bg-[hsl(var(--background))] px-2 py-3 text-center transition-colors hover:border-primary/30 hover:bg-white md:py-4">
+                  <span dir="ltr" className="font-display text-[15px] font-bold uppercase tracking-[0.14em] text-foreground/80 transition-colors group-hover:text-primary sm:text-lg md:text-xl">{b.k}</span>
+                  <span className="mt-1 line-clamp-1 hidden text-[11px] text-muted-foreground sm:block"><bdi>{b.d}</bdi></span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** How ordering works today: guest order, unpaid until our team confirms; proforma for clinic approval. */
+function OrderBand() {
+  const L = useL();
+  const steps = [
+    { t: L("اختر المنتجات", "Pick your products"), d: L("بأسعار واضحة قبل الضريبة وبعدها.", "With clear prices before and after VAT.") },
+    { t: L("أرسل الطلب كضيف", "Send the order as a guest"), d: L("دون حساب ودون دفع إلكتروني الآن.", "No account and no online payment needed now.") },
+    { t: L("يتواصل معك فريقنا", "Our team contacts you"), d: L("لتأكيد الطلب والدفع والتوصيل.", "To confirm the order, payment and delivery.") },
+  ];
+  return (
+    <section className="pb-12 md:pb-20" aria-labelledby="home-order">
+      <div className="fm-container">
+        <div className="fm-hero relative isolate overflow-hidden rounded-3xl px-5 py-8 sm:px-8 md:px-12 md:py-14">
+          <div className="fm-hero-glow" aria-hidden="true" />
+          <div className="grid gap-8 lg:grid-cols-[1.1fr_1fr] lg:items-center lg:gap-14">
+            <div>
+              <p className="fm-hero-badge"><span className="fm-hero-dot" aria-hidden="true" />{L("للعيادات ومراكز التجميل", "For clinics and aesthetic centres")}</p>
+              <h2 id="home-order" className="mt-4 font-display text-[1.6rem] font-bold leading-tight text-white md:text-[2.3rem]">
+                {L("تجهّز طلبًا لعيادتك؟", "Preparing an order for your clinic?")}
+              </h2>
+              <p className="mt-3 max-w-lg text-[14.5px] leading-7 text-white/70 md:text-base">
+                {L("اطلب فاتورة مبدئية لاعتمادها داخليًا قبل الدفع، أو تحدّث مع فريقنا الفني لاختيار القطعة المناسبة لجهازك.",
+                  "Request a proforma for internal approval before you pay, or talk to our technical team to pick the right part for your device.")}
+              </p>
+              <div className="mt-6 flex flex-wrap gap-2.5">
+                <Link href="/invoice-request" className="fm-btn fm-btn-light" data-testid="link-band-invoice"><FileText className="h-[18px] w-[18px]" />{L("طلب فاتورة مبدئية", "Request a proforma")}</Link>
+                <Link href="/contact" className="fm-btn fm-btn-ghost-light" data-testid="link-band-contact"><Headset className="h-[18px] w-[18px]" />{L("تحدّث مع فريقنا", "Talk to our team")}</Link>
+              </div>
+            </div>
+            <ol className="relative grid gap-3">
+              {steps.map((st, i) => (
+                <li key={st.t} className="flex items-center gap-4 rounded-2xl border border-white/10 bg-white/[.04] p-4 backdrop-blur-sm">
+                  <span className="fm-num grid h-11 w-11 shrink-0 place-items-center rounded-full border border-[hsl(var(--brand-mint))]/40 text-sm font-semibold text-[hsl(var(--brand-mint))]" dir="ltr">{String(i + 1).padStart(2, "0")}</span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block text-[15px] font-semibold text-white">{st.t}</span>
+                    <span className="mt-0.5 block text-[13px] text-white/60">{st.d}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </div>
       </div>
     </section>
   );

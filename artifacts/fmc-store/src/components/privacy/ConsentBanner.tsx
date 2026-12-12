@@ -11,15 +11,17 @@ export function ConsentBanner() {
   useEffect(() => { track("page_view"); }, [location, state]);
   if (state) return null;
   const choose = (granted: boolean) => { setConsent(granted); setState(granted ? "granted" : "denied"); };
+  // Phones: a slim card under the header, so it never covers the bottom bar or a product's sticky "Add to cart".
+  // Desktop: a small card in the bottom start corner.
   return (
     <div role="region" aria-label={L("الخصوصية", "Privacy")} data-testid="banner-consent"
-      className="fixed inset-x-3 bottom-[calc(76px+env(safe-area-inset-bottom))] z-40 mx-auto max-w-xl rounded-2xl border bg-card p-4 text-sm shadow-lg md:bottom-4">
-      <p className="text-muted-foreground">{L(
-        "نستخدم إحصاءات مجمعة بلا بيانات شخصية أو عنوان IP لتحسين المتجر، وفق نظام حماية البيانات الشخصية. يمكنك الرفض دون أن يتأثر التسوق.",
-        "We use aggregated statistics without personal data or IP addresses to improve the store, in line with the Saudi PDPL. You can decline without affecting shopping.")}</p>
-      <div className="mt-3 flex gap-2">
-        <button onClick={() => choose(true)} data-testid="button-consent-accept" className="h-9 flex-1 rounded-full bg-primary px-4 font-semibold text-primary-foreground">{L("موافق", "Accept")}</button>
-        <button onClick={() => choose(false)} data-testid="button-consent-decline" className="h-9 flex-1 rounded-full border px-4 font-semibold">{L("رفض", "Decline")}</button>
+      className="fixed inset-x-2 top-[calc(66px+env(safe-area-inset-top))] z-40 mx-auto flex max-w-xl items-center gap-3 rounded-2xl border bg-card/95 p-3 text-[12.5px] shadow-lg backdrop-blur md:inset-x-auto md:bottom-5 md:start-5 md:top-auto md:max-w-sm md:flex-col md:items-stretch md:p-4 md:text-sm">
+      <p className="min-w-0 flex-1 leading-5 text-muted-foreground">{L(
+        "نستخدم إحصاءات مجمعة بلا بيانات شخصية لتحسين المتجر، وفق نظام حماية البيانات الشخصية.",
+        "We use aggregated statistics without personal data to improve the store, in line with the Saudi PDPL.")}</p>
+      <div className="flex shrink-0 gap-1.5 md:gap-2">
+        <button onClick={() => choose(true)} data-testid="button-consent-accept" className="h-9 rounded-full bg-primary px-3.5 font-semibold text-primary-foreground md:flex-1">{L("موافق", "Accept")}</button>
+        <button onClick={() => choose(false)} data-testid="button-consent-decline" className="h-9 rounded-full border px-3.5 font-semibold md:flex-1">{L("رفض", "Decline")}</button>
       </div>
     </div>
   );

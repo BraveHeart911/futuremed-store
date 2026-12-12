@@ -1,5 +1,5 @@
 import { Link } from "wouter";
-import { Aperture, Droplets, Glasses, Ruler } from "lucide-react";
+import { Aperture, ArrowUpLeft, ArrowUpRight, Droplets, Glasses, Ruler } from "lucide-react";
 import { useI18n } from "@/lib/i18n";
 import { useL } from "@/lib/l";
 import { getCategoryDisplay } from "@/lib/categories";
@@ -35,7 +35,7 @@ const ART: Record<string, string> = {
  * Optical zoom per artwork so each product fills its tile (measured from the white margins of each file; the files
  * themselves are unchanged). The sapphire-windows artwork is a full photograph, so it fills its tile instead.
  */
-const ZOOM: Record<string, number> = { "laser-safety-eyewear": 1.3, "cryogen-cooling": 1.04, "distance-gauges": 1.3, "handpiece-accessories": 1.1, "window-holder": 1.22 };
+const ZOOM: Record<string, number> = { "laser-safety-eyewear": 1.08, "cryogen-cooling": 0.96, "distance-gauges": 1.0, "handpiece-accessories": 0.98, "window-holder": 1.0 };
 const PHOTO_FILL = new Set(["laser-optical"]);
 
 export type StoreTile = { key: string; id: number | null; nameAr: string; nameEn: string; href: string; image: string | null; slug: string; productCount?: number };
@@ -55,47 +55,57 @@ export function storeTiles(categories: (Pick<Category, "id" | "name" | "slug"> &
 }
 
 export function CategoryTile({ tile, linkless = false }: { tile: StoreTile; index?: number; linkless?: boolean }) {
-  const { lang } = useI18n();
+  const { lang, dir } = useI18n();
   const L = useL();
+  const Arrow = dir === "rtl" ? ArrowUpLeft : ArrowUpRight;
   const name = lang === "ar" ? tile.nameAr : tile.nameEn;
   const other = lang === "ar" ? tile.nameEn : tile.nameAr;
   const Icon = ICONS[tile.slug];
   const fill = PHOTO_FILL.has(tile.key);
   const body = (
     <>
-      <span className={`relative block aspect-[4/3] w-full overflow-hidden ${fill ? "bg-[hsl(var(--brand-deep))]" : "bg-white"}`}>
+      <span className={`relative block aspect-[4/3] w-full overflow-hidden ${fill ? "bg-[hsl(var(--brand-deep))]" : "fm-tile-plate"}`}>
         {tile.image ? (
           <img src={tile.image} alt="" width={800} height={600} loading="lazy" style={{ ["--z" as string]: ZOOM[tile.key] ?? 1 }}
-            className={`h-full w-full scale-[var(--z)] transition-[scale] duration-700 ease-out group-hover:scale-[calc(var(--z)*1.05)] ${fill ? "object-cover" : "object-contain"}`} />
+            className={`h-full w-full scale-[var(--z)] transition-[scale] duration-700 ease-out group-hover:scale-[calc(var(--z)*1.06)] ${fill ? "object-cover" : "object-contain mix-blend-multiply"}`} />
         ) : Icon ? (
           <span className="grid h-full w-full place-items-center bg-secondary" data-testid={`fallback-category-${tile.key}`}>
             <Icon className="h-10 w-10 text-primary/80" />
           </span>
         ) : null}
-      </span>
-      <span className="flex min-h-[3.1rem] flex-1 flex-col justify-center border-t border-border/70 px-2 py-2 text-center md:min-h-[3.75rem] md:px-3 md:text-start">
-        <span className="line-clamp-2 block text-[11.5px] font-semibold leading-snug min-[380px]:text-[12.5px] md:text-[14px]">{name}</span>
-        <span className="mt-0.5 line-clamp-1 hidden text-[11px] text-muted-foreground md:block"><bdi>{other}</bdi></span>
         {typeof tile.productCount === "number" && tile.productCount > 0 && (
-          <span className="mt-0.5 hidden text-[11px] text-primary md:block"><span className="fm-num">{tile.productCount}</span> {L("منتج", tile.productCount === 1 ? "product" : "products")}</span>
+          <span className="absolute top-2 start-2 rounded-full bg-white/90 px-2 py-0.5 text-[10.5px] font-semibold text-primary shadow-sm ring-1 ring-border/70 backdrop-blur md:top-3 md:start-3 md:text-[11px]">
+            <span className="fm-num">{tile.productCount}</span> {L("منتج", tile.productCount === 1 ? "product" : "products")}
+          </span>
+        )}
+      </span>
+      <span className="flex flex-1 items-center gap-2 border-t border-border/70 px-3 py-2.5 md:gap-3 md:px-4 md:py-3.5">
+        <span className="min-w-0 flex-1 text-start">
+          <span className="line-clamp-2 block text-[12.5px] font-semibold leading-snug min-[380px]:text-[13.5px] md:text-[15px]">{name}</span>
+          <span className="mt-0.5 line-clamp-1 hidden text-[11.5px] text-muted-foreground sm:block"><bdi>{other}</bdi></span>
+        </span>
+        {!linkless && (
+          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-border text-primary transition-colors group-hover:border-primary group-hover:bg-primary group-hover:text-primary-foreground md:h-9 md:w-9">
+            <Arrow className="h-4 w-4" />
+          </span>
         )}
       </span>
     </>
   );
-  const cls = "group flex h-full flex-col overflow-hidden rounded-xl border border-border/80 bg-white transition-all duration-300 md:rounded-2xl";
+  const cls = "group flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-white transition-all duration-300";
   const testId = tile.id != null ? `card-category-${tile.id}` : `card-category-${tile.key}`;
   if (linkless) return <div className={cls} data-testid={testId}>{body}</div>;
   return (
-    <Link href={tile.href} data-testid={testId} className={`${cls} hover:-translate-y-0.5 hover:border-primary/50 hover:shadow-[var(--shadow-md)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
+    <Link href={tile.href} data-testid={testId} className={`${cls} hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--shadow-lg)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring`}>
       {body}
     </Link>
   );
 }
 
 export function CategoryGrid({ categories, isLoading, linkless }: { categories?: (Pick<Category, "id" | "name" | "slug"> & { productCount?: number })[]; isLoading?: boolean; linkless?: boolean }) {
-  const grid = "grid grid-cols-3 gap-2 sm:gap-3 lg:grid-cols-6 lg:gap-4";
+  const grid = "grid grid-cols-2 gap-2.5 sm:gap-4 md:grid-cols-3 lg:gap-5";
   if (isLoading) {
-    return <div className={grid}>{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-[4/4.4] rounded-xl" />)}</div>;
+    return <div className={grid}>{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="aspect-[4/4] rounded-2xl" />)}</div>;
   }
   return (
     <div className={grid}>
@@ -118,11 +128,14 @@ export function CategorySection({ categories, isLoading, linkless }: { categorie
   const L = useL();
   if (!isLoading && (!categories || categories.length === 0)) return null;
   return (
-    <section className="pb-10 pt-6 md:pb-16 md:pt-12" aria-labelledby="home-categories">
+    <section className="pb-12 pt-8 md:pb-20 md:pt-14" aria-labelledby="home-categories">
       <div className="fm-container">
-        <div className="mb-4 flex items-end justify-between gap-4 md:mb-6">
-          <h2 id="home-categories" className="font-display text-xl font-bold md:text-[1.9rem]">{L("تسوّق حسب الفئة", "Shop by category")}</h2>
-          {!linkless && <Link href="/shop" className="fm-link inline-flex items-center gap-1 text-sm" data-testid="link-all-categories">{L("كل المنتجات", "All products")}</Link>}
+        <div className="mb-5 flex items-end justify-between gap-4 md:mb-8">
+          <div className="min-w-0">
+            <p className="fm-kicker">{L("الفئات", "Categories")}</p>
+            <h2 id="home-categories" className="mt-2 font-display text-[1.5rem] font-bold leading-tight md:text-[2.1rem]">{L("تسوّق حسب الفئة", "Shop by category")}</h2>
+          </div>
+          {!linkless && <Link href="/shop" className="fm-link inline-flex shrink-0 items-center gap-1 text-sm" data-testid="link-all-categories">{L("كل المنتجات", "All products")}</Link>}
         </div>
         <CategoryGrid categories={categories} isLoading={isLoading} linkless={linkless} />
       </div>

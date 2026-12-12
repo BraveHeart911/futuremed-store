@@ -500,4 +500,45 @@ html[lang="ar"] .fm-overline:not([dir="ltr"]) { font-family: var(--app-font-sans
   [dir="rtl"] .fm-corners-md::after { border-width: 0 0 1.5px 1.5px; }
 }
 
+
+/* ── Premium storefront layer (2026-12-12) ─────────────────────────────────── */
+/* Hero: forest-ink stage with a soft logo-green glow and a faint measurement grid. */
+.fm-hero { background: hsl(var(--brand-deep)); color: hsl(60 20% 96%); }
+.fm-hero-glow { position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(60% 70% at 85% 10%, hsl(108 35% 32% / .55), transparent 70%),
+    radial-gradient(45% 55% at 5% 95%, hsl(95 30% 60% / .14), transparent 70%),
+    linear-gradient(hsl(0 0% 100% / .035) 1px, transparent 1px) 0 0 / 32px 32px,
+    linear-gradient(90deg, hsl(0 0% 100% / .035) 1px, transparent 1px) 0 0 / 32px 32px; }
+[dir="rtl"] .fm-hero-glow { transform: scaleX(-1); }
+.fm-hero-badge { display: inline-flex; align-items: center; gap: .5rem; border: 1px solid hsl(0 0% 100% / .14); background: hsl(0 0% 100% / .05);
+  border-radius: 9999px; padding: .3rem .8rem; font-size: .78rem; font-weight: 600; color: hsl(var(--brand-mint)); backdrop-filter: blur(6px); }
+.fm-hero-dot { width: .45rem; height: .45rem; border-radius: 9999px; background: hsl(var(--brand-mint)); box-shadow: 0 0 0 4px hsl(var(--brand-mint) / .18); }
+.fm-hero-accent { background: linear-gradient(90deg, hsl(95 45% 82%), hsl(var(--brand-mint)) 60%, hsl(60 40% 88%)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fm-hero-search { display: flex; gap: .5rem; padding: .375rem; border-radius: 16px; background: hsl(0 0% 100% / .08); border: 1px solid hsl(0 0% 100% / .14); box-shadow: 0 20px 40px -24px hsl(0 0% 0% / .6); }
+.fm-hero-search:focus-within { border-color: hsl(var(--brand-mint) / .7); box-shadow: 0 0 0 4px hsl(var(--brand-mint) / .15); }
+@media (min-width: 1024px) {
+  .fm-hero-stage { padding: 10px; border-radius: 22px; background: hsl(0 0% 100% / .05); border: 1px solid hsl(0 0% 100% / .1);
+    box-shadow: 0 40px 80px -40px hsl(0 0% 0% / .75), inset 0 1px 0 hsl(0 0% 100% / .06); }
+  .fm-hero-stage > div { border-radius: 14px; }
+}
+
+/* Section overline with a short rule; used by the redesigned home sections. */
+.fm-kicker { display: inline-flex; align-items: center; gap: .6rem; color: hsl(var(--primary)); font-size: .78rem; font-weight: 600; }
+.fm-kicker::before { content: ""; width: 1.5rem; height: 2px; border-radius: 2px; background: currentColor; opacity: .55; }
+
+/* Category tiles: photographic plates with a quiet label bar. */
+.fm-tile-plate { background: radial-gradient(80% 80% at 50% 40%, #fff 0%, hsl(var(--plate)) 100%); }
+
+/* Product card image plate. */
+.fm-card-plate { background: radial-gradient(90% 75% at 50% 45%, #fff 55%, hsl(84 16% 95%) 100%); }
+
+/* Horizontal snap rail used on phones. */
+.fm-rail { display: grid; grid-auto-flow: column; gap: .625rem; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-inline: 1rem;
+  padding-inline: 1rem; margin-inline: -1rem; padding-bottom: .25rem; -ms-overflow-style: none; scrollbar-width: none; }
+.fm-rail::-webkit-scrollbar { display: none; }
+.fm-rail > * { scroll-snap-align: start; }
+@media (min-width: 640px) { .fm-rail { padding-inline: 1.5rem; margin-inline: -1.5rem; scroll-padding-inline: 1.5rem; } }
+
+
 }

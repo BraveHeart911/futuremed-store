@@ -83,6 +83,8 @@ export default defineConfig({
     strictPort: true,
     host: "0.0.0.0",
     allowedHosts: true,
+    // Local (non-Replit) development: forward /api to the API server when API_PROXY is set.
+    ...(process.env.API_PROXY ? { proxy: { "/api": { target: process.env.API_PROXY, changeOrigin: false } } } : {}),
     fs: {
       strict: true,
       // Keep Vite's defaults and forbid private workspace material through /@fs.

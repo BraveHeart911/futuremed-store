@@ -55,6 +55,10 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
   const preview = mode.kind === "preview" || protectedPreview;
   const withVat = product.priceWithVat;
   const packCount = (product.variants ?? []).length;
+  // Badges use server fields only: a real compare-at price above the price, and a known low stock level.
+  const discount = !hasPacks && product.price != null && product.compareAtPrice != null && product.compareAtPrice > product.price
+    ? Math.round((1 - product.price / product.compareAtPrice) * 100) : 0;
+  const lowStock = available && product.stockQty != null && product.stockQty > 0 && product.stockQty <= 5;
 
   const qc = useQueryClient();
   const { toast } = useToast();
@@ -77,11 +81,17 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
   const compat = (product.compatibleDevices ?? []).map((d) => (lang === "ar" ? `${d.manufacturerAr} ${d.modelAr}` : `${d.manufacturerEn} ${d.modelEn}`));
   const Body = (
     <>
-      <div className="relative aspect-[5/4] overflow-hidden bg-white">
+      <div className="fm-card-plate relative aspect-[5/4] overflow-hidden">
         {img ? (
-          <img src={img} alt={name} loading="lazy" className="h-full w-full object-contain p-[3%] transition-transform duration-700 ease-out group-hover:scale-[1.05]" />
+          <img src={img} alt={name} loading="lazy" className="h-full w-full object-contain p-[5%] mix-blend-multiply transition-transform duration-700 ease-out group-hover:scale-[1.06]" />
         ) : (
           <div className="grid h-full place-items-center text-muted-foreground/40" role="img" aria-label={L("لا توجد صورة", "No image")}><Package className="h-10 w-10" /></div>
+        )}
+        {(discount > 0 || lowStock) && (
+          <span className="absolute top-2 start-2 flex flex-col items-start gap-1 sm:top-2.5 sm:start-2.5">
+            {discount > 0 && <span dir="ltr" className="fm-num rounded-full bg-[hsl(var(--signal))] px-2 py-0.5 text-[10.5px] font-semibold text-white shadow-sm" data-testid={`badge-card-discount-${product.id}`}>−{discount}%</span>}
+            {lowStock && <span className="rounded-full bg-white/95 px-2 py-0.5 text-[10.5px] font-semibold text-[hsl(32_70%_32%)] shadow-sm ring-1 ring-[hsl(38_72%_46%/.35)]" data-testid={`badge-card-low-${product.id}`}>{L(`آخر ${product.stockQty} قطع`, `Only ${product.stockQty} left`)}</span>}
+          </span>
         )}
         {!available && (
           <span className="absolute bottom-2 start-2 rounded-md bg-white/95 px-1.5 py-0.5 text-[10.5px] font-medium text-muted-foreground shadow-sm ring-1 ring-border">{product.stockQty == null || product.inStock == null ? L("المخزون أو التوفر غير معروف", "Stock / availability unknown") : L("غير متاح حاليًا", "Unavailable")}</span>
@@ -119,7 +129,7 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
   })();
 
   return (
-    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-white transition-[box-shadow,border-color] duration-300 hover:border-primary/40 hover:shadow-[var(--shadow-md)]" data-testid={`card-product-${product.id}`}>
+    <article className="group relative flex h-full flex-col overflow-hidden rounded-2xl border border-border/80 bg-white transition-[box-shadow,border-color,transform] duration-300 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-[var(--shadow-lg)]" data-testid={`card-product-${product.id}`}>
       {mode.kind === "preview" ? (
         <button type="button" onClick={() => mode.onOpen(product.id)} className="flex flex-1 flex-col text-start focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" aria-label={L(`معاينة: ${name}`, `Preview: ${name}`)}>
           {Body}
@@ -136,12 +146,15 @@ export function ProductCard({ product, mode = { kind: "live" } }: { product: Pro
         <div className="min-w-0">
           {hasPacks && <span className="block text-[10.5px] text-muted-foreground">{L("يبدأ من", "From")}</span>}
           {product.price != null ? (
-            <Price amount={product.price} className="block font-display text-base font-bold text-foreground sm:text-[17px]" />
+            <span className="flex flex-wrap items-baseline gap-x-1.5">
+              <Price amount={product.price} className="block font-display text-base font-bold text-foreground sm:text-[17px]" />
+              {discount > 0 && <s className="text-[11.5px] text-muted-foreground"><Price amount={product.compareAtPrice!} /></s>}
+            </span>
           ) : (
             <span className="block text-xs text-muted-foreground">{hasPacks ? L("السعر عند اختيار العبوة", "Price on pack") : L("السعر غير معروف", "Price unknown")}</span>
           )}
           {!hasPacks && (
-            <span className="mt-0.5 block truncate text-[10.5px] leading-tight text-muted-foreground" data-testid={`text-card-vat-${product.id}`}>
+            <span className="mt-0.5 block text-[10.5px] leading-tight text-muted-foreground" data-testid={`text-card-vat-${product.id}`}>
               {withVat != null && withVat !== product.price
                 ? <>{L("شامل الضريبة", "Incl. VAT")} <Price amount={withVat} /></>
                 : taxNote(product.priceTaxInclusion, product.vatRate)}

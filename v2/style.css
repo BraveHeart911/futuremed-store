@@ -578,3 +578,29 @@ html[lang=en] .field select{background-position:right 14px center}
 .orders-link{margin-inline:auto;min-height:38px;font-size:.95rem}
 .drawer>.empty{padding-block:60px}
 .hero .spot b{direction:inherit}
+
+/* The can is centered at x=674 on the 1536×1024 artboard. Fit it to
+   90% width while keeping the left canister, type, height and buttons fixed.
+   The narrow background strips join the edges without changing the podium. */
+.can-fit,.can-fit i{position:absolute;inset:0;pointer-events:none}
+.can-fit{overflow:hidden;mask-image:linear-gradient(transparent 7%,black 10%,black 84.2%,transparent 89%)}
+.can-fit i{background:url("media/hp.webp") center / 100% 100% no-repeat}
+.can-fit i:first-child{clip-path:inset(0 63.8% 0 34.5%);transform-origin:34.63542% center;transform:scaleX(1.545455)}
+.can-fit i:nth-child(2){clip-path:inset(0 45% 0 51.56%);transform-origin:54.81771% center;transform:scaleX(1.25)}
+.can-fit i:last-child{clip-path:inset(0 48.24% 0 36%);transform-origin:43.88021% center;transform:scaleX(.9)}
+.slide0 .s2 i{width:calc(var(--height)*.113)}
+.devices{grid-template-columns:repeat(3,minmax(0,1fr))}
+.devices button{min-width:0;overflow-wrap:anywhere;line-height:1.5}
+.devices img{display:block;height:clamp(156px,16vw,238px);width:100%;object-fit:contain;object-position:center;mix-blend-mode:normal;border-radius:9px;background:white;margin:0 0 12px}
+.devices button:disabled{opacity:1;border-style:dashed}
+.devices button:disabled bdi,.devices button:disabled small{opacity:.73}
+.devices button[aria-pressed=true]{box-shadow:inset 0 0 0 1px var(--jade)}
+.aboutvideo img{display:block;width:100%;height:auto}
+.cinema video{aspect-ratio:8/5}
+@media(max-width:760px){
+  .slide0 .s2 i{width:calc(var(--height)*.097)}
+  .devices img{height:clamp(132px,37vw,204px);margin-bottom:9px}
+  .devices button{font-size:clamp(.75rem,3.15vw,.92rem);padding:6px 4px 11px}
+}
+.slide0 .art>img{background:url("media/hp.webp") center / 100% 100% no-repeat}
+.devices button bdi{text-wrap:balance}

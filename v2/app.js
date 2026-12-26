@@ -51,6 +51,7 @@ function hero(){
  const spot=(id,cl)=>`<a href="${pLink(id)}" class="spot ${cl}" dir="${t('rtl','ltr')}" aria-label="${title(get(id))} ${spec(get(id))}"><i></i><span>${icon('plus',18)}</span><b>${title(get(id))} · ${spec(get(id))}</b></a>`;
  return `<section class="hero slide${slide}" aria-label="${t('منتجات مميزة','Product showcase')}" aria-roledescription="${t('عرض شرائح','carousel')}">
  <div class="art" dir="ltr"><img src="media/${file}.webp" alt="${category(c)}" fetchpriority="high">
+ ${slide===0?'<div class="can-fit" aria-hidden="true"><i></i><i></i><i></i></div>':''}
  ${slide===0?spot(11,'s1')+spot(5,'s2'):spot(slide===1?2:7,'s3')}</div>
  <div class="wrap hero-inner"><div class="copy" aria-live="polite">
  <div class="series">${icon(ic,21)} <bdi dir="ltr">${kicker}</bdi></div>
@@ -254,9 +255,9 @@ function support(maintenance=false){
  const names=['Candela Gentle','Lutronic Spectra / XT','Lutronic Clarity II'];
  return page(maintenance?t('صيانة أجهزة الليزر','Laser maintenance'):t('تواصل معنا','Contact us'),`<div class="two support"><div>
  ${maintenance?`<h2>${t('اختر جهاز العيادة','Select your device')}</h2><div class="devices">
- ${['candela-gentlelase-pro','lutronic-spectra-xt','lutronic-clarity-ii'].map((src,i)=>`<button data-do="model:${i}" ${i===2?'disabled':''} aria-pressed="${i===0}"><img src="media/${src}.webp" alt=""><bdi dir="ltr">${names[i]}</bdi>${i===2?`<small>${t('غير متاح حاليًا','Unavailable')}</small>`:''}</button>`).join('')}</div>
+ ${['candela-gentlelase-pro','lutronic-spectra-xt','lutronic-clarity-ii'].map((src,i)=>`<button data-do="model:${i}" ${i===2?'disabled':''} aria-pressed="${i===0}"><img src="${src}-full.webp" alt=""><bdi dir="ltr">${names[i]}</bdi>${i===2?`<small>${t('غير متاح حاليًا','Unavailable')}</small>`:''}</button>`).join('')}</div>
  <p>${t('اختر الجهاز وحدد نوع المشكلة. اذكر طراز الجهاز بالتفصيل ورمز الخطأ إن وُجد.','Select your device and describe the issue, including the exact model and any error code.')}</p>`:`<h2>${t('الأسئلة الشائعة','Frequently asked questions')}</h2>${commonFaq()}<a href="#maintenance" class="text-link">${icon('tool',19)}${t('طلب صيانة','Request maintenance')}</a>`}
- </div><form class="form" id="${maintenance?'maintenance':'contact'}"><h2>${maintenance?t('طلب صيانة','Service request'):t('استفسار جديد','New inquiry')}</h2>${testTip()}
+ </div><form class="form" id="${maintenance?'service-form':'contact'}"><h2>${maintenance?t('طلب صيانة','Service request'):t('استفسار جديد','New inquiry')}</h2>${testTip()}
  ${maintenance?`<label class="field">${t('الجهاز','Device')}<select name="model" id="model">${names.slice(0,2).map(m=>option(m,m,names[0])).join('')}</select></label>`:''}
  ${nameField()}${locationField()}${mobileField()}${field('notes',maintenance?t('وصف المشكلة','Issue description'):t('كيف نقدر نساعدك؟','How can we help?'),'textarea')}
  <button class="action full">${t('حفظ الطلب التجريبي','Save sample request')}</button></form></div>`)
@@ -265,7 +266,7 @@ function about(){
  return page(t('من نحن','About us'),`<div class="two about"><div><h2>${t('شركة مستقبل الطب التجارية','Future Med Company')}</h2><p>${t('من الرياض، نوفّر للعيادات ومراكز التجميل في مختلف مناطق المملكة غاز التبريد ومستلزمات أجهزة الليزر، من نظارات الحماية ومقاييس المسافة إلى النوافذ البصرية وفلاتر المياه.','Based in Riyadh, we supply clinics and aesthetic centers across Saudi Arabia with laser cryogen, protective eyewear, distance gauges, optical windows and water filters.')}</p>
  <p>${t('يقدّم فريقنا الفني خدمات الصيانة لأجهزة كانديلا جنتل ولوترونيك سبيكترا.','Our technical team services Candela Gentle and Lutronic Spectra laser systems.')}</p>
  <div class="row"><a href="#shop" class="action">${category('all')}</a><a href="#maintenance" class="action outline">${t('الصيانة','Maintenance')}</a></div></div>
- <button class="aboutvideo" data-do="film" aria-label="${t('شاهد الفيديو','Watch video')}"><img src="media/old.jpg" alt="FMC">${icon('play',50)}</button></div>`)
+ <button class="aboutvideo" data-do="film" aria-label="${t('شاهد الفيديو','Watch video')}"><img src="fmc-poster.webp" alt="FMC">${icon('play',50)}</button></div>`)
 }
 function privacy(){
  return page(t('الخصوصية','Privacy'),`<div class="narrow"><p>${t('تستخدم هذه النسخة التخزين المحلي في متصفحك لحفظ اللغة والسلة والمفضلة وسجل تجريبي مختصر للطلبات. لا تحفظ حقول الاسم أو الهاتف أو العنوان أو الملاحظات ضمن السجل. تبقى بيانات آخر ملخص في ذاكرة الصفحة حتى تحديثها أو إغلاقها.','This preview stores language, cart, favorites and a limited order history in your browser. Names, phone numbers, addresses and notes are excluded from history. The latest summary details remain in memory until reload or close.')}</p>
@@ -329,7 +330,7 @@ function handleClick(event){
    case 'lang':en=!en;save('en',en);render(true);break;
    case 'menu':openMenu();break;
    case 'prev':case 'next':case 'slide':switchSlide(act==='slide'?id:slide+(act==='next'?1:-1));break;
-   case 'film':showPanel(t('تعرف على مستقبل الطب','Discover Future Med'),'<video src="media/showcase.mp4" poster="media/old.jpg" playsinline autoplay controls muted></video>','cinema');break;
+   case 'film':showPanel(t('غاز التبريد من مستقبل الطب','FMC Cryogen'),'<video src="fmc-film.mp4" poster="fmc-poster.webp" playsinline autoplay controls muted></video>','cinema');break;
    case 'close':closePanel();break;
    case 'search':openSearch();break;
    case 'fav':fav(id);break;
@@ -390,8 +391,8 @@ document.addEventListener('submit',e=>{
    lastOrder={...data,ref};orders=[order,...orders].slice(0,30);save('orders',orders);
    if(!order.quote){cart={};save('cart',cart)}
    navigate('#receipt/'+ref)
- }else if(['maintenance','contact'].includes(form.id)){
-   tickets=[{ref,date,type:form.id,model:data.model},...tickets].slice(0,30);save('tickets',tickets);form.reset();selectModel(0);
+ }else if(['service-form','contact'].includes(form.id)){
+   tickets=[{ref,date,type:form.id==='service-form'?'maintenance':'contact',model:data.model},...tickets].slice(0,30);save('tickets',tickets);form.reset();selectModel(0);
    showPanel(t('تم حفظ الطلب التجريبي','Sample request saved'),`<div class="success"><bdi>${ref}</bdi><p>${t('حُفظ رقم الطلب في متصفحك فقط. لم تُرسل أي بيانات إلى الشركة.','The reference is saved in your browser only. No data was sent to the company.')}</p><a class="action" href="#orders">${t('عرض طلباتي','View my orders')}</a></div>`,'searchdialog')
  }
 });
